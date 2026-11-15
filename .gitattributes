@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.vbs text eol=crlf
+*.jpg binary
+references/** text eol=lf

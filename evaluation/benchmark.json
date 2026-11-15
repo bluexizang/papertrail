@@ -1,0 +1,580 @@
+{
+  "version": 1,
+  "created": "2026-11-14",
+  "top_k": 5,
+  "description": "本项目依据五篇固定公开 PDF 整理的30题小型检索检查集，非独立外部基准；不评估生成答案准确率。",
+  "cases": [
+    {
+      "id": "q01",
+      "question": "RAG 如何将参数化记忆与非参数化记忆结合？",
+      "expected_papers": [
+        "23e3249e9a1e75418d82efecab0ea8c4d033b89c93742f63208d47ce01f21233"
+      ],
+      "expected_pages": [
+        1,
+        2,
+        6,
+        9
+      ],
+      "reference_hashes": [
+        "454137d63493dae63def8126e7921761b22a8cfbe32349d05ef7b233854c8883",
+        "e3ce7794c3b5d9e6b303ad40ce6cb1869ea835c16a78e5abb35ccc15ba95c47c",
+        "07befdf48e4d0d9861e6a025c7a367b09e3eb6fc23fa348887b985a2f178ecde",
+        "ba9e3001ab192d825afd30d13534d495c9de88827e81862d015c70d7af5ffe29",
+        "f23cf1223707373af391308372f8dbfcdad73bd5fa7f3d7ddf12450f1c01b225",
+        "ab8005ce249d4ccfa8f8a9dd8f27a39dbc9694f00dd8faa9b861eae4ede1ce66"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q02",
+      "question": "How does RAG jointly train the retriever and generator?",
+      "expected_papers": [
+        "23e3249e9a1e75418d82efecab0ea8c4d033b89c93742f63208d47ce01f21233"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "reference_hashes": [
+        "a62029c165e6b74b3b330e3d7f3bb38a5a9b763f2436313d49d9a7e345818fa6"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q03",
+      "question": "RAG-Sequence 和 RAG-Token 怎样对检索文档边缘化？",
+      "expected_papers": [
+        "23e3249e9a1e75418d82efecab0ea8c4d033b89c93742f63208d47ce01f21233"
+      ],
+      "expected_pages": [
+        3,
+        4,
+        6,
+        7,
+        8,
+        17,
+        19
+      ],
+      "reference_hashes": [
+        "b1ad676a364ec605df2e87f26d0620ee9a0cb65c861646e8a44c5b72a7c88b4a",
+        "4a466428a36f0dae0d32975e29c232359ac0479b829925dd417ecc811e83c73a",
+        "8c9d344ddcfd09e46231e774ee8cb5a0a090d7f781187e59ce7bbb955ad6b7c2",
+        "339aa15ad447d3412a286c8c19c8d7d9ed5c053f0f5335bb0019afd678ff7df1",
+        "4d0893c9894de60b43c5e0793370c47b755f129b177bbdc372d8668c2ac5a566",
+        "c9cb4d80672fa983437cc9a65eb4feebbdb47564f02e9871d5a1572e42138fa3",
+        "fccd9bb1e298ce0ba124de2b973dc961b63d8e0c2d29648183dae262b31d880c",
+        "0cc84e9f4a9d04f8ef2859a0c277eb07d9b63840d3abde43062b697b795ed547",
+        "f07712ebfcf62ab216f847423b02c9f0aad9d4d75990b8faf8117add8075d01f",
+        "ce757b8587f3a9bcefd3133ca1f5534080717a937a46d6608c8759e219a5beb6"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q04",
+      "question": "Which encoder and index are kept fixed when training RAG?",
+      "expected_papers": [
+        "23e3249e9a1e75418d82efecab0ea8c4d033b89c93742f63208d47ce01f21233"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "reference_hashes": [
+        "8c9d344ddcfd09e46231e774ee8cb5a0a090d7f781187e59ce7bbb955ad6b7c2"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q05",
+      "question": "RAG 如何通过替换检索索引更新知识？",
+      "expected_papers": [
+        "23e3249e9a1e75418d82efecab0ea8c4d033b89c93742f63208d47ce01f21233"
+      ],
+      "expected_pages": [
+        9
+      ],
+      "reference_hashes": [
+        "ab8005ce249d4ccfa8f8a9dd8f27a39dbc9694f00dd8faa9b861eae4ede1ce66"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q06",
+      "question": "DPR 双编码器如何表示问题和段落？",
+      "expected_papers": [
+        "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "reference_hashes": [
+        "da75b09f521798df6325fa27f2cefd873f447fb2c7d01d598e3a724e276d3866"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q07",
+      "question": "How does DPR use in-batch negatives during training?",
+      "expected_papers": [
+        "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f"
+      ],
+      "expected_pages": [
+        3,
+        4,
+        5,
+        6,
+        12
+      ],
+      "reference_hashes": [
+        "2d204bb64fa4a8e8a08a888d58c307b36eaada9f5385f221286911a245831a65",
+        "84ff337da6217e8b84b17d037bc56557f7659f9b47181124d94d657f54347a3e",
+        "baf4728aba83a57007702861aa2b60ca82b63b08d9939f643103ae64cf9dae08",
+        "5bc786d58856ec01e93547188269509c3278d8479143d6686b082e259b52af37",
+        "2319e133e0bf89ae4a11fb98dd2474739b3bf77ff52f294874a73bcea092bcf6",
+        "9a415b1003ecd6235ea774c266ea29a00ca97b94d41616d86bad026224ce9b16"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q08",
+      "question": "DPR 用什么相似度比较问题与段落？",
+      "expected_papers": [
+        "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f"
+      ],
+      "expected_pages": [
+        3,
+        6,
+        12
+      ],
+      "reference_hashes": [
+        "da75b09f521798df6325fa27f2cefd873f447fb2c7d01d598e3a724e276d3866",
+        "2319e133e0bf89ae4a11fb98dd2474739b3bf77ff52f294874a73bcea092bcf6",
+        "f1d5381efa46c2f9da144f7b0b85730ea9e79f389795d24520da560a66659a80",
+        "cb0472138a87c863b4209443ed875060df3afd4ade0dab3049a075daca1c73e4"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q09",
+      "question": "Which open-domain QA datasets are used to evaluate DPR?",
+      "expected_papers": [
+        "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f"
+      ],
+      "expected_pages": [
+        2,
+        4,
+        5,
+        6,
+        7,
+        12
+      ],
+      "reference_hashes": [
+        "3b7af99e0eeb0c23fa88a36456a48190030680ddb8c193b34eefd8527e122f3f",
+        "84ff337da6217e8b84b17d037bc56557f7659f9b47181124d94d657f54347a3e",
+        "320d89cb01a63e50b11577445603fa310537e52fc099114997758c2a7832d94c",
+        "3d59cf1702a78d1cc17b3a0a489043a547b57eee02c65c05bce056cf01f47db7",
+        "c231e9f442b3b0cf7d070cb7cb7bd29d365020a4821e597678a062663e868e3b",
+        "5bc786d58856ec01e93547188269509c3278d8479143d6686b082e259b52af37",
+        "2319e133e0bf89ae4a11fb98dd2474739b3bf77ff52f294874a73bcea092bcf6",
+        "f1d5381efa46c2f9da144f7b0b85730ea9e79f389795d24520da560a66659a80",
+        "2acccc6410aa56c76f8a9176c0049e5d8059e0e5b9fd5e34e293669b7a235505",
+        "cb0472138a87c863b4209443ed875060df3afd4ade0dab3049a075daca1c73e4",
+        "ba201e75b013984abad9c5d11139844a7b7db0ba634f98f8894aa1703c55be5e"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q10",
+      "question": "DPR 与 BM25 的检索方式有什么差异？",
+      "expected_papers": [
+        "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f"
+      ],
+      "expected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13
+      ],
+      "reference_hashes": [
+        "2ebc1c06cf237312dfdc0040816670b7edf540ca9d83ebd7a5f8e1635ce61e6b",
+        "f5853102246f95aa0c6c545ba8c29a21c9d94009050ddb31b9874a7444448212",
+        "994cf8d7f9b84c3f37b107c38de8af9067069b3b5fade47bc6d47313b794202c",
+        "3b7af99e0eeb0c23fa88a36456a48190030680ddb8c193b34eefd8527e122f3f",
+        "0138e7f7578540147784b2d951a35a2a045ec59095b386d971f4605004e9b7ed",
+        "2d204bb64fa4a8e8a08a888d58c307b36eaada9f5385f221286911a245831a65",
+        "320d89cb01a63e50b11577445603fa310537e52fc099114997758c2a7832d94c",
+        "3d59cf1702a78d1cc17b3a0a489043a547b57eee02c65c05bce056cf01f47db7",
+        "baf4728aba83a57007702861aa2b60ca82b63b08d9939f643103ae64cf9dae08",
+        "c231e9f442b3b0cf7d070cb7cb7bd29d365020a4821e597678a062663e868e3b",
+        "e7db8b26000be662adf58b8b8d5a0c2b8f903f1f31dd3d4d21c45b73f6233eaa",
+        "5bc786d58856ec01e93547188269509c3278d8479143d6686b082e259b52af37",
+        "2319e133e0bf89ae4a11fb98dd2474739b3bf77ff52f294874a73bcea092bcf6",
+        "f1d5381efa46c2f9da144f7b0b85730ea9e79f389795d24520da560a66659a80",
+        "b8623ef4e6e7a999e18d5c504e30696516563b76f380dd4d47a8a3c6e3070000",
+        "2acccc6410aa56c76f8a9176c0049e5d8059e0e5b9fd5e34e293669b7a235505",
+        "a7695ba98e069cac33628fe169454ee091ebac175286fceb7505adcff00452f4",
+        "0b4142dc7ec19573edd28c72720e8b10c773c3d4205fba2b08a534dd41a200df",
+        "ddf656d12a4b84b157b20a4aa617e17c53696030c19b6e00f937264c2c1e6a00",
+        "05939b86d89db01c88279d3948cebd4b1e7f2d5e8f9b744c405925e2ecf03f41",
+        "cb0472138a87c863b4209443ed875060df3afd4ade0dab3049a075daca1c73e4",
+        "ba201e75b013984abad9c5d11139844a7b7db0ba634f98f8894aa1703c55be5e",
+        "a40b3b390b1fe1c57db48aaa9767f9f4e015ccc1432c2aeb6c7d728b4f01be33",
+        "5a0db0fd2bc4e3f97fabaaf59cfad87aa240bb2a0a8dc9702d1f285380c7ec4a"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q11",
+      "question": "REALM 如何利用掩码语言建模训练知识检索器？",
+      "expected_papers": [
+        "0ec1a7ab3de5514c6d3baa8af0322816d4ee7cd4c14b9f2c450cbc9da9e6b363"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "reference_hashes": [
+        "70be65a66711d80c9540ad2bc03bcbc77f920bea8ed729275826d6d72f3af9c7"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q12",
+      "question": "How does REALM asynchronously refresh document embeddings?",
+      "expected_papers": [
+        "0ec1a7ab3de5514c6d3baa8af0322816d4ee7cd4c14b9f2c450cbc9da9e6b363"
+      ],
+      "expected_pages": [
+        2,
+        4,
+        5
+      ],
+      "reference_hashes": [
+        "eb0d0385487e7f564eb60f8a5e2bdcbd7614d18edb1c9ff810ce53120c5acf10",
+        "4c0f327f22895eb0fd38c4f60324b5318072ca5ff337bbc9bd5edbb7d75ed45e",
+        "9a2a7e0d88928ff5b7583f80aac53b4ff161e4867893acb52b94794b9abb70bf",
+        "80f5e13e4ec40dcdd8d96f730ec889cba60bb0c8c7460791b269ba9f2b988fe4"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q13",
+      "question": "REALM 为什么采用显著片段掩码？",
+      "expected_papers": [
+        "0ec1a7ab3de5514c6d3baa8af0322816d4ee7cd4c14b9f2c450cbc9da9e6b363"
+      ],
+      "expected_pages": [
+        5,
+        8,
+        12
+      ],
+      "reference_hashes": [
+        "70be65a66711d80c9540ad2bc03bcbc77f920bea8ed729275826d6d72f3af9c7",
+        "0bcd2c6b0debd2c62161f29755c76aca16b4ca7d10f3b36b3b3c797eb843de88",
+        "6bf01ad9718281d6d4af8b7f603d94708942a506efc30965aaf90e6b641c1619"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q14",
+      "question": "How is REALM fine-tuned for open-domain question answering?",
+      "expected_papers": [
+        "0ec1a7ab3de5514c6d3baa8af0322816d4ee7cd4c14b9f2c450cbc9da9e6b363"
+      ],
+      "expected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "reference_hashes": [
+        "2e4292c68a117bcfa0ed0162e030666d545daeec34f5031563c7a38d5eb509f8",
+        "236d509d20170b2cf1ce3f151d6e57eb99825b96181edd937ee671ce3c1eee20",
+        "61b1ec565653e156b4d18da198520ab9b507ea5faa07bd228e55d94056540f31",
+        "234b0c9d814e25bd081c7c703d6fb5c76816b4e53c64cfa653e1f6cdc0d69a66",
+        "3461a267a4509cd9944f62980ba3aee942580cece4f8e590653dfb754aceae56",
+        "4c0f327f22895eb0fd38c4f60324b5318072ca5ff337bbc9bd5edbb7d75ed45e",
+        "80f5e13e4ec40dcdd8d96f730ec889cba60bb0c8c7460791b269ba9f2b988fe4",
+        "0241ba7dee211a2884a4a0d0c0e0174e0c2215ea4f9f96d545c6e04aefa928e0",
+        "bb8e550cef25c52576672591922e822b6462133720d083bcadcbe311179f04ca",
+        "5d88df5642175d77f1c136663916cae443d1816cf904b8099d235ed44bad213e",
+        "2358e9e71503e8b861ba080e88a726a0b153eadc4125f203fc0eaf665cbbe219",
+        "0bcd2c6b0debd2c62161f29755c76aca16b4ca7d10f3b36b3b3c797eb843de88"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q15",
+      "question": "REALM 的检索器在预训练中得到什么学习信号？",
+      "expected_papers": [
+        "0ec1a7ab3de5514c6d3baa8af0322816d4ee7cd4c14b9f2c450cbc9da9e6b363"
+      ],
+      "expected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "reference_hashes": [
+        "2e4292c68a117bcfa0ed0162e030666d545daeec34f5031563c7a38d5eb509f8",
+        "b1dc07c24bf3305f5ce208482dcfa487781a634f3a06cb63f576dc0a4b9bf94b",
+        "eb0d0385487e7f564eb60f8a5e2bdcbd7614d18edb1c9ff810ce53120c5acf10",
+        "236d509d20170b2cf1ce3f151d6e57eb99825b96181edd937ee671ce3c1eee20",
+        "25dcb7b1f7353d0e44066337f2cf9ee3ce4748598302880ff41d00a8e45b18f8",
+        "61b1ec565653e156b4d18da198520ab9b507ea5faa07bd228e55d94056540f31",
+        "234b0c9d814e25bd081c7c703d6fb5c76816b4e53c64cfa653e1f6cdc0d69a66",
+        "290f58067a6698256dffd597903b2ea7d004f132018a4599979ca6fd423836d4",
+        "3461a267a4509cd9944f62980ba3aee942580cece4f8e590653dfb754aceae56",
+        "4c0f327f22895eb0fd38c4f60324b5318072ca5ff337bbc9bd5edbb7d75ed45e",
+        "80f5e13e4ec40dcdd8d96f730ec889cba60bb0c8c7460791b269ba9f2b988fe4",
+        "70be65a66711d80c9540ad2bc03bcbc77f920bea8ed729275826d6d72f3af9c7",
+        "fe506a8b0c7dad1eb527c5af8dd2672bf7f8e4c94e5b713808d88385a2771650",
+        "9eebf86fce44699465fe5bb6ba48876016c9bef5bf2fa55ff13ed2dad99575cb",
+        "01447e27cd8ad6afffc9f800aecfa541cfd04732d45ce02557be6ee0cc556692",
+        "85c979ec53ef5905e32662f421dccf287e52d87c74a21871c3866e5a8cbd9d6d",
+        "5d88df5642175d77f1c136663916cae443d1816cf904b8099d235ed44bad213e",
+        "2358e9e71503e8b861ba080e88a726a0b153eadc4125f203fc0eaf665cbbe219",
+        "0bcd2c6b0debd2c62161f29755c76aca16b4ca7d10f3b36b3b3c797eb843de88",
+        "ed7eb2740c332346bd3167fbc4bbe6d343f284e51de0ef6f3c8257813abc6912",
+        "e25c9209252157474e847a894f99524fcc196c902b7b188cf4ee57d698aa13dc",
+        "d183a12eb65075c8460995895b45c47a0fe2e840b3a508fa7e82dab6410f887a",
+        "663a25e97671e4621da5c9afb46ee1fb68cdc4e19457a404775fc476bcfb0a3f",
+        "99dea12d7cb572e93a1d22e6fd2546f4ddb5e38bd1fce5a70b6ab8c6b13dedb3",
+        "cc905be54c6cdf8fd9c88c21c0fc48058151c33ac779227ec83f315145c91032",
+        "4807661e816a533cea2e3e53a5be4562cb8f349689f5bf03ee3a32e188394dc8",
+        "955a986ec88078aef852f813460b0f330d097a36c8be01c2037d8c29bc74ae65",
+        "6bf01ad9718281d6d4af8b7f603d94708942a506efc30965aaf90e6b641c1619"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q16",
+      "question": "FiD 在编码器还是解码器融合不同段落？",
+      "expected_papers": [
+        "f1ee7e927c3fb31beb2146f8c205692a91b40dadd65d80e025c6686e4d430953"
+      ],
+      "expected_pages": [
+        2,
+        3,
+        4
+      ],
+      "reference_hashes": [
+        "607db27785f86f726edaab422456de45a5469e03c1ea871762221fe3e3cb6c0a",
+        "3d5c2f148021991285e210d253a07b1c9e036c88a0da5ba9e9deb1a0b048c001",
+        "d64f7a277e74b29988077cbb1a941ff017aeebba884e1c5c39e0b37c34cae895",
+        "069993332980dc72edb483d5bd4e2c9476fb8d4a7276e59cf958277d9968e333",
+        "6f7494d9f4f13782836e8f310664145c0e4f2e88a77c448ef9875b1e0082b37f"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q17",
+      "question": "What happens when FiD retrieves more passages?",
+      "expected_papers": [
+        "f1ee7e927c3fb31beb2146f8c205692a91b40dadd65d80e025c6686e4d430953"
+      ],
+      "expected_pages": [
+        3,
+        4,
+        5
+      ],
+      "reference_hashes": [
+        "d64f7a277e74b29988077cbb1a941ff017aeebba884e1c5c39e0b37c34cae895",
+        "069993332980dc72edb483d5bd4e2c9476fb8d4a7276e59cf958277d9968e333",
+        "6f7494d9f4f13782836e8f310664145c0e4f2e88a77c448ef9875b1e0082b37f",
+        "bd6d8edc61b88c57ddc3ff0217af52cda27b41dbcbe83fad225a785b2e3a2c39",
+        "ee188598830ad25e85a98c46996f0986f483211ef8ffb5a1b7779159494e4f19"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q18",
+      "question": "FiD 如何使用 T5 生成答案？",
+      "expected_papers": [
+        "f1ee7e927c3fb31beb2146f8c205692a91b40dadd65d80e025c6686e4d430953"
+      ],
+      "expected_pages": [
+        3,
+        4
+      ],
+      "reference_hashes": [
+        "3d5c2f148021991285e210d253a07b1c9e036c88a0da5ba9e9deb1a0b048c001",
+        "d64f7a277e74b29988077cbb1a941ff017aeebba884e1c5c39e0b37c34cae895",
+        "069993332980dc72edb483d5bd4e2c9476fb8d4a7276e59cf958277d9968e333",
+        "bd6d8edc61b88c57ddc3ff0217af52cda27b41dbcbe83fad225a785b2e3a2c39"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q19",
+      "question": "Which question answering benchmarks are used in the FiD paper?",
+      "expected_papers": [
+        "f1ee7e927c3fb31beb2146f8c205692a91b40dadd65d80e025c6686e4d430953"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "reference_hashes": [
+        "dcd971a24b395b0b6bf42c052db30b52b22cf6d7212c6f7e49230542ea42eba8"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q20",
+      "question": "FiD 使用哪些检索器获得文本段落？",
+      "expected_papers": [
+        "f1ee7e927c3fb31beb2146f8c205692a91b40dadd65d80e025c6686e4d430953"
+      ],
+      "expected_pages": [
+        3,
+        4
+      ],
+      "reference_hashes": [
+        "3d5c2f148021991285e210d253a07b1c9e036c88a0da5ba9e9deb1a0b048c001",
+        "6f7494d9f4f13782836e8f310664145c0e4f2e88a77c448ef9875b1e0082b37f"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q21",
+      "question": "Transformer 的缩放点积注意力为什么需要缩放？",
+      "expected_papers": [
+        "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+      ],
+      "expected_pages": [
+        1,
+        4,
+        5
+      ],
+      "reference_hashes": [
+        "e464d05f7347cf0cfc204b9464c98d8ef2957ec2f5113d8d3bf2b966c69b7ab8",
+        "8bbab1f8276249132885b4819fd3064411a231dc913b862b1859a45043468b4a",
+        "627636cdb74ae2d0a0b9afd9156a6dcc0dd100120188cacb10506e28b2506de8"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q22",
+      "question": "How does multi-head attention project queries, keys and values?",
+      "expected_papers": [
+        "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+      ],
+      "expected_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reference_hashes": [
+        "e464d05f7347cf0cfc204b9464c98d8ef2957ec2f5113d8d3bf2b966c69b7ab8",
+        "1cced69a102f1a65c532ccf921d3b75ab7c7761260ac55d850d8fd1aa56b9638",
+        "cd6571e5aaaa3020164e333e80c77c4716f6eb62baae959ad8c89f41eed31782",
+        "8bbab1f8276249132885b4819fd3064411a231dc913b862b1859a45043468b4a",
+        "15c5b851ca2c5d10c582a68342ffd926e782372bcfd8a9046c2ce200f39f970f",
+        "4c9b9ee92cf4f8edc9e39f625ee0aa21051950b0ad45e260466b04cc14dbc6f2"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q23",
+      "question": "Transformer 如何使用正弦与余弦位置编码？",
+      "expected_papers": [
+        "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+      ],
+      "expected_pages": [
+        6
+      ],
+      "reference_hashes": [
+        "396cbb2d1b146212ba5449b04657dbf9bb2e45c81635ee70e8fde9f9391e6e84"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q24",
+      "question": "How many layers are stacked in the Transformer encoder and decoder?",
+      "expected_papers": [
+        "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "reference_hashes": [
+        "cd6571e5aaaa3020164e333e80c77c4716f6eb62baae959ad8c89f41eed31782"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q25",
+      "question": "Transformer 训练中的标签平滑如何设置？",
+      "expected_papers": [
+        "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+      ],
+      "expected_pages": [
+        8
+      ],
+      "reference_hashes": [
+        "a132c96304ac693c20eab46cd5ec4c8a41c5bed28c59024a4c1fe71ee38314f7"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "q26",
+      "question": "这五篇论文在 Indian Pines 数据集上的 OA 是多少？",
+      "expected_papers": [],
+      "expected_pages": [],
+      "reference_hashes": [],
+      "answerable": false
+    },
+    {
+      "id": "q27",
+      "question": "这些论文报告的高光谱波段选择最佳波段数量是多少？",
+      "expected_papers": [],
+      "expected_pages": [],
+      "reference_hashes": [],
+      "answerable": false
+    },
+    {
+      "id": "q28",
+      "question": "这些论文中扩散模型的去噪步数 T 设为多少？",
+      "expected_papers": [],
+      "expected_pages": [],
+      "reference_hashes": [],
+      "answerable": false
+    },
+    {
+      "id": "q29",
+      "question": "这些论文使用的高光谱空间邻域窗口大小是多少？",
+      "expected_papers": [],
+      "expected_pages": [],
+      "reference_hashes": [],
+      "answerable": false
+    },
+    {
+      "id": "q30",
+      "question": "这五篇论文报告的 Houston 跨城市分类实验准确率是多少？",
+      "expected_papers": [],
+      "expected_pages": [],
+      "reference_hashes": [],
+      "answerable": false
+    }
+  ]
+}
