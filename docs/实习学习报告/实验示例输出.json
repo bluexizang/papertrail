@@ -1,0 +1,191 @@
+{
+  "scope": "离线教学例子；没有调用云端、训练模型或执行完整业务回归。",
+  "normalized_vectors": [
+    [
+      0.6000000238418579,
+      0.800000011920929
+    ],
+    [
+      0.800000011920929,
+      0.6000000238418579
+    ]
+  ],
+  "cosine": 0.9600000381469727,
+  "rrf_rankings": [
+    [
+      "A",
+      "B",
+      "C"
+    ],
+    [
+      "C",
+      "B",
+      "D"
+    ]
+  ],
+  "rrf_result": [
+    "C",
+    "B",
+    "A",
+    "D"
+  ],
+  "retrieval_metric_example": {
+    "document_recall": 1.0,
+    "page_hit": 0.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "negative_hit": null
+  },
+  "citation_statuses": {
+    "original_quote": "cited",
+    "invented_quote": "insufficient_evidence"
+  },
+  "trace_summary": {
+    "source": "D:\\projectsgit\\实习项目2\\.runtime\\terminal-research-live\\outputs\\terminal-collaboration\\runs\\63cea5f76dc14d7d8e5e69813a60f425\\trace.json",
+    "model_rounds": 2,
+    "search_calls": 0,
+    "tool_calls": 1,
+    "token_usage": {
+      "input_tokens": 5142,
+      "output_tokens": 163,
+      "total_tokens": 5305
+    },
+    "status": "discussion",
+    "accepted_claims": 0,
+    "rejected_claims": 0,
+    "events": [
+      {
+        "kind": "run.started"
+      },
+      {
+        "kind": "session.resumed"
+      },
+      {
+        "kind": "graph.resumed"
+      },
+      {
+        "kind": "node.started"
+      },
+      {
+        "kind": "context.built"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.started"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.reasoning_delta"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.reasoning_delta"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.finished",
+        "status": "ok",
+        "duration_ms": 1760.6079999823123
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "node.finished",
+        "status": "ok",
+        "duration_ms": 1817.6026999717578
+      },
+      {
+        "kind": "graph.dispatch",
+        "status": "running"
+      },
+      {
+        "kind": "node.started"
+      },
+      {
+        "kind": "tool.started",
+        "name": "read_research_notes"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "tool.finished",
+        "status": "ok",
+        "duration_ms": 2.871599979698658
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "node.finished",
+        "status": "ok",
+        "duration_ms": 26.72089997213334
+      },
+      {
+        "kind": "graph.dispatch",
+        "status": "running"
+      },
+      {
+        "kind": "node.started"
+      },
+      {
+        "kind": "context.built"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.started"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.output_delta"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.output_delta"
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "model.finished",
+        "status": "ok",
+        "duration_ms": 1146.0184999741614
+      },
+      {
+        "kind": "progress"
+      },
+      {
+        "kind": "control.decision",
+        "reason": "assistant_reply"
+      },
+      {
+        "kind": "node.finished",
+        "status": "ok",
+        "duration_ms": 1212.2321999631822
+      },
+      {
+        "kind": "graph.dispatch",
+        "status": "ready"
+      },
+      {
+        "kind": "run.finished",
+        "status": "completed",
+        "error": null
+      }
+    ]
+  }
+}

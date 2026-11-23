@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import sqlite3
 import stat
 import time
+import uuid
 from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable
 
 from papertrail.config import Settings
 from papertrail.library import PaperLibrary
+from papertrail.uploads import clean_collection_name, validated_files
 
 SUFFIXES = {".pdf", ".md", ".txt"}
 IGNORED = {".git", ".runtime", ".venv", "venv", "node_modules", "__pycache__"}
@@ -28,7 +31,8 @@ class FolderLibrary:
         with closing(self.connect()) as connection, connection:
             connection.executescript("""
                 CREATE TABLE IF NOT EXISTS folders (
-                    id TEXT PRIMARY KEY, path TEXT NOT NULL, updated REAL NOT NULL
+                    id TEXT PRIMARY KEY, path TEXT NOT NULL, updated REAL NOT NULL,
+                    name TEXT, source_kind TEXT NOT NULL DEFAULT 'linked'
                 );
                 CREATE TABLE IF NOT EXISTS files (
                     folder_id TEXT NOT NULL, relative_path TEXT NOT NULL,
@@ -52,6 +56,7 @@ class FolderLibrary:
                 )
             ]
             for folder in result:
+                folder["name"] = folder["name"] or Path(folder["path"]).name
                 folder["files"] = [
                     dict(row)
                     for row in connection.execute(
@@ -69,6 +74,105 @@ class FolderLibrary:
                 )
         return result
 
+    def get(self, folder_id: str) -> dict[str, Any]:
+        """读取一个引用库的元数据和当前资料范围。"""
+        for folder in self.list():
+            if folder["id"] == folder_id:
+                return folder
+        raise ValueError("未找到该 RAG 引用库。")
+
+    def create_collection(self, name: str) -> dict[str, Any]:
+        """创建可追加桌面文件的独立 RAG 引用库。
+
+        Parameters
+        ----------
+        name : str
+            用户可读名称，内部存储目录使用独立随机标识。
+
+        Returns
+        -------
+        dict
+            空引用库的元数据；不同库可以有相同名称。
+        """
+        name = clean_collection_name(name)
+        root = (self.settings.data_dir / "collections" / uuid.uuid4().hex).resolve()
+        root.mkdir(parents=True)
+        identifier = hashlib.sha256(str(root).casefold().encode()).hexdigest()[:24]
+        with closing(self.connect()) as connection, connection:
+            connection.execute(
+                "INSERT INTO folders(id, path, updated, name, source_kind) "
+                "VALUES (?, ?, ?, ?, 'managed')",
+                (identifier, str(root), time.time(), name),
+            )
+        return self.get(identifier)
+
+    def collection_target(self, folder_id: str) -> Path:
+        """只允许追加到应用管理的引用库，不写入用户关联的原始目录。"""
+        folder = self.get(folder_id)
+        root = Path(folder["path"]).resolve()
+        collections = (self.settings.data_dir / "collections").resolve()
+        if (
+            folder["source_kind"] != "managed"
+            or root.parent != collections
+            or Path(folder["path"]).is_symlink()
+            or not root.is_dir()
+        ):
+            raise ValueError("只能向应用管理的 RAG 引用库追加文件。")
+        return root
+
+    def import_files(
+        self,
+        paths: list[str],
+        folder_id: str,
+        keyword_only: bool = False,
+        progress: Callable[[dict[str, Any]], None] | None = None,
+    ) -> dict[str, Any]:
+        """在串行工作线程中复制桌面选择的文件并同步引用库。
+
+        Parameters
+        ----------
+        paths : list[str]
+            用户选择的原始文件路径，单次最多 50 份。
+        folder_id : str
+            应用管理的目标引用库。
+        keyword_only : bool
+            是否只建立关键词索引。
+        progress : callable | None
+            逐文件索引进度回调。
+
+        Returns
+        -------
+        dict
+            当前引用库的索引统计与逐文件状态。
+        """
+        sources = validated_files(paths)
+        root = self.collection_target(folder_id)
+        incoming = {path.name.casefold() for path in sources}
+        existing = {
+            path.relative_to(root).as_posix().casefold()
+            for path in root.rglob("*")
+            if path.is_file() and path.suffix.lower() in SUFFIXES
+        }
+        if len(existing | incoming) > 500:
+            raise ValueError("单个 RAG 引用库最多 500 份文件。")
+        for source in sources:
+            destination = root / source.name
+            if (
+                not destination.resolve().is_relative_to(root)
+                or source == destination.resolve()
+                or destination.is_dir()
+            ):
+                raise ValueError("目标文件与已有目录结构冲突或指向原文件。")
+        for source in sources:
+            destination = root / source.name
+            temporary = root / (".import-" + uuid.uuid4().hex)
+            try:
+                shutil.copyfile(source, temporary)
+                temporary.replace(destination)
+            finally:
+                temporary.unlink(missing_ok=True)
+        return self.sync(str(root), keyword_only, progress)
+
     def current_ids(self, folder_id: str) -> list[str]:
         """返回指定文件夹目前可用的资料，避免越界读取其他知识库。"""
         for folder in self.list():
@@ -76,11 +180,43 @@ class FolderLibrary:
                 return folder["paper_ids"]
         raise ValueError("未找到该知识库文件夹。")
 
+    def delete_collection(self, folder_id: str) -> dict[str, Any]:
+        """删除 RAG 检索范围；关联目录原件与全局知识索引保留。
+
+        Parameters
+        ----------
+        folder_id : str
+            RAG 范围的稳定 ID。
+
+        Returns
+        -------
+        dict[str, Any]
+            删除的范围及其来源类型。
+        """
+        folder = self.get(folder_id)
+        if folder["source_kind"] == "managed":
+            root = self.collection_target(folder_id)
+            collections = (self.settings.data_dir / "collections").resolve()
+            if root.parent != collections:
+                raise ValueError("拒绝删除 RAG 库之外的目录。")
+            shutil.rmtree(root)
+        with closing(self.connect()) as connection, connection:
+            connection.execute("DELETE FROM files WHERE folder_id=?", (folder_id,))
+            connection.execute("DELETE FROM folders WHERE id=?", (folder_id,))
+        return {
+            "deleted_id": folder_id,
+            "source_kind": folder["source_kind"],
+            "preserved_papers": len(folder["paper_ids"]),
+            "source_preserved": folder["source_kind"] == "linked",
+        }
+
     def sync(
         self,
         directory: str,
         keyword_only: bool = False,
         progress: Callable[[dict[str, Any]], None] | None = None,
+        max_files: int = 500,
+        name: str | None = None,
     ) -> dict[str, Any]:
         """扫描用户选择的目录并增量入库，单个失败不阻断其余文件。
 
@@ -92,6 +228,10 @@ class FolderLibrary:
             是否只建立关键词索引。
         progress : callable | None
             每个文件提交后的进度回调。
+        max_files : int
+            本次扫描文件上限；桌面新建文件夹引用库时为 50。
+        name : str | None
+            可选引用库显示名称，不影响文件夹身份。
 
         Returns
         -------
@@ -101,6 +241,10 @@ class FolderLibrary:
         root = Path(directory).expanduser().resolve()
         if not root.is_dir():
             raise ValueError("知识库文件夹不存在。")
+        if not 1 <= max_files <= 500:
+            raise ValueError("文件夹扫描上限必须为 1 到 500。")
+        if name is not None:
+            name = clean_collection_name(name)
         paths = []
         for parent, directories, names in os.walk(root, followlinks=False):
             directories[:] = [
@@ -119,14 +263,14 @@ class FolderLibrary:
                 )
                 and (Path(parent) / name).resolve().is_relative_to(root)
             ]
-            for name in sorted(names):
-                path = Path(parent) / name
+            for filename in sorted(names):
+                path = Path(parent) / filename
                 if path.suffix.lower() in SUFFIXES and not path.is_symlink():
                     if path.resolve().is_relative_to(root):
                         paths.append(path)
-                        if len(paths) > 500:
+                        if len(paths) > max_files:
                             raise ValueError(
-                                "单个知识库最多 500 个支持文件，请选择子文件夹。"
+                                f"本次最多导入 {max_files} 份支持文件，请选择子文件夹。"
                             )
         folder_id = hashlib.sha256(str(root).casefold().encode()).hexdigest()[:24]
         if not paths and not any(item["id"] == folder_id for item in self.list()):
@@ -134,9 +278,14 @@ class FolderLibrary:
         revision = str(time.time_ns())
         with closing(self.connect()) as connection, connection:
             connection.execute(
-                "INSERT OR REPLACE INTO folders VALUES (?, ?, ?)",
+                "INSERT INTO folders(id, path, updated) VALUES (?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET updated=excluded.updated",
                 (folder_id, str(root), time.time()),
             )
+            if name is not None:
+                connection.execute(
+                    "UPDATE folders SET name=? WHERE id=?", (name, folder_id)
+                )
         library = PaperLibrary(self.settings)
         counts = {"indexed": 0, "reused": 0, "failed": 0}
         try:

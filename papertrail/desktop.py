@@ -24,6 +24,27 @@ class DesktopApi:
         selected = self._window.create_file_dialog(webview.FileDialog.FOLDER)
         return str(selected[0]) if selected else None
 
+    def choose_files(self) -> list[str]:
+        """通过原生选择器多选最多 50 份 PDF、Markdown 或 TXT。
+
+        Returns
+        -------
+        list[str]
+            已验证的文件路径；取消时返回空列表。
+        """
+        import webview
+
+        from papertrail.uploads import validated_files
+
+        selected = self._window.create_file_dialog(
+            webview.FileDialog.OPEN,
+            allow_multiple=True,
+            file_types=("论文与笔记 (*.pdf;*.md;*.txt)",),
+        )
+        if not selected:
+            return []
+        return [str(path) for path in validated_files(list(selected))]
+
 
 def launch_desktop(settings: Settings, port: int = 8765) -> None:
     """启动独立原生窗口与本地服务，关闭时清理自身拥有的服务。

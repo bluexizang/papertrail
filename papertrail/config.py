@@ -21,14 +21,23 @@ class Settings:
     deepseek_api_key: str = field(default="", repr=False)
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-flash"
+    deepseek_thinking: bool = True
     embedding_api_key: str = field(default="", repr=False)
+    tavily_api_key: str = field(default="", repr=False)
     embedding_base_url: str = ""
     embedding_model: str = "text-embedding-v4"
     embedding_dimensions: int = 1024
-    max_retrieval_rounds: int = 2
-    max_model_rounds: int = 3
-    max_output_tokens: int = 1800
-    request_timeout: float = 60.0
+    max_retrieval_rounds: int = 60
+    max_model_rounds: int = 60
+    max_output_tokens: int = 32768
+    max_evidence_passages: int = 64
+    max_tool_calls: int = 200
+    max_context_characters: int = 5000000
+    max_context_tokens: int = 262144
+    model_context_tokens: int = 1000000
+    turn_token_budget: int = 2000000
+    session_token_budget: int = 10000000
+    request_timeout: float = 120.0
 
     @property
     def embedding_enabled(self) -> bool:
@@ -54,6 +63,9 @@ class Settings:
             经范围校验的运行配置。
         """
         load_dotenv(ROOT / ".env", override=False)
+        thinking = os.getenv("DEEPSEEK_THINKING", "true").strip().lower()
+        if thinking not in {"true", "false"}:
+            raise ValueError("DEEPSEEK_THINKING 必须为 true 或 false。")
         settings = cls(
             data_dir=Path(
                 os.getenv("PAPERTRAIL_DATA_DIR", str(ROOT / "data"))
@@ -63,21 +75,40 @@ class Settings:
                 "DEEPSEEK_BASE_URL", "https://api.deepseek.com"
             ),
             deepseek_model=os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
+            deepseek_thinking=thinking == "true",
             embedding_api_key=os.getenv("EMBEDDING_API_KEY", "").strip(),
+            tavily_api_key=os.getenv("TAVILY_API_KEY", "").strip(),
             embedding_base_url=os.getenv("EMBEDDING_BASE_URL", "").strip(),
             embedding_model=os.getenv("EMBEDDING_MODEL", "text-embedding-v4"),
             embedding_dimensions=int(os.getenv("EMBEDDING_DIMENSIONS", "1024")),
-            max_retrieval_rounds=int(os.getenv("MAX_RETRIEVAL_ROUNDS", "2")),
-            max_model_rounds=int(os.getenv("MAX_MODEL_ROUNDS", "3")),
-            max_output_tokens=int(os.getenv("MAX_OUTPUT_TOKENS", "1800")),
-            request_timeout=float(os.getenv("REQUEST_TIMEOUT", "60")),
+            max_retrieval_rounds=int(os.getenv("MAX_RETRIEVAL_ROUNDS", "60")),
+            max_model_rounds=int(os.getenv("MAX_MODEL_ROUNDS", "60")),
+            max_output_tokens=int(os.getenv("MAX_OUTPUT_TOKENS", "32768")),
+            max_evidence_passages=int(os.getenv("MAX_EVIDENCE_PASSAGES", "64")),
+            max_tool_calls=int(os.getenv("MAX_TOOL_CALLS", "200")),
+            max_context_characters=int(os.getenv("MAX_CONTEXT_CHARACTERS", "5000000")),
+            max_context_tokens=int(os.getenv("MAX_CONTEXT_TOKENS", "262144")),
+            model_context_tokens=int(os.getenv("MODEL_CONTEXT_TOKENS", "1000000")),
+            turn_token_budget=int(os.getenv("TURN_TOKEN_BUDGET", "2000000")),
+            session_token_budget=int(os.getenv("SESSION_TOKEN_BUDGET", "10000000")),
+            request_timeout=float(os.getenv("REQUEST_TIMEOUT", "120")),
         )
-        if not 1 <= settings.max_retrieval_rounds <= 4:
-            raise ValueError("MAX_RETRIEVAL_ROUNDS 必须为 1 到 4。")
-        if not 1 <= settings.max_model_rounds <= 5:
-            raise ValueError("MAX_MODEL_ROUNDS 必须为 1 到 5。")
-        if not 64 <= settings.max_output_tokens <= 8192:
-            raise ValueError("MAX_OUTPUT_TOKENS 必须为 64 到 8192。")
+        if not 1 <= settings.max_retrieval_rounds <= 1000:
+            raise ValueError("MAX_RETRIEVAL_ROUNDS 必须为 1 到 1000。")
+        if not 1 <= settings.max_model_rounds <= 500:
+            raise ValueError("MAX_MODEL_ROUNDS 必须为 1 到 500。")
+        if not 1 <= settings.max_evidence_passages <= 128:
+            raise ValueError("MAX_EVIDENCE_PASSAGES 必须为 1 到 128。")
+        if not 1 <= settings.max_tool_calls <= 5000:
+            raise ValueError("MAX_TOOL_CALLS 必须为 1–5000。")
+        if not 20000 <= settings.max_context_characters <= 5000000:
+            raise ValueError("MAX_CONTEXT_CHARACTERS 必须为 20000–5000000。")
+        if not 64 <= settings.max_output_tokens <= 393216:
+            raise ValueError("MAX_OUTPUT_TOKENS 必须为 64 到 393216。")
+        if not 4096 <= settings.max_context_tokens <= settings.model_context_tokens:
+            raise ValueError("MAX_CONTEXT_TOKENS 必须至少为 4096 且不超过模型窗口。")
+        if min(settings.turn_token_budget, settings.session_token_budget) < 1:
+            raise ValueError("Token 预算必须为正整数。")
         if not 1 <= settings.embedding_dimensions <= 4096:
             raise ValueError("EMBEDDING_DIMENSIONS 超出支持范围。")
         if not 1 <= settings.request_timeout <= 180:

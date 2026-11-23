@@ -106,6 +106,7 @@ async def connect_scholarly(settings: Settings) -> AsyncIterator[LibraryClient]:
             "PYTHONUTF8": "1",
             "PYTHONIOENCODING": "utf-8",
             "PAPERTRAIL_DATA_DIR": str(settings.data_dir),
+            "TAVILY_API_KEY": settings.tavily_api_key,
         },
     )
     async with stdio_client(parameters) as (reader, writer):

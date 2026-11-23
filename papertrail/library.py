@@ -123,6 +123,49 @@ class PaperLibrary:
                 passage["location"] = f"第 {int(bounds[1])}–{int(bounds[2])} 行"
         return passage
 
+    def read_paper(
+        self, paper_id: str, start: int = 0, limit: int = 5, page: int | None = None
+    ) -> dict[str, Any]:
+        """按物理页和片段顺序浏览资料，返回后续偏移位置。"""
+        self.get_paper(paper_id)
+        if start < 0 or not 1 <= limit <= 8 or (page is not None and page < 0):
+            raise ValueError("start/page 不得为负，limit 需为 1–8。")
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                "SELECT chunk_id FROM passages WHERE paper_id=? AND page>=? "
+                "ORDER BY page,chunk_id LIMIT ? OFFSET ?",
+                (paper_id, page or 0, limit + 1, start),
+            ).fetchall()
+        return {
+            "matches": [self.read_passage(row[0]) for row in rows[:limit]],
+            "next_start": start + limit if len(rows) > limit else None,
+            "page_filter": page,
+        }
+
+    def read_neighbors(
+        self, chunk_id: str, before: int = 1, after: int = 1
+    ) -> dict[str, Any]:
+        """浏览指定片段的相邻上下文，不要求先被搜索命中。"""
+        passage = self.read_passage(chunk_id)
+        if not 0 <= before <= 3 or not 0 <= after <= 3:
+            raise ValueError("相邻窗口 before/after 需为 0–3。")
+        with closing(self._connect()) as connection:
+            ids = [
+                row[0]
+                for row in connection.execute(
+                    "SELECT chunk_id FROM passages WHERE paper_id=? "
+                    "ORDER BY page,chunk_id",
+                    (passage["paper_id"],),
+                )
+            ]
+        index = ids.index(chunk_id)
+        return {
+            "matches": [
+                self.read_passage(identifier)
+                for identifier in ids[max(0, index - before) : index + after + 1]
+            ]
+        }
+
     def ingest(
         self,
         path: Path,
@@ -457,6 +500,15 @@ class PaperLibrary:
         if paper_ids == []:
             return {"mode": actual_mode, "matches": [], "notice": "没有选定论文。"}
         rankings: list[list[str]] = []
+        diagnostics: dict[str, Any] = {
+            "requested_mode": mode,
+            "paper_ids": paper_ids,
+            "top_k": top_k,
+            "embedding_profile": self.settings.embedding_profile,
+            "keyword_candidates": [],
+            "dense_candidates": [],
+            "query_embedding_cache_hit": None,
+        }
         notices: list[str] = []
         if mode == "auto" and not available:
             notices.append("未配置云端 Embedding，当前为关键词检索。")
@@ -479,6 +531,7 @@ class PaperLibrary:
                 hashlib.sha256(row["text"].encode()).hexdigest() in cached
                 for row in selected
             )
+            diagnostics.update(selected_chunks=len(selected), vectorized_chunks=covered)
             if not covered:
                 if mode != "auto":
                     raise ValueError("所选论文没有当前模型的向量，请先运行 embed。")
@@ -500,7 +553,8 @@ class PaperLibrary:
             parameters.append(top_k * 3)
             with closing(self._connect()) as connection:
                 rows = connection.execute(
-                    "SELECT f.chunk_id FROM passages_fts f "
+                    "SELECT f.chunk_id, bm25(passages_fts) AS score "
+                    "FROM passages_fts f "
                     "JOIN passages c USING(chunk_id) "
                     "WHERE passages_fts MATCH ?"
                     + scope
@@ -508,6 +562,10 @@ class PaperLibrary:
                     parameters,
                 ).fetchall()
             rankings.append([row[0] for row in rows])
+            diagnostics["keyword_candidates"] = [
+                {"chunk_id": row[0], "rank": rank, "bm25": row[1]}
+                for rank, row in enumerate(rows, 1)
+            ]
         if actual_mode in {"dense", "hybrid"}:
             if self.embedder is None:
                 self.embedder = create_embedder(self.settings)
@@ -535,6 +593,7 @@ class PaperLibrary:
                         ),
                     )
             query_filter = (
+                # 缓存观测写在查询完成后，不改变检索语义。
                 None
                 if paper_ids is None
                 else models.Filter(
@@ -560,9 +619,28 @@ class PaperLibrary:
             rankings.append(
                 [str(hit.payload["chunk_id"]) for hit in hits if hit.payload]
             )
+            diagnostics["query_embedding_cache_hit"] = cached_query is not None
+            diagnostics["dense_candidates"] = [
+                {"chunk_id": hit.payload["chunk_id"], "rank": rank, "cosine": hit.score}
+                for rank, hit in enumerate(hits, 1)
+                if hit.payload
+            ]
         ids = reciprocal_rank_fusion(rankings, top_k)
+        scores: dict[str, float] = {}
+        for ranking in rankings:
+            for rank, identifier in enumerate(dict.fromkeys(ranking), 1):
+                scores[identifier] = scores.get(identifier, 0.0) + 1.0 / (60 + rank)
+        diagnostics["fused_candidates"] = [
+            {
+                "chunk_id": identifier,
+                "rrf_score": scores[identifier],
+                "selected": identifier in ids,
+            }
+            for identifier in sorted(scores, key=lambda item: (-scores[item], item))
+        ]
         return {
             "mode": actual_mode,
             "matches": [self.read_passage(chunk_id) for chunk_id in ids],
             "notice": " ".join(notices),
+            "diagnostics": diagnostics,
         }

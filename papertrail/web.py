@@ -26,40 +26,55 @@ from starlette.responses import FileResponse, JSONResponse, Response, StreamingR
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from papertrail import __version__
 from papertrail.config import ROOT, Settings
 from papertrail.errors import error_summary
 from papertrail.jobs import TERMINAL, JobManager
 from papertrail.library import PaperLibrary
+from papertrail.uploads import clean_collection_name, validated_files
 
 
 class ResearchRequest(BaseModel):
     """验证浏览器提交的研究任务。"""
 
-    question: str = Field(min_length=1, max_length=2000)
-    paper_ids: list[str] | None = Field(default=None, max_length=5)
+    question: str = Field(min_length=1, max_length=8000)
+    paper_ids: list[str] | None = Field(default=None, max_length=500)
     source_mode: Literal["local", "combined", "online"] = "local"
     task_type: Literal["answer", "compare", "review"] = "answer"
     thread_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
     folder_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{24}$")
+    knowledge_base_id: str | None = Field(
+        default=None, pattern=r"^(default|[a-f0-9]{24})$"
+    )
+
+
+class DesktopImportRequest(BaseModel):
+    """约束桌面原生选择器提交的文件批次与目标引用库。"""
+
+    paths: list[str] = Field(min_length=1, max_length=50)
+    folder_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{24}$")
+    collection_name: str = Field(default="", max_length=100)
+    keyword_only: bool = False
+    knowledge_base_id: str = Field(default="default", pattern=r"^(default|[a-f0-9]{24})$")
 
 
 def safe_job(job: dict[str, Any]) -> dict[str, Any]:
     """只向浏览器暴露任务需要的参数，隐藏上传临时绝对路径。"""
     job["payload"] = {
-        key: value for key, value in job["payload"].items() if key != "path"
+        key: value
+        for key, value in job["payload"].items()
+        if key not in {"path", "paths"}
     }
     return job
 
 
-def create_app(settings: Settings, load_history: bool = True) -> Starlette:
+def create_app(settings: Settings) -> Starlette:
     """构建仅供本机使用的研究应用。
 
     Parameters
     ----------
     settings : Settings
         服务端持有的 API 配置，不返回密钥给前端。
-    load_history : bool
-        是否导入已有命令行任务的真实结果记录。
 
     Returns
     -------
@@ -70,34 +85,6 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
 
     @asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
-        if load_history:
-            existing = {
-                job["payload"].get("thread_id") for job in manager.store.list(1000)
-            }
-            for path in sorted((ROOT / "outputs").glob("*/trace.json")):
-                try:
-                    record = json.loads(path.read_text(encoding="utf-8"))
-                    thread_id = record.get("thread_id", "")
-                    if thread_id in existing or not re.fullmatch(
-                        r"[A-Za-z0-9_-]{1,64}", thread_id
-                    ):
-                        continue
-                    job = manager.store.create(
-                        "research",
-                        {
-                            "question": record["question"],
-                            "thread_id": thread_id,
-                            "source_mode": record.get("source_mode", "local"),
-                            "task_type": record.get("task_type", "answer"),
-                            "folder_id": record.get("folder_id"),
-                            "paper_ids": record.get("paper_ids"),
-                            "imported_history": True,
-                        },
-                    )
-                    record["report"] = str(path.with_name("answer.md"))
-                    manager.store.update(job["id"], "completed", result=record)
-                except (ValueError, KeyError, OSError):
-                    continue
         await manager.start()
         try:
             yield
@@ -119,7 +106,7 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
         return JSONResponse(
             {
                 "app": "papertrail",
-                "version": "0.3.0",
+                "version": __version__,
                 "ready": True,
                 "paper_count": len(papers),
                 "chunk_count": sum(item["chunk_count"] for item in papers),
@@ -130,7 +117,15 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
                 "embedding_configured": settings.embedding_enabled,
                 "versions": {
                     name: metadata.version(name)
-                    for name in ("langchain", "langgraph", "mcp", "qdrant-client")
+                    for name in (
+                        "langchain",
+                        "langgraph",
+                        "langgraph-checkpoint-sqlite",
+                        "langchain-core",
+                        "langchain-openai",
+                        "mcp",
+                        "qdrant-client",
+                    )
                 },
             }
         )
@@ -141,7 +136,153 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
             result = instance.list_papers()
         finally:
             instance.close()
+        knowledge_base_id = request.query_params.get("knowledge_base_id")
+        if knowledge_base_id and knowledge_base_id != "all":
+            from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+            membership = KnowledgeBaseRegistry(settings.data_dir)
+            allowed = set(membership.paper_ids(knowledge_base_id))
+            result = [item for item in result if item["paper_id"] in allowed]
         return JSONResponse({"papers": result})
+
+    async def knowledge_bases(request: Request) -> Response:
+        from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+        registry = KnowledgeBaseRegistry(settings.data_dir)
+        instance = library()
+        try:
+            papers_in_index = [item["paper_id"] for item in instance.list_papers()]
+        finally:
+            instance.close()
+        if request.method == "GET":
+            return JSONResponse(
+                {"knowledge_bases": registry.list(papers_in_index)}
+            )
+        body = await request.json()
+        return JSONResponse(
+            {"knowledge_base": registry.create(str(body.get("name", "")))},
+            status_code=201,
+        )
+
+    async def knowledge_base(request: Request) -> Response:
+        from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+        identifier = request.path_params["knowledge_base_id"]
+        active_jobs = [
+            job
+            for job in manager.store.list()
+            if job["status"] in {"queued", "running"}
+            and job["payload"].get("knowledge_base_id") == identifier
+        ]
+        if active_jobs:
+            raise ValueError("该知识库正在被研究或导入任务使用，请任务结束后再删除。")
+        return JSONResponse(
+            KnowledgeBaseRegistry(settings.data_dir).delete(
+                identifier
+            )
+        )
+
+    async def sessions(request: Request) -> Response:
+        from papertrail.sessions import SessionStore
+
+        store = SessionStore(
+            settings.data_dir,
+            settings.max_context_characters,
+            settings.session_token_budget,
+        )
+        return JSONResponse({"sessions": store.list_sessions(100)})
+
+    async def session(request: Request) -> Response:
+        from papertrail.sessions import SessionStore
+
+        store = SessionStore(
+            settings.data_dir,
+            settings.max_context_characters,
+            settings.session_token_budget,
+        )
+        identifier = request.path_params["session_id"]
+        saved = store.get(identifier)
+        if saved is None:
+            raise ValueError("未找到该研究会话。")
+        limit = min(100, max(1, int(request.query_params.get("limit", "30"))))
+        return JSONResponse(
+            {
+                "id": identifier,
+                "status": saved.get("status"),
+                "scope": saved.get("scope"),
+                "preferences": {
+                    "deepseek_thinking": store.preferences(identifier).get(
+                        "deepseek_thinking", settings.deepseek_thinking
+                    )
+                },
+                "context_metrics": saved.get("context_metrics", {}),
+                "notes": saved.get("notes", {}),
+                "budget": store.budget(identifier, saved),
+                "history": store.history(identifier, limit),
+                "details": store.history_details(identifier, min(limit, 20)),
+            }
+        )
+
+    async def session_preferences(request: Request) -> Response:
+        from papertrail.sessions import SessionStore
+
+        store = SessionStore(
+            settings.data_dir,
+            settings.max_context_characters,
+            settings.session_token_budget,
+        )
+        body = await request.json()
+        return JSONResponse(
+            {
+                "preferences": store.set_preference(
+                    request.path_params["session_id"],
+                    "deepseek_thinking",
+                    body.get("deepseek_thinking"),
+                )
+            }
+        )
+
+    async def session_budget(request: Request) -> Response:
+        from papertrail.budgets import default_limits
+        from papertrail.sessions import SessionStore
+
+        store = SessionStore(
+            settings.data_dir,
+            settings.max_context_characters,
+            settings.session_token_budget,
+        )
+        identifier = request.path_params["session_id"]
+        body = await request.json()
+        operation, resource = body.get("operation"), body.get("resource")
+        if operation not in {"add", "set"}:
+            raise ValueError("预算操作应为 add 或 set。")
+        saved = store.adjust_budget(
+            identifier,
+            str(resource),
+            int(body.get("amount", 0)),
+            replace_value=operation == "set",
+            defaults={
+                **default_limits(settings),
+                "tokens": settings.turn_token_budget,
+            },
+        )
+        job = None
+        if saved.get("status") == "paused" and saved.get("result", {}).get("kind") == "paused":
+            job = await manager.submit(
+                "research",
+                {
+                    "thread_id": identifier,
+                    "question": None,
+                    "resume": True,
+                    "source_mode": saved.get("scope", {}).get("source_mode", "local"),
+                    "folder_id": saved.get("scope", {}).get("folder_id"),
+                    "paper_ids": saved.get("scope", {}).get("paper_ids"),
+                    "knowledge_base_id": saved.get("scope", {}).get("knowledge_base_id"),
+                },
+            )
+        return JSONResponse(
+            {"budget": store.budget(identifier, saved), "job": safe_job(job) if job else None}
+        )
 
     async def passage(request: Request) -> Response:
         instance = library()
@@ -176,9 +317,32 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
     async def folders(request: Request) -> Response:
         from papertrail.folders import FolderLibrary
 
+        registry = FolderLibrary(settings)
+        if request.method == "DELETE":
+            identifier = request.path_params["folder_id"]
+            active = [
+                job
+                for job in manager.store.list()
+                if job["status"] in {"queued", "running"}
+                and job["payload"].get("folder_id") == identifier
+            ]
+            if active:
+                raise ValueError("该 RAG 库正在被研究或同步任务使用，请任务结束后再删除。")
+            return JSONResponse(registry.delete_collection(identifier))
         if request.method == "GET":
-            return JSONResponse({"folders": FolderLibrary(settings).list()})
+            return JSONResponse({"folders": registry.list()})
         body = await request.json()
+        if "name" in body and not body.get("path") and not body.get("folder_id"):
+            return JSONResponse(
+                {"folder": registry.create_collection(str(body["name"]))},
+                status_code=201,
+            )
+        if body.get("folder_id"):
+            body["path"] = registry.get(str(body["folder_id"]))["path"]
+        from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+        knowledge_base_id = str(body.get("knowledge_base_id", "default"))
+        KnowledgeBaseRegistry(settings.data_dir).paper_ids(knowledge_base_id)
         path = str(body.get("path", "")).strip()
         if not path or not Path(path).expanduser().is_dir():
             raise ValueError("请选择存在的本地知识库文件夹。")
@@ -186,10 +350,45 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
             "path": str(Path(path).expanduser().resolve()),
             "folder_name": Path(path).name,
             "keyword_only": bool(body.get("keyword_only", False)),
+            "max_files": 50 if body.get("desktop_import") else 500,
+            "knowledge_base_id": knowledge_base_id,
         }
+        if body.get("collection_name") is not None:
+            payload["collection_name"] = clean_collection_name(
+                str(body["collection_name"])
+            )
+            payload["folder_name"] = payload["collection_name"]
         return JSONResponse(
             safe_job(await manager.submit("folder", payload)), status_code=202
         )
+
+    async def import_desktop_files(request: Request) -> Response:
+        """将桌面选择的最多 50 份文件加入一个独立引用库的串行任务。"""
+        from papertrail.folders import FolderLibrary
+
+        body = DesktopImportRequest.model_validate(await request.json())
+        from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+        KnowledgeBaseRegistry(settings.data_dir).paper_ids(body.knowledge_base_id)
+        paths = await asyncio.to_thread(validated_files, body.paths)
+        registry = FolderLibrary(settings)
+        if body.folder_id:
+            registry.collection_target(body.folder_id)
+            folder = registry.get(body.folder_id)
+        else:
+            folder = registry.create_collection(body.collection_name)
+        job = await manager.submit(
+            "collection",
+            {
+                "paths": [str(path) for path in paths],
+                "filenames": [path.name for path in paths],
+                "folder_id": folder["id"],
+                "folder_name": folder["name"],
+                "keyword_only": body.keyword_only,
+                "knowledge_base_id": body.knowledge_base_id,
+            },
+        )
+        return JSONResponse(safe_job(job), status_code=202)
 
     async def upload(request: Request) -> Response:
         length = int(request.headers.get("content-length", "0"))
@@ -220,6 +419,10 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
                 with path.open("rb") as source:
                     if source.read(4) != b"%PDF":
                         raise ValueError("文件内容不是有效 PDF。")
+                from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+                knowledge_base_id = str(form.get("knowledge_base_id", "default"))
+                KnowledgeBaseRegistry(settings.data_dir).paper_ids(knowledge_base_id)
                 job = await manager.submit(
                     "ingest",
                     {
@@ -230,6 +433,7 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
                         else None,
                         "keyword_only": str(form.get("keyword_only", "false"))
                         == "true",
+                        "knowledge_base_id": knowledge_base_id,
                     },
                 )
             except BaseException:
@@ -266,10 +470,24 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
         return JSONResponse(safe_job(job))
 
     async def research(request: Request) -> Response:
+        from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
         body = ResearchRequest.model_validate(await request.json())
         if not body.question.strip():
             raise ValueError("请填写研究问题。")
         payload = body.model_dump()
+        if body.knowledge_base_id:
+            knowledge_base_papers = set(
+                KnowledgeBaseRegistry(settings.data_dir).paper_ids(
+                    body.knowledge_base_id
+                )
+            )
+            if body.paper_ids is not None and not set(body.paper_ids).issubset(
+                knowledge_base_papers
+            ):
+                raise ValueError("所选论文不属于当前知识库。")
+            if body.paper_ids is None:
+                payload["paper_ids"] = sorted(knowledge_base_papers)
         payload["thread_id"] = body.thread_id or uuid.uuid4().hex
         return JSONResponse(
             safe_job(await manager.submit("research", payload)), status_code=202
@@ -290,13 +508,19 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
 
     async def import_paper(request: Request) -> Response:
         from papertrail.scholarly import ARXIV_ID
+        from papertrail.knowledge_bases import KnowledgeBaseRegistry
 
         body = await request.json()
         identifier = str(body.get("arxiv_id", ""))
         if not ARXIV_ID.fullmatch(identifier):
             raise ValueError("请选择 arXiv 文献或填写有效 arXiv ID。")
+        knowledge_base_id = str(body.get("knowledge_base_id", "default"))
+        KnowledgeBaseRegistry(settings.data_dir).paper_ids(knowledge_base_id)
         return JSONResponse(
-            safe_job(await manager.submit("import", {"arxiv_id": identifier})),
+            safe_job(await manager.submit("import", {
+                "arxiv_id": identifier,
+                "knowledge_base_id": knowledge_base_id,
+            })),
             status_code=202,
         )
 
@@ -381,10 +605,18 @@ def create_app(settings: Settings, load_history: bool = True) -> Starlette:
         Route("/", index),
         Route("/api/health", health),
         Route("/api/papers", papers),
+        Route("/api/knowledge-bases", knowledge_bases, methods=["GET", "POST"]),
+        Route("/api/knowledge-bases/{knowledge_base_id}", knowledge_base, methods=["DELETE"]),
+        Route("/api/sessions", sessions),
+        Route("/api/sessions/{session_id}", session),
+        Route("/api/sessions/{session_id}/preferences", session_preferences, methods=["POST"]),
+        Route("/api/sessions/{session_id}/budget", session_budget, methods=["POST"]),
         Route("/api/passages", passage),
         Route("/api/papers/{paper_id}/pdf", pdf),
         Route("/api/papers/{paper_id}/source", pdf),
         Route("/api/folders", folders, methods=["GET", "POST"]),
+        Route("/api/folders/{folder_id}", folders, methods=["DELETE"]),
+        Route("/api/collections/import", import_desktop_files, methods=["POST"]),
         Route("/api/papers/{paper_id}/pages/{page:int}.png", preview),
         Route("/api/upload", upload, methods=["POST"]),
         Route("/api/jobs", jobs),

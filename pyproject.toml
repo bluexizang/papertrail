@@ -1,13 +1,13 @@
 [project]
 name = "papertrail-agent"
-version = "0.3.0"
-description = "Cloud-backed scholarly RAG agent with MCP and LangGraph"
+version = "0.7.1"
+description = "Persistent research conversation harness with evidence tools"
 requires-python = ">=3.10"
 
 [tool.ruff]
 target-version = "py310"
 line-length = 88
-extend-exclude = ["references", ".runtime", "data", "outputs"]
+extend-exclude = [".runtime", "data", "outputs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

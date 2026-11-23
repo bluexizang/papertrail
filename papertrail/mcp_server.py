@@ -37,10 +37,46 @@ def create_server(settings: Settings) -> FastMCP:
     server = FastMCP("PaperTrail Library", lifespan=lifespan)
 
     @server.tool()
-    async def list_papers() -> dict[str, Any]:
-        """列出已导入的论文及其 paper_id，最多返回 50 篇。"""
+    async def list_papers(
+        paper_ids: list[str] | None = None, start: int = 0, limit: int = 50
+    ) -> dict[str, Any]:
+        """按当前范围分页浏览论文目录，返回 next_start。"""
+        if start < 0 or not 1 <= limit <= 100:
+            raise ValueError("start 不得为负，limit 需为 1–100。")
         papers = await asyncio.to_thread(library.list_papers)
-        return {"papers": papers[:50], "total": len(papers)}
+        papers = [
+            paper
+            for paper in papers
+            if paper_ids is None or paper["paper_id"] in paper_ids
+        ]
+        return {
+            "papers": papers[start : start + limit],
+            "total": len(papers),
+            "next_start": start + limit if start + limit < len(papers) else None,
+        }
+
+    @server.tool()
+    async def read_paper(
+        paper_id: str, start: int = 0, limit: int = 5, page: int | None = None
+    ) -> dict[str, Any]:
+        """按页或顺序阅读论文及文本；无需先搜索，start 为片段偏移。"""
+        return await asyncio.to_thread(library.read_paper, paper_id, start, limit, page)
+
+    @server.tool()
+    async def read_neighbors(
+        chunk_id: str, before: int = 1, after: int = 1
+    ) -> dict[str, Any]:
+        """读取某片段前后相邻原文。"""
+        return await asyncio.to_thread(library.read_neighbors, chunk_id, before, after)
+
+    @server.tool()
+    async def find_in_paper(
+        paper_id: str, query: str, limit: int = 5
+    ) -> dict[str, Any]:
+        """在指定论文内定位关键词，随后可阅读相邻上下文。"""
+        return await asyncio.to_thread(
+            library.search, query, [paper_id], limit, "keyword"
+        )
 
     @server.tool()
     async def search_passages(

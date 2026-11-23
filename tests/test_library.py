@@ -167,7 +167,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("request failed", summary)
         self.assertNotIn("demo-secret", summary)
 
-    def test_fabricated_citations_and_quotes_are_removed(self) -> None:
+    def test_invalid_citations_preserve_full_draft_and_explain_errors(self) -> None:
         evidence = {
             "real": {
                 "paper_id": "p",
@@ -191,8 +191,15 @@ class EvidenceTests(unittest.TestCase):
                 }
             )
             result = validate_answer(draft, evidence)
-            self.assertEqual(result["status"], "insufficient_evidence")
-            self.assertEqual(result["rejected_claims"], 1)
+            self.assertEqual(result["status"], "needs_revision")
+            self.assertFalse(result["valid"])
+            self.assertEqual(result["invalid_claims"], 1)
+            self.assertEqual(result["claims"][0]["text"], "Untrusted claim")
+            self.assertEqual(result["markdown"], "")
+            error = result["validation_errors"][0]
+            self.assertEqual(error["chunk_id"], chunk_id)
+            self.assertEqual(error["quote"], quote)
+            self.assertIn("facts[0].citations[0]", error["path"])
 
     def test_valid_quote_and_selected_paper_scope(self) -> None:
         evidence = {
@@ -217,8 +224,11 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(validate_answer(draft, evidence, ["p"])["status"], "cited")
         self.assertEqual(
             validate_answer(draft, evidence, ["other"])["status"],
-            "insufficient_evidence",
+            "needs_revision",
         )
+        scoped = validate_answer(draft, evidence, ["other"])
+        self.assertEqual(scoped["validation_errors"][0]["reason"], "outside_scope")
+        self.assertNotIn("evidence_excerpt", scoped["validation_errors"][0])
 
     def test_whitespace_quote_cannot_bypass_validation(self) -> None:
         evidence = {
@@ -240,4 +250,4 @@ class EvidenceTests(unittest.TestCase):
                 ]
             }
         )
-        self.assertEqual(validate_answer(draft, evidence)["rejected_claims"], 1)
+        self.assertEqual(validate_answer(draft, evidence)["invalid_claims"], 1)

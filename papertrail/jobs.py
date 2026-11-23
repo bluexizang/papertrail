@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from papertrail.config import Settings
-from papertrail.errors import error_summary
+from papertrail.errors import failure_feedback
 from papertrail.library import PaperLibrary
 
 TERMINAL = {"completed", "failed", "cancelled", "interrupted"}
@@ -152,6 +152,7 @@ class JobManager:
                 "embed",
                 "import",
                 "folder",
+                "collection",
             }:
                 # 工作线程不能安全地强制停止，等待当前事务完成。
                 await asyncio.gather(self.active, return_exceptions=True)
@@ -173,7 +174,7 @@ class JobManager:
         if job["status"] == "queued":
             self.store.update(identifier, "cancelled")
         elif identifier == self.active_id and self.active:
-            if job["kind"] in {"ingest", "embed", "import", "folder"}:
+            if job["kind"] in {"ingest", "embed", "import", "folder", "collection"}:
                 raise ValueError("入库已经开始，请等待当前文件处理完成。")
             self.active.cancel()
         return self.store.get(identifier)
@@ -206,11 +207,12 @@ class JobManager:
                     if self.closing:
                         return
                 except Exception as error:
-                    message = error_summary(
+                    message = failure_feedback(
                         error,
                         (
                             self.settings.deepseek_api_key,
                             self.settings.embedding_api_key,
+                            self.settings.tavily_api_key,
                         ),
                     )[:1600]
                     self.store.update(identifier, "failed", error=message)
@@ -228,19 +230,13 @@ class JobManager:
             self.store.event(identifier, value)
 
         if job["kind"] == "research":
-            from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-
             from papertrail.runtime import run_question
+            from papertrail.sessions import SessionStore
 
             question = payload.get("question")
             if payload.get("resume"):
-                async with AsyncSqliteSaver.from_conn_string(
-                    str(self.settings.data_dir / "checkpoints.sqlite3")
-                ) as checkpointer:
-                    saved = await checkpointer.aget_tuple(
-                        {"configurable": {"thread_id": payload["thread_id"]}}
-                    )
-                if saved is not None:
+                saved = SessionStore(self.settings.data_dir).get(payload["thread_id"])
+                if saved and saved.get("status") in {"failed", "paused", "running"}:
                     question = None
                 elif not question:
                     raise ValueError("没有可恢复的检查点或原始问题。")
@@ -255,16 +251,42 @@ class JobManager:
                 task_type=payload.get("task_type", "answer"),
                 folder_id=payload.get("folder_id"),
                 on_event=event,
+                job_id=identifier,
+                knowledge_base_id=payload.get("knowledge_base_id"),
             )
         if job["kind"] == "folder":
             from papertrail.folders import FolderLibrary
+            from papertrail.knowledge_bases import KnowledgeBaseRegistry
 
-            return await asyncio.to_thread(
+            result = await asyncio.to_thread(
                 FolderLibrary(self.settings).sync,
                 payload["path"],
                 payload.get("keyword_only", False),
                 lambda value: self.store.event(identifier, value),
+                max_files=payload.get("max_files", 500),
+                name=payload.get("collection_name"),
             )
+            KnowledgeBaseRegistry(self.settings.data_dir).add_papers(
+                payload.get("knowledge_base_id", "default"),
+                [item["paper_id"] for item in result["files"] if item["paper_id"]],
+            )
+            return result
+        if job["kind"] == "collection":
+            from papertrail.folders import FolderLibrary
+            from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+            result = await asyncio.to_thread(
+                FolderLibrary(self.settings).import_files,
+                payload["paths"],
+                payload["folder_id"],
+                payload.get("keyword_only", False),
+                lambda value: self.store.event(identifier, value),
+            )
+            KnowledgeBaseRegistry(self.settings.data_dir).add_papers(
+                payload.get("knowledge_base_id", "default"),
+                [item["paper_id"] for item in result["files"] if item["paper_id"]],
+            )
+            return result
         if job["kind"] in {"ingest", "embed", "import"}:
             path = Path(payload["path"]) if payload.get("path") else None
             title = payload.get("title")
@@ -297,7 +319,14 @@ class JobManager:
                 finally:
                     library.close()
 
-            return await asyncio.to_thread(write)
+            result = await asyncio.to_thread(write)
+            if result.get("paper_id") and payload.get("knowledge_base_id"):
+                from papertrail.knowledge_bases import KnowledgeBaseRegistry
+
+                KnowledgeBaseRegistry(self.settings.data_dir).add_papers(
+                    payload["knowledge_base_id"], [result["paper_id"]]
+                )
+            return result
         if job["kind"] == "discover":
             from papertrail.mcp_client import connect_scholarly
 

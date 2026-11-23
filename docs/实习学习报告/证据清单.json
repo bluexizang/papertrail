@@ -1,0 +1,325 @@
+{
+  "version": "0.7.1",
+  "date": "2026-11-23",
+  "source_sha256": {
+    "papertrail/__init__.py": "b3c00eba455a7b5e751af57f8c53ff9a8c9e62b4a7ae9f119fc7171e83afb5f1",
+    "papertrail/budgets.py": "04f8eb8eb54b8f94b9b20295e97b7e70353d34773f3eb304f78777ae93a6856c",
+    "papertrail/citations.py": "4629e0728e6a385c866ca776689ddbcb5b82da1ab9be616c5893e77686ff8557",
+    "papertrail/cli.py": "c9b6e6b6060a4b5f293df3347845a3319be933a2ac9055916ae1c9a84a477629",
+    "papertrail/config.py": "5155721a5fcd0b10153ad39c1892039db2f9a32e45d7bc5178303ea6e08e6221",
+    "papertrail/context.py": "8396e0b80fc8071ddda53f827e73a721032d5f52150014cc4772da43d0ac0ed9",
+    "papertrail/desktop.py": "cd73f2b75b3dcf5461442f4a8ed51d3dc626e0d7d9e11d1c582fd3c4b3857908",
+    "papertrail/embeddings.py": "66c37b8f888e440133555cdc32b6fb612fcff6b9a6d8dfe252b9628134733dea",
+    "papertrail/errors.py": "359d0225ac48eb9d1845c1b75478714a0642464efd64f5a5c56fbdf91f70f864",
+    "papertrail/evaluation.py": "772980bc755d578913faff421de749d283cbfd6243ba11755706d146345d6daa",
+    "papertrail/folders.py": "48e597ef38de39f9025a9ca1b25d822750a220277486d936d26245eeef322b40",
+    "papertrail/graph.py": "9fe38f48ef391e313673050ef67d5d95274dd1876836e6df17305f5167caa213",
+    "papertrail/jobs.py": "6710e509988d43dbc4b056e7b44bdba8a2ab0be2c1b034c071dc683b07c2ab5e",
+    "papertrail/knowledge_bases.py": "90fbf1bc5fa40d4f862fc19be0a8e050816bfc21deba5729aa69ad194f3c9955",
+    "papertrail/library.py": "e4ce59c5f92430003c72b77012bcdae4ba9b91857ceee392b45da342e61e76b5",
+    "papertrail/mcp_client.py": "863de0d4714968294b568fe37880c5007721d44bc4f4005f234bf29b51bb7835",
+    "papertrail/mcp_server.py": "9386169837179d077458bf83e7b3e53cbc1a73fa636e6815df681d304153d191",
+    "papertrail/model.py": "aee082481b59b86cd11a8b48394f866ebcabb167bfe59b88fd5672a85e4d9388",
+    "papertrail/pdf_preview.py": "00ac27de86d86beef9ce57429b79ea9756afcc904241f5cc7d4b98cc975c83fd",
+    "papertrail/responses.py": "9acd6822ec58175a3916910bcff12ef07b2cfa9454339158f68f9639fc96cbef",
+    "papertrail/runtime.py": "a5668e162cf0304ce0882621595c61a386340f399db5ded7de74a18360cf3af9",
+    "papertrail/scholarly.py": "5887789976a76961e141f6cc6e8d1672b0f2333e14508314ae70d8a90ee51ee9",
+    "papertrail/scholarly_server.py": "81552f95fe8e27a284d9d92526a6c7abd518e71ccb008d9aefcc54b04a5ab7ff",
+    "papertrail/sessions.py": "0f42f2951dce89582375440e6ec90f7d2a5da894c3ca23e3ab61c839c29a2b5c",
+    "papertrail/static/app.js": "f2703cdaa706b11ff62b0aabfdbce34c05cdf0df4cfe0237f4ff3c975a6b91bd",
+    "papertrail/static/index.html": "a512bc49b1e16b148c8a6ff3870cf64cf3d04f14d1b2277df310f9a4293a88ff",
+    "papertrail/static/workspace.css": "26237ce72f0e00585839567c737b4262ac5a702bfddaceae7539ca166bed6997",
+    "papertrail/terminal.py": "38bb6bfcf02ad899a0c164eb272077463166780ecb687eff5964c2bd91762025",
+    "papertrail/tokens.py": "ffc355dc4b8e9905745a3947862c999f12acb3e1678ba6a0bcc20c04552b3c87",
+    "papertrail/tools.py": "b1098dd007b1cde877ff859207292905feaa0ce5e03a5cc832bf4c3ad4d503b8",
+    "papertrail/tracing.py": "eb717b208842409a749f31e7af48ef8ac516d85f5fc1303706933466c0b15c5a",
+    "papertrail/uploads.py": "abbc3e2f735e9f72f2a646432c995ff9eb1b62656065fbb1b8f18b958cf8dde5",
+    "papertrail/web.py": "e6c38ec6fa224425942b06b9ee50aede183fd1d84b228efc46d0e575699cf30a",
+    "papertrail/web_search.py": "4902daf0a0c4e31d61f1ffaf708d086bfeb72ddbbcf2fc24cecd875adf680e34",
+    "pyproject.toml": "1f3a247ef5af4cc6a16c5878bedd28e535a28150e7bad346c28c7cfb1fa1efdf",
+    "run.py": "20989fd8fa4b409325ecbad8371db3e9f7096bffcb70bf169bb087787154972a",
+    "tests/test_collections.py": "d6d41aafeb6ee8572603e260952056b78a6c41900498dd3265f442f0083698da",
+    "tests/test_web_jobs.py": "7644754ef349a4969bde44a1da87a004c907208a737101a3567798d681e3c318",
+    "scripts/evaluate_qasper.py": "9166320608b523a64d70859c58722ae985b8dde0f3b9c2e1b8c799d895360cce",
+    "tests/failure_suite.py": "23658eb2c3ea33be5b7e2f75597bda1a467843b86b8d5b85fba6c48e990b3712",
+    "tests/failure_worker.py": "33f6edff0c84fc03a5997a463f645aab4bc475343b2d8960447929e5134e1648",
+    "tests/test_harness.py": "6c278e33161540917ae3d69b1a6392b79926a0f003fb3d36ee97da43a4b7bb64",
+    "tests/test_terminal.py": "2b6bfb6cee0aa9b9a6b2c77c9e62f805aca81e64c1d160feeb06691149099ce1",
+    "tests/test_qasper_adapter.py": "41e4566de06078ae36c43e33bc28eab14e731a6b6e9ff0d26ce40230ad25e05d",
+    "tests/web_failure_ui.cjs": "865fe011374cbdae685494b3c2cdbca6d02316815dc296a5f30b53c3d03dcaed",
+    "tests/test_library.py": "868ab505200003a86707e1afcc22c79d0f767d25ecb6c31c09ccc5dfaac09cb2",
+    "docs/实习学习报告/学习实验.py": "7de9ba94e9e3fd192719e2fe360f1c3bfac89f5070df46736c4f3a357654a34d"
+  },
+  "current_validation": {
+    "full_suite": {
+      "status": "OK",
+      "tests": 125,
+      "seconds": 105.75,
+      "log": ".runtime/verify-loop-final-tests-20261123.log"
+    },
+    "failure_suite": {
+      "status": "OK",
+      "tests": 17,
+      "seconds": 29.663,
+      "report": "outputs/evaluations/failures/2ce2f45c539e4206a03132999e24569c/report.json"
+    },
+    "verification_repair": {
+      "status": "OK",
+      "coverage": [
+        "missing source then tools",
+        "quote revision preserves mixed claims",
+        "budget pause same turn",
+        "verify node interrupted after staged draft",
+        "cancel later batch proposals",
+        "all error feedback preserved",
+        "ordinary text cannot bypass resubmission"
+      ]
+    },
+    "live_verification_smoke": {
+      "status": "OK",
+      "cases": 2,
+      "initial_drafts": "scripted invalid drafts; zero synthetic usage",
+      "repair_model": "deepseek-flash",
+      "real_model_calls": 3,
+      "reported_tokens": 12348,
+      "report": "outputs/evaluations/verification-live/cc9e8f9880594f809497f83f4e5ff386/report.json",
+      "research_quality_benchmark": false
+    },
+    "learning_experiment": {
+      "status": "OK"
+    },
+    "qasper": {
+      "status": "NOT_RERUN",
+      "baseline_version": "0.7.0",
+      "baseline_report": "outputs/evaluations/qasper/20261123-baseline-v1/report.json"
+    },
+    "ruff": {
+      "status": "OK",
+      "scope": "modified Python files"
+    },
+    "python_compile": {
+      "status": "OK",
+      "files": 10
+    }
+  },
+  "historical_0_6_0": {
+    "offline_validation": {
+      "tests": 104,
+      "seconds": 76.199,
+      "status": "OK"
+    },
+    "http_protocol_validation": {
+      "transport": "httpx.MockTransport",
+      "actual_langchain_and_sdk": true,
+      "max_tokens": 32768
+    },
+    "live_synthetic_dialogue": {
+      "version": "0.6.0",
+      "model": "deepseek-flash",
+      "configured_max_output_tokens": 32768,
+      "configured_turn_tokens": 2000000,
+      "configured_session_tokens": 10000000,
+      "live_smoke_max_output_tokens": 2048,
+      "thinking_enabled": true,
+      "preflight_pause_model_rounds": 0,
+      "same_turn_after_grant": true,
+      "first_kind": "answer",
+      "second_kind": "question",
+      "history_turns": 2,
+      "model_responses": 3,
+      "reasoning_characters": [
+        246,
+        0,
+        255
+      ],
+      "reasoning_replay_counts": [
+        0,
+        1,
+        2
+      ],
+      "reasoning_delta_events": 4,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls"
+      ],
+      "search_calls": 0,
+      "token_usage": [
+        {
+          "input_tokens": 5142,
+          "output_tokens": 163,
+          "total_tokens": 5305
+        },
+        {
+          "input_tokens": 2734,
+          "output_tokens": 242,
+          "total_tokens": 2976
+        }
+      ],
+      "session_used": 8281,
+      "held_tokens": 0,
+      "context_metrics": {
+        "characters": 3492,
+        "estimated_input_tokens": 5360,
+        "input_token_limit": 262144,
+        "output_reserve": 2048,
+        "tool_schema_tokens": 3365,
+        "omitted_turns": 0,
+        "message_count": 7,
+        "compacted_observations": 0,
+        "history_digest": [],
+        "estimator": "cl100k_base + 25%（近似）"
+      },
+      "rendered_characters": 10154,
+      "traces": [
+        "D:\\projectsgit\\实习项目2\\.runtime\\terminal-research-live\\outputs\\terminal-collaboration\\runs\\4758616a2a6b438fa76f96ee2d5e77d9\\trace.json",
+        "D:\\projectsgit\\实习项目2\\.runtime\\terminal-research-live\\outputs\\terminal-collaboration\\runs\\63cea5f76dc14d7d8e5e69813a60f425\\trace.json",
+        "D:\\projectsgit\\实习项目2\\.runtime\\terminal-research-live\\outputs\\terminal-collaboration\\runs\\b9b7bd9960b842f99d019276a0b9ed9e\\trace.json"
+      ]
+    },
+    "native_cli_validation": {
+      "exit_code": 0,
+      "original_research_unchanged": true,
+      "history_rendered": true,
+      "budget_rendered": true,
+      "context_rendered": true,
+      "thinking_modes_rendered": true,
+      "rendered_characters": 75272,
+      "api_calls": 0
+    },
+    "scope": "当前终端、持久历史、上下文视图和累计额度；不包含客户端展示改版、真实32K长生成或科研质量评测。",
+    "interactive_stream_validation": {
+      "active_display_switch": true,
+      "cancel_command": true,
+      "real_tty_synthetic_stream": true,
+      "real_model_for_tty_check": false
+    }
+  },
+  "scope": "0.7.0 source snapshot and focused local checks; 0.6.0 protocol and live-synthetic evidence is retained under historical_0_6_0.",
+  "historical_0_7_0": {
+    "validation": {
+      "focused_offline_tests": {
+        "count": 7,
+        "status": "OK",
+        "scope": "50-file batch, independent RAG scopes, managed and linked folders, knowledge-base migration/deletion, native file selection"
+      },
+      "python_compile": {
+        "status": "OK",
+        "files": 11
+      },
+      "javascript_syntax": {
+        "status": "OK",
+        "command": "node --check papertrail/static/app.js"
+      },
+      "full_suite": {
+        "status": "OK",
+        "tests": 119,
+        "seconds": 96.268,
+        "date": "2026-11-23",
+        "log": ".runtime/full-suite-accepted-20261123.log",
+        "environment": "authorized external execution with Windows loopback socketpair"
+      },
+      "failure_suite": {
+        "status": "OK",
+        "tests": 15,
+        "seconds": 28.679,
+        "report": "outputs/evaluations/failures/56de05da5fa54b6fa13dda9bb42c1827/report.json",
+        "scope": "subset of full regression; synthetic APIs, actual graph, SQLite and hard-exit child; lease clock advanced"
+      },
+      "qasper_adapter": {
+        "status": "OK",
+        "offline_tests": 2,
+        "all_selected_paper_mappings": 47,
+        "scorer_perfect_fixture_answer_f1": 1.0,
+        "scorer_perfect_fixture_evidence_f1": 1.0
+      },
+      "qasper_live": {
+        "status": "COMPLETED",
+        "date": "2026-11-23",
+        "cases": 50,
+        "papers": 47,
+        "failures": 0,
+        "model": "deepseek-flash",
+        "embedding": "text-embedding-v4",
+        "answer_f1": 0.2648775821959728,
+        "evidence_f1": 0.5198564213564214,
+        "unanswerable_label_match": "5/10",
+        "reported_model_tokens": 2065791,
+        "usage_missing_cases": 0,
+        "median_seconds": 16.236124949999976,
+        "max_seconds": 99.21854359999998,
+        "report": "outputs/evaluations/qasper/20261123-baseline-v1/report.json",
+        "audit": "outputs/evaluations/qasper/20261123-baseline-v1/audit.json",
+        "codex_manual_reviews": 10,
+        "independent_human_review": false,
+        "gold_label_disputed_positions": [
+          26
+        ],
+        "scope_violations": [],
+        "runtime_hash_mismatches": [],
+        "token_audit_matches": true,
+        "input_tokens": 1976182,
+        "output_tokens": 89609,
+        "raw_evidence_f1_whitespace_audit": 0.5248564213564214,
+        "api_failure_injection": false
+      },
+      "frontend_failures": {
+        "status": "OK",
+        "node_checks": 3,
+        "scope": "actual app.js functions; explicit DOM and HTTP stubs; part of Python suite"
+      },
+      "ruff": {
+        "version": "0.17.6",
+        "scope": "changed Python files",
+        "status": "OK"
+      }
+    },
+    "source_sha256": {
+      "papertrail/__init__.py": "5d527c6add1294522e481e3dd5367b855b514b8613d38a277562e48aa220036e",
+      "papertrail/budgets.py": "04f8eb8eb54b8f94b9b20295e97b7e70353d34773f3eb304f78777ae93a6856c",
+      "papertrail/citations.py": "f2017449a0442b45faca15752790fee1f90012679e3e8ff91a94bae7931b7222",
+      "papertrail/cli.py": "c9b6e6b6060a4b5f293df3347845a3319be933a2ac9055916ae1c9a84a477629",
+      "papertrail/config.py": "5155721a5fcd0b10153ad39c1892039db2f9a32e45d7bc5178303ea6e08e6221",
+      "papertrail/context.py": "c1285864d5d1147a4e60f7a3c6f4f92c96f5fcf58747845ea8e2ce37becb141d",
+      "papertrail/desktop.py": "cd73f2b75b3dcf5461442f4a8ed51d3dc626e0d7d9e11d1c582fd3c4b3857908",
+      "papertrail/embeddings.py": "66c37b8f888e440133555cdc32b6fb612fcff6b9a6d8dfe252b9628134733dea",
+      "papertrail/errors.py": "359d0225ac48eb9d1845c1b75478714a0642464efd64f5a5c56fbdf91f70f864",
+      "papertrail/evaluation.py": "772980bc755d578913faff421de749d283cbfd6243ba11755706d146345d6daa",
+      "papertrail/folders.py": "48e597ef38de39f9025a9ca1b25d822750a220277486d936d26245eeef322b40",
+      "papertrail/graph.py": "1bb4808679172561a0bb8d73d5478329f50cae29456dfb6e244c5a1293c0993a",
+      "papertrail/jobs.py": "6710e509988d43dbc4b056e7b44bdba8a2ab0be2c1b034c071dc683b07c2ab5e",
+      "papertrail/knowledge_bases.py": "90fbf1bc5fa40d4f862fc19be0a8e050816bfc21deba5729aa69ad194f3c9955",
+      "papertrail/library.py": "e4ce59c5f92430003c72b77012bcdae4ba9b91857ceee392b45da342e61e76b5",
+      "papertrail/mcp_client.py": "863de0d4714968294b568fe37880c5007721d44bc4f4005f234bf29b51bb7835",
+      "papertrail/mcp_server.py": "9386169837179d077458bf83e7b3e53cbc1a73fa636e6815df681d304153d191",
+      "papertrail/model.py": "aee082481b59b86cd11a8b48394f866ebcabb167bfe59b88fd5672a85e4d9388",
+      "papertrail/pdf_preview.py": "00ac27de86d86beef9ce57429b79ea9756afcc904241f5cc7d4b98cc975c83fd",
+      "papertrail/responses.py": "34327b1e72f25ab7ce8daa3d3f59c5e2a8546f238dae28b824412c4dd2e888d5",
+      "papertrail/runtime.py": "32bacf309dcd34ef1ba6227240369f6131044726e9c7e4719defcd51eade9a72",
+      "papertrail/scholarly.py": "5887789976a76961e141f6cc6e8d1672b0f2333e14508314ae70d8a90ee51ee9",
+      "papertrail/scholarly_server.py": "81552f95fe8e27a284d9d92526a6c7abd518e71ccb008d9aefcc54b04a5ab7ff",
+      "papertrail/sessions.py": "0f42f2951dce89582375440e6ec90f7d2a5da894c3ca23e3ab61c839c29a2b5c",
+      "papertrail/static/app.js": "f2703cdaa706b11ff62b0aabfdbce34c05cdf0df4cfe0237f4ff3c975a6b91bd",
+      "papertrail/static/index.html": "a512bc49b1e16b148c8a6ff3870cf64cf3d04f14d1b2277df310f9a4293a88ff",
+      "papertrail/static/workspace.css": "26237ce72f0e00585839567c737b4262ac5a702bfddaceae7539ca166bed6997",
+      "papertrail/terminal.py": "e22bd1d417b6858282c0d543a7f1f3e6a710623e41b33a4bc2d604b253b36d15",
+      "papertrail/tokens.py": "ffc355dc4b8e9905745a3947862c999f12acb3e1678ba6a0bcc20c04552b3c87",
+      "papertrail/tools.py": "fc11f52feef1022fdd9265ffe829fc61409844ba5652b660214a6a7c0429a002",
+      "papertrail/tracing.py": "eb717b208842409a749f31e7af48ef8ac516d85f5fc1303706933466c0b15c5a",
+      "papertrail/uploads.py": "abbc3e2f735e9f72f2a646432c995ff9eb1b62656065fbb1b8f18b958cf8dde5",
+      "papertrail/web.py": "e6c38ec6fa224425942b06b9ee50aede183fd1d84b228efc46d0e575699cf30a",
+      "papertrail/web_search.py": "4902daf0a0c4e31d61f1ffaf708d086bfeb72ddbbcf2fc24cecd875adf680e34",
+      "pyproject.toml": "38197348cbb9a01666c9bba89d5a908da9a111c6c37c15f629322c6fd5292b7b",
+      "run.py": "20989fd8fa4b409325ecbad8371db3e9f7096bffcb70bf169bb087787154972a",
+      "tests/test_collections.py": "d6d41aafeb6ee8572603e260952056b78a6c41900498dd3265f442f0083698da",
+      "tests/test_web_jobs.py": "7644754ef349a4969bde44a1da87a004c907208a737101a3567798d681e3c318",
+      "scripts/evaluate_qasper.py": "9166320608b523a64d70859c58722ae985b8dde0f3b9c2e1b8c799d895360cce",
+      "tests/failure_suite.py": "68048da598a82f84f928c461d5d0d7d055730c076a61eedba2e8f1cece572a83",
+      "tests/failure_worker.py": "33f6edff0c84fc03a5997a463f645aab4bc475343b2d8960447929e5134e1648",
+      "tests/test_harness.py": "c438cb0a1c37c106f379f7cc9cbc678124ce790c414878cc296c6dd05a970e34",
+      "tests/test_terminal.py": "2b6bfb6cee0aa9b9a6b2c77c9e62f805aca81e64c1d160feeb06691149099ce1",
+      "tests/test_qasper_adapter.py": "41e4566de06078ae36c43e33bc28eab14e731a6b6e9ff0d26ce40230ad25e05d",
+      "tests/web_failure_ui.cjs": "865fe011374cbdae685494b3c2cdbca6d02316815dc296a5f30b53c3d03dcaed"
+    }
+  }
+}

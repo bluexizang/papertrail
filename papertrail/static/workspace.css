@@ -1,0 +1,352 @@
+.knowledge-registry {
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+.knowledge-registry .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 15px;
+}
+
+.knowledge-registry h2,
+.folder-registry h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.knowledge-base-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 12px;
+}
+
+.knowledge-base-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.knowledge-base-card.current,
+.folder-card.current {
+  border-color: #83a891;
+  background: var(--pale);
+}
+
+.knowledge-base-info {
+  min-width: 0;
+}
+
+.knowledge-base-info h3 {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.knowledge-base-info p {
+  margin: 5px 0 0;
+}
+
+.knowledge-base-card .row-actions {
+  margin: 0;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.knowledge-select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.base-filter-label {
+  white-space: nowrap;
+}
+
+.panel-toolbar > .knowledge-select {
+  width: auto;
+  min-width: 190px;
+  margin: 0;
+}
+
+.button.danger {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #e5cbc3;
+  border-radius: 7px;
+  background: #fff8f5;
+  color: #9a3f30;
+}
+
+.button.danger:hover {
+  background: #fae9e3;
+}
+
+.session-entry {
+  display: block !important;
+  width: 100%;
+  min-height: 44px !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-left: 2px solid transparent !important;
+  border-radius: 0 7px 7px 0;
+  background: transparent !important;
+  color: var(--muted) !important;
+  text-align: left !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.session-entry:hover,
+.session-entry.current {
+  border-left-color: var(--green) !important;
+  background: #e8eee6 !important;
+  color: var(--ink) !important;
+}
+
+.conversation-panel {
+  margin-top: 16px;
+  padding: 22px 25px;
+  overflow: visible;
+}
+
+.conversation-toolbar {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.conversation-toolbar h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.conversation-toolbar > .helper {
+  padding-top: 5px;
+}
+
+.conversation-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.conversation-controls select {
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.conversation-controls .small-badge {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.6;
+}
+
+.conversation-controls .text-button,
+.knowledge-base-card button,
+.folder-card button,
+.collection-controls button,
+.panel-toolbar > button {
+  min-height: 44px;
+}
+
+.thinking-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.thinking-control input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+}
+
+.conversation-turn {
+  padding: 19px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.conversation-user-label {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.conversation-user {
+  margin: 6px 0 12px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: #f2f5f1;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conversation-answer {
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.conversation-answer p {
+  margin: 8px 0;
+}
+
+.conversation-answer h2,
+.conversation-answer h3,
+.conversation-answer h4 {
+  margin: 18px 0 8px;
+}
+
+.conversation-answer ul {
+  padding-left: 22px;
+  line-height: 1.9;
+}
+
+.conversation-reasoning,
+.conversation-tool,
+.conversation-tool-result {
+  margin: 9px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfa;
+}
+
+.conversation-reasoning summary,
+.conversation-tool summary,
+.conversation-tool-result summary {
+  min-height: 44px;
+  padding: 11px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.conversation-pre,
+.conversation-code {
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #34423a;
+  font: 12px/1.65 ui-monospace, Consolas, monospace;
+}
+
+.conversation-reasoning .conversation-pre {
+  max-height: 440px;
+  padding: 0 14px 14px;
+}
+
+.conversation-tool .conversation-pre,
+.conversation-tool-result .conversation-pre {
+  max-height: 300px;
+  padding: 0 14px 14px;
+}
+
+.conversation-code {
+  padding: 12px 15px;
+  border-radius: 7px;
+  background: #eef2ed;
+}
+
+.answer-panel {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .knowledge-base-list {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-toolbar > .knowledge-select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .conversation-controls {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .conversation-controls .small-badge {
+    flex-basis: 100%;
+  }
+
+  .conversation-panel {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .knowledge-registry {
+    padding: 16px;
+  }
+
+  .knowledge-registry .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .knowledge-base-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .knowledge-base-card .row-actions {
+    margin: 0;
+  }
+
+  .conversation-toolbar h2 {
+    font-size: 17px;
+  }
+
+  .conversation-controls {
+    align-items: stretch;
+  }
+
+  .conversation-controls select {
+    flex: 1;
+  }
+
+  .conversation-controls .text-button {
+    padding: 8px;
+    font-size: 11px;
+  }
+
+  .conversation-turn {
+    padding: 15px 0;
+  }
+
+  .conversation-user,
+  .conversation-answer {
+    font-size: 13px;
+  }
+}

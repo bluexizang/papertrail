@@ -1,17 +1,7 @@
-# 第三方来源
+# 第三方许可
 
-本项目自身代码采用根目录 MIT 许可证，Copyright (c) 2026 bluexizang。
-上游源码快照和运行依赖继续遵循各自原有许可证。
+本项目采用根目录 MIT 许可证。研究工作流设计曾参考 LangChain Open Deep Research，原始 MIT 声明保存在 [许可文件](licenses/open-deep-research-MIT.txt)。当前执行入口为项目自身的会话 Harness。
 
-研究工作流参考 LangChain Open Deep Research：
+运行依赖遵循各自许可证，当前版本和传递闭包见 requirements.lock.txt。pywebview 使用 BSD 许可；系统 WebView2 和 Poppler 由用户环境提供，没有重新分发到源码中。评测论文和用户导入文献的版权归相应权利人。
 
-- 仓库：<https://github.com/langchain-ai/open_deep_research>
-- 固定提交：`1b7d2e80db9faa586165c60e09096dbbfd483a64`
-- 原始 MIT 许可证：`references/odr-1b7d2e8/LICENSE`
-- 原始权利声明：Copyright (c) 2025 LangChain
-
-本项目针对本地论文 RAG 重新实现入口、MCP 工具、引用校验与持久化流程，未将整个上游应用作为可运行交付。保留的源码快照不做原位修改。
-
-运行依赖版本见 `requirements.lock.txt`，各自保留其许可证。公开演示论文的来源和版本见 `docs/演示语料.md`，论文版权与许可归相应作者和权利人。
-
-桌面窗口使用 [pywebview](https://pywebview.flowrl.com/api/)（BSD 许可）与系统 Microsoft Edge WebView2。原始 PDF 页预览调用系统 Poppler 的 `pdftoppm`，没有把该二进制重新分发进源码包。各组件许可证由对应项目提供。
+QASPER 评测数据使用 CC BY 4.0，作者与数据说明见[原论文](https://aclanthology.org/2021.naacl-main.365/)。评测入口仅在运行时下载公开开发集，保存在项目 `.runtime/evaluation-sources/qasper/`，不会把标签导入 Agent 知识库。官方评分代码来自 [allenai/qasper-led-baseline](https://github.com/allenai/qasper-led-baseline)，采用 Apache-2.0；运行缓存保留该仓库 LICENSE、固定提交和文件哈希，源码中未复制其评分实现。

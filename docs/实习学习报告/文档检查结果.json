@@ -1,0 +1,14 @@
+{
+  "version": "0.7.1",
+  "snapshot_date": "2026-11-23",
+  "status": "OK",
+  "markdown_files": 24,
+  "checks": {
+    "local_links": 342,
+    "source_lines": 261,
+    "commands": 29,
+    "python_blocks": 0
+  },
+  "source_hashes": 47,
+  "scope": "文件链接、源码行号、CLI 参数解析与代码语法；不调用云服务。"
+}

@@ -29,8 +29,8 @@ class AnswerDraft(BaseModel):
     """约束模型输出，禁止把无引用文本直接当成最终答案。"""
 
     model_config = ConfigDict(extra="forbid")
-    claims: list[Claim] = Field(default_factory=list, max_length=8)
-    limitations: list[str] = Field(default_factory=list, max_length=10)
+    claims: list[Claim] = Field(default_factory=list, max_length=24)
+    limitations: list[str] = Field(default_factory=list, max_length=20)
 
 
 def compact_text(text: str) -> str:
@@ -43,7 +43,7 @@ def validate_answer(
     evidence: dict[str, dict[str, Any]],
     paper_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """丢弃来源或摘录不匹配的结论，并生成可读 Markdown。
+    """检查完整草稿；失败时返回原稿与问题，不生成删减后的回答。
 
     Parameters
     ----------
@@ -57,36 +57,88 @@ def validate_answer(
     Returns
     -------
     dict
-        校验状态、保留的结论、拒绝数量和 Markdown。
+        校验状态、完整结论、逐项问题及通过校验后的 Markdown。
 
     Notes
     -----
     本检查证明出处存在、摘录匹配，不证明原文在语义上支持结论。
     """
-    accepted: list[dict[str, Any]] = []
-    rejected = 0
-    for claim in draft.claims:
-        valid = bool(compact_text(claim.text))
-        for citation in claim.citations:
+    claims = [claim.model_dump() for claim in draft.claims]
+    errors: list[dict[str, Any]] = []
+    validation_details: list[dict[str, Any]] = []
+    for claim_index, claim in enumerate(draft.claims):
+        reasons: list[dict[str, Any]] = []
+
+        def problem(reason: str, message: str, **details: Any) -> None:
+            item = {
+                "path": f"facts[{claim_index}]",
+                "claim_index": claim_index,
+                "claim_text": claim.text,
+                "reason": reason,
+                "message": message,
+                **details,
+            }
+            reasons.append(item)
+            errors.append(item)
+
+        if not compact_text(claim.text):
+            problem("empty_claim", "结论正文为空，请补充完整表述。")
+        for citation_index, citation in enumerate(claim.citations):
+            details = {
+                "path": f"facts[{claim_index}].citations[{citation_index}]",
+                "citation_index": citation_index,
+                "chunk_id": citation.chunk_id,
+                "quote": citation.quote,
+            }
             passage = evidence.get(citation.chunk_id)
-            if passage is None or (
-                paper_ids is not None and passage["paper_id"] not in paper_ids
-            ):
-                valid = False
-                break
+            if passage is None:
+                problem(
+                    "unknown_evidence",
+                    "尚未取得此证据；请先调用检索或阅读工具，再使用真实 chunk_id。",
+                    **details,
+                )
+                continue
+            if paper_ids is not None and passage["paper_id"] not in paper_ids:
+                problem(
+                    "outside_scope",
+                    "引用超出当前资料范围，请改用范围内来源。",
+                    **details,
+                )
+                continue
             quote = compact_text(citation.quote)
             if len(quote) < 8 or quote not in compact_text(passage["text"]):
-                valid = False
-                break
-        if valid:
-            accepted.append(claim.model_dump())
-        else:
-            rejected += 1
+                problem(
+                    "quote_mismatch",
+                    "摘录过短、为空或并非该片段的逐字原文；请核对 read_evidence。",
+                    evidence_excerpt=passage["text"][:600],
+                    **details,
+                )
+        validation_details.append(
+            {
+                "claim_index": claim_index,
+                "claim": claim.model_dump(),
+                "accepted": not reasons,
+                "reasons": reasons,
+            }
+        )
+    invalid = sum(not item["accepted"] for item in validation_details)
+    if errors:
+        return {
+            "valid": False,
+            "status": "needs_revision",
+            "claims": claims,
+            "references": [],
+            "invalid_claims": invalid,
+            "validation_details": validation_details,
+            "validation_errors": errors,
+            "limitations": list(draft.limitations),
+            "markdown": "",
+        }
     lines = []
     references: list[dict[str, Any]] = []
     reference_keys: dict[tuple[str, str], int] = {}
     current_section = ""
-    for claim in accepted:
+    for claim in claims:
         if claim.get("section") != current_section:
             current_section = claim.get("section", "研究结论")
             lines.append("\n### " + current_section + "\n")
@@ -110,7 +162,7 @@ def validate_answer(
             citation["reference_number"] = number
             indices.append(f"[{number}]")
         lines.append(f"- {claim['text']} {' '.join(indices)}")
-    if not accepted:
+    if not claims:
         lines.append("未找到可以通过原文引用检查的结论，请补充论文或调整问题。")
     if references:
         lines.append("\n原文依据：")
@@ -130,17 +182,16 @@ def validate_answer(
             lines.append(f"> {compact_text(passage['quote'])}")
             lines.append(f"\n片段：`{passage['chunk_id']}`")
     limitations = list(draft.limitations)
-    if rejected:
-        limitations.append(f"{rejected} 条结论因引用缺失或摘录不匹配被移除。")
     limitations.append("引用程序检查不替代对结论与证据关系的人工核验。")
     lines.append("\n限制：\n" + "\n".join(f"- {item}" for item in limitations))
     return {
-        "status": "insufficient_evidence"
-        if not accepted
-        else ("partial" if rejected else "cited"),
-        "claims": accepted,
+        "status": "insufficient_evidence" if not claims else "cited",
+        "valid": True,
+        "claims": claims,
         "references": references,
-        "rejected_claims": rejected,
+        "invalid_claims": 0,
+        "validation_details": validation_details,
+        "validation_errors": [],
         "limitations": limitations,
         "markdown": "\n".join(lines),
     }

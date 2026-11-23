@@ -10,11 +10,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-from papertrail.agent import capture_evidence
 from papertrail.citations import AnswerDraft, validate_answer
 from papertrail.config import ROOT, Settings
 from papertrail.evaluation import score_case
 from papertrail.scholarly import ScholarlySearch, parse_arxiv, parse_crossref
+from papertrail.tools import capture_evidence
 
 ATOM = """<feed xmlns="http://www.w3.org/2005/Atom"><entry>
 <id>http://arxiv.org/abs/2401.12345v2</id><title>A synthetic research fixture</title>
