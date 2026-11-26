@@ -1,8 +1,8 @@
-# PaperTrail · 持续科研协作 Harness
+# PaperTrail：证据驱动的科研文献研究助手
 
 让研究者围绕资料持续交流：澄清目标、阅读原文、比较条件、积累笔记、提出可验证假设。
 
-当前版本 **0.7.1**。采用 **LangGraph + LangChain**：LangGraph 组织节点、路由和检查点，LangChain 统一模型、消息与工具；模型按需选择研究动作。
+当前版本 **0.7.4**。采用 **LangGraph + LangChain**：LangGraph 组织节点、路由和检查点，LangChain 统一模型、消息与工具；模型按需选择研究动作。
 
 ## 开始使用
 
@@ -12,11 +12,11 @@
 & 'D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe' 'D:\projectsgit\实习项目2\run.py' chat
 ```
 
-默认恢复最近会话并回放历史；`chat --new` 新建。直接输入下一条消息即可继续，`/history` 阅读历史，`/sessions` 切换会话，`/kb` 管理知识库，`/budget` 查看额度。默认完整显示服务返回的推理，`/thinking brief` 或 `/thinking hide` 可调整；回答按 Markdown 排版，工具调用单独显示。桌面端近期对话可打开相同 `thread_id`，历史、模型思考偏好和 Token 用量与终端同步。
+默认恢复最近会话并回放历史；`chat --new` 新建。直接输入下一条消息即可继续，`/history` 阅读历史，`/sessions` 切换会话，`/kb` 管理知识库，`/budget` 查看额度。终端默认完整显示服务返回的推理，`/thinking brief` 或 `/thinking hide` 可调整；回答按 Markdown 排版，工具调用单独显示。桌面端近期对话可打开相同 `thread_id`，历史、模型思考偏好和 Token 用量与终端同步；桌面交互以连续对话为中心，默认折叠过程详情，支持展开原始模型返回与工具记录，并可随时打开资料范围。
 
 先在 `.env` 配置聊天服务；Embedding 和 Tavily 独立配置。已有 `.env` 不覆盖。新安装见 [使用说明](docs/使用说明.md)，详细命令和工程解释见 [终端会话与上下文管理](docs/终端会话与上下文管理.md)。依赖位于项目 `.runtime/site-packages`。
 
-本地桌面入口可双击 `启动PaperTrail桌面版.vbs`；由 Python 与 WebView2 启动，尚未打包独立 exe。桌面工作台现支持知识库与 RAG 库的建立、切换、删除，以及持续对话的历史、推理/工具时间线和额度查看。
+本地桌面入口可双击 `启动PaperTrail桌面版.vbs`；由 Python 与 WebView2 启动，尚未打包独立 exe。新建研究与已有会话使用同一对话布局；输入框留在对话底部，知识库/RAG 范围按需展开，额度与模型设置收在会话设置中。知识库与 RAG 库支持建立、切换和删除。
 
 ## 默认额度
 
@@ -50,7 +50,7 @@
 
 ## 验证与学习
 
-评测记录区分当前 0.7.1 校验修订流程、修改前 0.7.0 的 119 项基线与 50 题 QASPER 实测。可用 `run.py test --suite failures` 单独生成异常报告，含校验中断与修订预算恢复。最新回归数量与真实修订轨迹见评测文档。0.6.0 的 104 项与两轮 8281 Token 属于历史记录；32K 配置不代表已完成真实 32K 长生成验收。
+0.7.4 本轮指定解释器全量离线回归 **133/133**、前端回归 **6/6** 通过。前端回归检查过程摘要、详情折叠/展开状态和失败反馈；没有进行桌面 WebView 视觉验收。详见[评测记录](docs/评测.md)。上下文采用稳定前缀与动态状态尾部布局，trace 汇总服务端提示缓存命中/未命中 Token；缺少缓存用量时明确记为未知。模型回答质量基线仍是修改前 0.7.0 的 50 题 QASPER 实测，本轮没有重跑。32K 配置不代表已完成真实 32K 长生成验收。
 
 ```powershell
 & 'D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe' 'D:\projectsgit\实习项目2\run.py' test

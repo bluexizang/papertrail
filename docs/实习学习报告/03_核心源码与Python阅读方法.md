@@ -64,7 +64,7 @@ LangGraph 的 dispatch 条件边先检查尚未完成的工具请求。没有待
 
 读懂一个 read_paper 请求：找出它的 Schema、执行端 scope 检查、MCP 方法、实际数据库查询，以及证据如何提交。再找一次未通过的参数，解释错误如何回给模型。
 
-源码：[papertrail/graph.py · run_graph](../../papertrail/graph.py#L497)、[papertrail/tools.py · ToolExecutor.execute](../../papertrail/tools.py#L161)、[papertrail/mcp_client.py · LibraryClient.call](../../papertrail/mcp_client.py#L32)。
+源码：[papertrail/graph.py · run_graph](../../papertrail/graph.py#L499)、[papertrail/tools.py · ToolExecutor.execute](../../papertrail/tools.py#L163)、[papertrail/mcp_client.py · LibraryClient.call](../../papertrail/mcp_client.py#L32)。
 
 自测：Type Hints 能代替 Pydantic 吗？不能。await 等于多线程吗？不等于。持久状态可以直接包含 ClientSession 吗？不可以，它属于本次运行的资源。
 

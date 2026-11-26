@@ -94,7 +94,7 @@ def launch_desktop(settings: Settings, port: int = 8765) -> None:
     webview.settings["ALLOW_DOWNLOADS"] = True
     webview.settings["ALLOW_FILE_URLS"] = False
     bridge._window = webview.create_window(
-        "PaperTrail · 本地科研知识助手",
+        "PaperTrail｜证据驱动的科研文献研究助手",
         url,
         js_api=bridge,
         width=1440,

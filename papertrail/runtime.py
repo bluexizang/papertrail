@@ -24,7 +24,7 @@ from papertrail.graph import pending_calls, run_graph
 from papertrail.mcp_client import connect_research_tools
 from papertrail.model import create_chat_model
 from papertrail.sessions import SessionStore
-from papertrail.tools import ONLINE_TOOLS, internal_tools
+from papertrail.tools import LOCAL_WRITE_TOOLS, ONLINE_TOOLS, internal_tools
 from papertrail.tracing import RunTrace, corpus_snapshot
 
 
@@ -233,7 +233,11 @@ async def run_question(
         ) as client:
             tools = await client.tools()
             if source_mode == "online":
-                tools = [tool for tool in tools if tool.name in ONLINE_TOOLS]
+                tools = [
+                    tool
+                    for tool in tools
+                    if tool.name in ONLINE_TOOLS | LOCAL_WRITE_TOOLS
+                ]
             tools += internal_tools()
             trace.data["tool_schemas"] = [
                 {

@@ -153,7 +153,9 @@ async def model_node(
                 context.settings,
                 context.inventory,
                 context.trace.data.get("tool_schemas", []),
-                context.store.history(context.session_id, 12, working["scope_id"]),
+                context.store.context_history(
+                    context.session_id, 12, working["scope_id"]
+                ),
             )
         except ContextCapacityError as error:
             working["context_metrics"] = error.metrics

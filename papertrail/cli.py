@@ -32,7 +32,7 @@ async def query_web_tool(settings: Settings, name: str, arguments: dict) -> dict
 
 def build_parser() -> argparse.ArgumentParser:
     """定义可以直接复现的命令行参数。"""
-    parser = argparse.ArgumentParser(description="PaperTrail 论文研究助手")
+    parser = argparse.ArgumentParser(description="PaperTrail 证据驱动的科研文献研究助手")
     parser.add_argument("--data-dir", type=Path, help="独立论文库目录")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("status", help="查看配置与论文数量，不发起云端请求")

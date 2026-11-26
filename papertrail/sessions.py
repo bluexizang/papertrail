@@ -11,6 +11,94 @@ from pathlib import Path
 from typing import Any
 
 
+def verified_response_index(
+    messages: str | list[dict[str, Any]], status: str = "ready"
+) -> list[dict[str, Any]]:
+    """从已交付的响应工具调用中提取可回读的结论索引。
+
+    Parameters
+    ----------
+    messages : str | list[dict[str, Any]]
+        LangChain 序列化后的单轮消息。
+    status : str
+        轮次状态；只有已完成轮次允许进入历史索引。
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        含原文摘要与 chunk_id 的索引，不代替原始回答或证据。
+    """
+    if status != "ready":
+        return []
+    try:
+        items = json.loads(messages) if isinstance(messages, str) else messages
+    except (TypeError, json.JSONDecodeError):
+        return []
+    if not isinstance(items, list):
+        return []
+
+    feedback_by_call: dict[str, dict[str, Any]] = {}
+    for item in items:
+        if item.get("type") != "tool":
+            continue
+        data = item.get("data", {})
+        if data.get("name") != "respond":
+            continue
+        try:
+            feedback = json.loads(data.get("content", ""))
+        except (TypeError, json.JSONDecodeError):
+            continue
+        if feedback.get("status") == "delivered":
+            feedback_by_call[str(data.get("tool_call_id", ""))] = feedback
+
+    for item in reversed(items):
+        if item.get("type") != "ai":
+            continue
+        data = item.get("data", {})
+        for call in reversed(data.get("tool_calls", [])):
+            if call.get("name") != "respond":
+                continue
+            call_id = str(call.get("id", ""))
+            if call_id not in feedback_by_call:
+                continue
+            arguments = call.get("args", {})
+            result: list[dict[str, Any]] = []
+            for fact in arguments.get("facts", []):
+                evidence_ids = list(
+                    dict.fromkeys(
+                        citation.get("chunk_id", "")
+                        for citation in fact.get("citations", [])
+                        if citation.get("chunk_id")
+                    )
+                )
+                if evidence_ids:
+                    result.append(
+                        {
+                            "kind": "fact",
+                            "text": str(fact.get("text", ""))[:500],
+                            "evidence_ids": evidence_ids[:8],
+                        }
+                    )
+            for analysis in arguments.get("analyses", []):
+                evidence_ids = list(
+                    dict.fromkeys(
+                        str(identifier)
+                        for identifier in analysis.get("basis", [])
+                        if identifier
+                    )
+                )
+                if evidence_ids:
+                    result.append(
+                        {
+                            "kind": "analysis",
+                            "text": str(analysis.get("text", ""))[:500],
+                            "evidence_ids": evidence_ids[:8],
+                        }
+                    )
+            return result[:6]
+    return []
+
+
 class SessionStore:
     """事务化保存会话，并通过租约阻止同会话并行写入。
 
@@ -257,6 +345,26 @@ class SessionStore:
                 (identifier, scope_id, scope_id, limit),
             ).fetchall()
         return list(reversed([dict(row) for row in rows]))
+
+    def context_history(
+        self, identifier: str, limit: int = 20, scope_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        """为模型上下文提供短历史与已交付结论的证据索引。"""
+        with closing(self.connect()) as connection:
+            rows = connection.execute(
+                "SELECT id,question,answer,status,scope,messages,created FROM turns "
+                "WHERE session_id=? AND (? IS NULL OR scope=?) "
+                "ORDER BY created DESC,rowid DESC LIMIT ?",
+                (identifier, scope_id, scope_id, limit),
+            ).fetchall()
+        result = []
+        for row in reversed(rows):
+            item = dict(row)
+            item["evidence_index"] = verified_response_index(
+                item.pop("messages"), item.get("status", "")
+            )
+            result.append(item)
+        return result
 
     def history_details(self, identifier: str, limit: int = 20) -> list[dict[str, Any]]:
         """返回本地对话的推理和工具时间线，观察摘录限制为 2000 字符。"""

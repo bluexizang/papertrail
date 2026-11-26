@@ -6,7 +6,7 @@
 
 模型收到工具 Schema，返回 AIMessage.tool_calls。它只是提议；Harness 验证工具是否可用、参数是否合法、资料范围和预算是否允许，再执行。每个请求用原 call ID 对应一个 ToolMessage。
 
-当前会话动作包括 ask_user、respond、update_research_notes、read_research_notes、recall_conversation、read_evidence。它们不调用文献 MCP，直接操作本会话状态或结束本轮。
+当前会话动作包括 ask_user、respond、update_research_notes、read_research_notes、recall_conversation、read_evidence。它们不调用文献 MCP，直接操作本会话状态或结束本轮。文献工具包括 `download_arxiv_paper` 与 `import_downloaded_paper`：前者只下载，后者只从固定暂存目录导入当前知识库。工具边界不允许模型提供任意文件路径。
 
 外部动作执行已发现的 StructuredTool.ainvoke，由其回调进入 ToolClient。MCP 客户端用指定 Python 启动 stdio 服务、初始化、发现 Schema、调用工具并检查 isError 与结构化返回。MCP 提供协议，研究策略由模型结合当前状态选择。
 
@@ -16,7 +16,7 @@
 | --- | --- |
 | local | 本地目录、全文和会话工具 |
 | combined | 本地 + 学术在线 + 网页工具 |
-| online | 学术在线和网页工具 + 会话工具，本地全文工具不可见 |
+| online | 学术在线、网页工具、公开 PDF 下载、显式本地导入 + 会话工具，本地全文阅读/检索工具不可见 |
 
 指定引用库后，搜索只能在该库论文中进行，浏览工具也检查论文 ID 或片段所属论文。切换库、论文范围或资料模式，开始新的作用域工作上下文；旧范围的档案仍在数据库，当前 recall 只能查本范围。
 
@@ -46,7 +46,13 @@ sessions.sqlite3 管理租约、最新业务观察、完整问答档案与证据
 
 ## 上下文与档案
 
-工作区包含目标笔记、资料目录、证据目录和剩余预算。较早对话按完整用户轮次移出当前输入，工具观察可截短为视图；原始内容保存在轮次档案、证据表与 trace 中。
+上下文按稳定性分块：系统规则与固定工作区（资料范围、ID/标题目录）置于消息前部；用户对话保持原序；易变化的预算、研究笔记、当轮回答偏好、证据目录和历史索引放在请求末尾。工作区 JSON 使用稳定键序和紧凑编码，减少内容相同却因序列化差异造成的缓存前缀变化。回答偏好是根据本轮任务推导的，因此不属于固定前缀。
+
+历史摘要只解析终态为 ready、且 respond 工具调用收到同一 call ID 的 `delivered` 回执的轮次。事实文本与 chunk_id 被压成有界索引；未通过校验的草稿、暂停或失败轮次不当作结论。索引不是证据，模型需用 `read_evidence` 取回原文，或用 `recall_conversation` 找回完整问答。
+
+压缩边界分三档：**不压缩**系统规则、当前用户问题、持久笔记、准确预算、引用修订回执、工具调用配对和证据目录 ID；**可压缩**已完成的旧轮与大型工具观察，仍保留原档案和回读 ID；**灰度压缩**已解决问题与已交付回答的解释文字，只进入短摘录，用户确认的长期约束和未完成事项必须写入笔记，关键引用则由 evidence_id 指向原文。历史摘要是有界导航，不得当作证据。工作区指标对比压缩前后的本地估算 Token、字符、稳定前缀和动态尾部。该估值不是服务实耗。
+
+0.7.3 的 `attempt_usage.prompt_cache.requests` 逐模型响应记录服务端缓存 hit/miss Token、比例和 usage 状态；轮次汇总只对已知请求按输入 Token 加权，缺缓存字段的请求计为未知。`tool_schema_sha256` 与 `prompt_layout_version` 用来区分不同请求布局。DeepSeek 缓存由服务端 best effort 管理，稳定前缀只能提高复用机会，不能保证命中。实际调用的 input Token 来自服务 usage；压缩前的 token 数无法从已发送请求中直接得知，因此本地压缩率只作为估算指标，质量仍需用保真标注样本做压缩/不压缩对照。
 
 read_evidence 可取回正文窗口；recall_conversation 查找历史问答。研究笔记帮助保存当前目标，但模型写入的笔记本身不是已经验证的事实。
 
@@ -56,11 +62,11 @@ read_evidence 可取回正文窗口；recall_conversation 查找历史问答。�
 
 请求前预留估算输入加最大输出，收到 usage 后结算；失败或缺usage保留估算。旧会话从已有 AI 消息导入已知usage并去重，不能还原以前缺失的消耗。
 
-输入窗口默认262144，以本地近似计数包含消息、工具Schema和推理，预留输出与4096余量。观察收缩、整轮移出、有界摘录只影响模型视图；完整档案保留。当前轮仍超限会暂停，允许调整context后续接。它不是精确计费或跨服务精确一次保证。
+输入窗口默认262144，以本地近似计数包含消息、工具Schema和推理，预留输出与4096余量。JSON 感知观察压缩、整轮移出、有界历史索引只影响模型视图；完整档案保留。当前轮仍超限会暂停，允许调整context后续接。它不是精确计费或跨服务精确一次保证。压缩是否保住任务效果，还需用标注的追问、用户纠正和必需 evidence_id 做质量对照；工程用例通过不等于回答质量已证实。
 
 练习：复述“用户改方向”和“恢复未完成请求”的区别。为什么只检查最近 AIMessage 后的 ToolMessage？为什么服务端成功后仍可能重发？
 
-源码：[papertrail/graph.py · run_graph](../../papertrail/graph.py#L497)、[papertrail/sessions.py · SessionStore.acquire](../../papertrail/sessions.py#L86)、[papertrail/context.py · build_context](../../papertrail/context.py#L53)。
+源码：[papertrail/graph.py · run_graph](../../papertrail/graph.py#L499)、[papertrail/sessions.py · SessionStore.acquire](../../papertrail/sessions.py#L174)、[papertrail/context.py · build_context](../../papertrail/context.py#L207)。
 
 ## DeepSeek 接入与截断边界
 

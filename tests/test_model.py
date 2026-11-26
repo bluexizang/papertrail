@@ -157,6 +157,19 @@ class DeepSeekProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 trace.data["attempt_usage"]["reported_tokens"]["total_tokens"], 30
             )
+            cache = trace.data["attempt_usage"]["prompt_cache"]
+            self.assertEqual(cache["responses_with_cache_usage"], 2)
+            self.assertEqual(cache["cache_hit_tokens"], 10)
+            self.assertEqual(cache["cache_miss_tokens"], 10)
+            self.assertEqual(cache["cache_hit_rate"], 0.5)
+            self.assertEqual(len(cache["requests"]), 2)
+            self.assertEqual(
+                [item["cache_hit_rate"] for item in cache["requests"]],
+                [0.5, 0.5],
+            )
+            self.assertTrue(
+                all(item["usage_status"] == "measured" for item in cache["requests"])
+            )
             reasons = [
                 item["text"]
                 for item in events
@@ -240,6 +253,35 @@ class ThinkingConfigurationTests(unittest.TestCase):
         self.assertEqual(payload["extra_body"]["thinking"]["type"], "disabled")
         self.assertEqual(payload["temperature"], 0)
         self.assertEqual(payload["messages"][0]["reasoning_content"], "")
+
+
+class PromptCacheTraceTests(unittest.TestCase):
+    """缓存用量缺失时保留未知状态，不伪记为零命中。"""
+
+    def test_missing_provider_cache_fields_remain_unknown(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime") as directory:
+            trace = RunTrace(Path(directory), Settings(), "cache-unknown", {})
+            trace.record(
+                "model.finished",
+                status="ok",
+                usage_reported=True,
+                response={
+                    "usage_metadata": {
+                        "input_tokens": 12,
+                        "output_tokens": 3,
+                        "total_tokens": 15,
+                    }
+                },
+            )
+            trace.finish("completed")
+
+        cache = trace.data["attempt_usage"]["prompt_cache"]
+        self.assertEqual(cache["responses_without_cache_usage"], 1)
+        self.assertIsNone(cache["cache_hit_tokens"])
+        self.assertIsNone(cache["cache_miss_tokens"])
+        self.assertIsNone(cache["cache_hit_rate"])
+        self.assertEqual(cache["requests"][0]["usage_status"], "unknown")
+        self.assertIsNone(cache["requests"][0]["cache_hit_rate"])
 
 
 class TerminalThinkingTests(unittest.IsolatedAsyncioTestCase):

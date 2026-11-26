@@ -125,28 +125,14 @@ class ScholarlySearch:
         if cached and time.time() - cached[0] < 86400:
             return {"payload": cached[1], "cached": True}
         async with self.request_lock:
-            with closing(sqlite3.connect(self.database)) as connection:
-                row = connection.execute(
-                    "SELECT last_request FROM request_clock WHERE provider=?",
-                    (provider,),
-                ).fetchone()
-            delay = (
-                (3.1 if provider == "arxiv" else 1.1) - (time.time() - row[0])
-                if row
-                else 0
+            await self._reserve_request_slot(
+                provider, 3.1 if provider == "arxiv" else 1.1
             )
-            if delay > 0:
-                await asyncio.sleep(delay)
-            with closing(sqlite3.connect(self.database)) as connection, connection:
-                connection.execute(
-                    "INSERT OR REPLACE INTO request_clock VALUES (?, ?)",
-                    (provider, time.time()),
-                )
             async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
                 response = await client.get(
                     url,
                     params=params,
-                    headers={"User-Agent": "PaperTrail/0.2 (local research assistant)"},
+                    headers={"User-Agent": "PaperTrail/0.7 (local research assistant)"},
                 )
                 response.raise_for_status()
             if len(response.content) > 4_000_000:
@@ -157,6 +143,25 @@ class ScholarlySearch:
                     (key, time.time(), response.text),
                 )
             return {"payload": response.text, "cached": False}
+
+    async def _reserve_request_slot(self, provider: str, interval: float) -> None:
+        """为同一来源预留串行请求时隙，避免并发任务越过速率间隔。"""
+        with closing(sqlite3.connect(self.database, timeout=15)) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT last_request FROM request_clock WHERE provider=?",
+                (provider,),
+            ).fetchone()
+            now = time.time()
+            start_at = max(now, float(row[0]) + interval) if row else now
+            connection.execute(
+                "INSERT OR REPLACE INTO request_clock VALUES (?, ?)",
+                (provider, start_at),
+            )
+            connection.commit()
+        delay = start_at - time.time()
+        if delay > 0:
+            await asyncio.sleep(delay)
 
     async def search(
         self, query: str, limit: int = 5, provider: str = "arxiv"
@@ -294,27 +299,51 @@ class ScholarlySearch:
         if not ARXIV_ID.fullmatch(arxiv_id):
             raise ValueError("仅支持通过有效 arXiv ID 导入公开 PDF。")
         paper = (await self.metadata(arxiv_id))["paper"]
+        download_root = (self.settings.data_dir / "downloads").resolve()
+        download_root.mkdir(parents=True, exist_ok=True)
         destination = (
-            self.settings.data_dir / "downloads" / (arxiv_id.replace("/", "_") + ".pdf")
-        )
-        if not destination.exists():
-            destination.parent.mkdir(parents=True, exist_ok=True)
+            download_root / (arxiv_id.replace("/", "_") + ".pdf")
+        ).resolve()
+        if destination.parent != download_root:
+            raise ValueError("下载目标超出 PaperTrail 固定下载目录。")
+        if destination.exists():
+            if destination.stat().st_size > 100 * 1024 * 1024:
+                raise ValueError("已存在的 PDF 超过 100 MiB 限制。")
+            with destination.open("rb") as source:
+                if source.read(4) != b"%PDF":
+                    raise ValueError(
+                        "下载目录中已存在同名但无效的 PDF，请先检查该文件。"
+                    )
+        else:
             temporary = destination.with_suffix(".part")
             try:
-                async with httpx.AsyncClient(
-                    timeout=60, follow_redirects=True
-                ) as client:
-                    async with client.stream("GET", paper["pdf_url"]) as response:
-                        response.raise_for_status()
-                        if response.url.host not in {"arxiv.org", "export.arxiv.org"}:
-                            raise ValueError("PDF 被重定向到不支持的地址。")
-                        total = 0
-                        with temporary.open("wb") as output:
-                            async for chunk in response.aiter_bytes():
-                                total += len(chunk)
-                                if total > 100 * 1024 * 1024:
-                                    raise ValueError("PDF 超过 100 MiB 限制。")
-                                output.write(chunk)
+                async with self.request_lock:
+                    await self._reserve_request_slot("arxiv", 3.1)
+                    async with httpx.AsyncClient(
+                        timeout=60, follow_redirects=True
+                    ) as client:
+                        async with client.stream(
+                            "GET",
+                            paper["pdf_url"],
+                            headers={
+                                "User-Agent": (
+                                    "PaperTrail/0.7 (local research assistant)"
+                                )
+                            },
+                        ) as response:
+                            response.raise_for_status()
+                            if response.url.host not in {
+                                "arxiv.org",
+                                "export.arxiv.org",
+                            }:
+                                raise ValueError("PDF 被重定向到不支持的地址。")
+                            total = 0
+                            with temporary.open("wb") as output:
+                                async for chunk in response.aiter_bytes():
+                                    total += len(chunk)
+                                    if total > 100 * 1024 * 1024:
+                                        raise ValueError("PDF 超过 100 MiB 限制。")
+                                    output.write(chunk)
                 with temporary.open("rb") as source:
                     if source.read(4) != b"%PDF":
                         raise ValueError("在线响应不是 PDF。")

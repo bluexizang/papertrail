@@ -77,6 +77,117 @@ def corpus_snapshot(settings: Settings, paper_ids: list[str] | None) -> dict[str
         connection.close()
 
 
+def summarize_prompt_cache(responses: list[dict[str, Any]]) -> dict[str, Any]:
+    """汇总模型服务明确返回的缓存用量；字段缺失时记为未知而非未命中。
+
+    Parameters
+    ----------
+    responses : list[dict[str, Any]]
+        trace 中成功完成的模型响应事件。
+
+    Returns
+    -------
+    dict[str, Any]
+        逐请求用量明细与按输入 Token 加权的缓存命中统计。
+    """
+
+    def token_count(value: Any) -> int | None:
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+            return value
+        return None
+
+    hit_total = 0
+    miss_total = 0
+    known_responses = 0
+    unknown_responses = 0
+    inferred_miss_responses = 0
+    request_metrics: list[dict[str, Any]] = []
+
+    for event in responses:
+        request = {
+            "span_id": event.get("span_id"),
+            "input_tokens": None,
+            "cache_hit_tokens": None,
+            "cache_miss_tokens": None,
+            "cache_hit_rate": None,
+            "usage_status": "unknown",
+        }
+        response = event.get("response") or {}
+        usage = response.get("usage_metadata") or {}
+        details = usage.get("input_token_details") or {}
+        metadata = response.get("response_metadata") or {}
+        raw_usage = metadata.get("token_usage") or metadata.get("usage") or {}
+        raw_details = (
+            raw_usage.get("prompt_tokens_details")
+            or raw_usage.get("input_tokens_details")
+            or {}
+        )
+
+        input_tokens = token_count(usage.get("input_tokens"))
+        if input_tokens is None:
+            input_tokens = token_count(raw_usage.get("prompt_tokens"))
+        if input_tokens is None:
+            input_tokens = token_count(raw_usage.get("input_tokens"))
+        request["input_tokens"] = input_tokens
+
+        hit_tokens = token_count(details.get("cache_read"))
+        if hit_tokens is None:
+            hit_tokens = token_count(details.get("cached_tokens"))
+        if hit_tokens is None:
+            hit_tokens = token_count(raw_usage.get("prompt_cache_hit_tokens"))
+        if hit_tokens is None:
+            hit_tokens = token_count(raw_details.get("cached_tokens"))
+
+        miss_tokens = token_count(details.get("cache_miss"))
+        if miss_tokens is None:
+            miss_tokens = token_count(raw_usage.get("prompt_cache_miss_tokens"))
+
+        if miss_tokens is None and hit_tokens is not None and input_tokens is not None:
+            if hit_tokens <= input_tokens:
+                miss_tokens = input_tokens - hit_tokens
+                inferred_miss_responses += 1
+        if hit_tokens is None and miss_tokens is not None and input_tokens is not None:
+            if miss_tokens <= input_tokens:
+                hit_tokens = input_tokens - miss_tokens
+
+        request["cache_hit_tokens"] = hit_tokens
+        request["cache_miss_tokens"] = miss_tokens
+        if hit_tokens is None or miss_tokens is None:
+            unknown_responses += 1
+            request_metrics.append(request)
+            continue
+        if input_tokens is not None and hit_tokens + miss_tokens != input_tokens:
+            unknown_responses += 1
+            request["usage_status"] = "inconsistent"
+            request["issue"] = "cache_tokens_do_not_match_input_tokens"
+            request_metrics.append(request)
+            continue
+
+        request_total = hit_tokens + miss_tokens
+        request["usage_status"] = "measured"
+        request["cache_hit_rate"] = (
+            round(hit_tokens / request_total, 6) if request_total else None
+        )
+        request_metrics.append(request)
+        hit_total += hit_tokens
+        miss_total += miss_tokens
+        known_responses += 1
+
+    measured_tokens = hit_total + miss_total
+    return {
+        "responses_with_cache_usage": known_responses,
+        "responses_without_cache_usage": unknown_responses,
+        "cache_hit_tokens": hit_total if known_responses else None,
+        "cache_miss_tokens": miss_total if known_responses else None,
+        "cache_hit_rate": (
+            round(hit_total / measured_tokens, 6) if measured_tokens else None
+        ),
+        "cache_hit_rate_basis": "weighted_input_tokens",
+        "responses_with_inferred_miss_tokens": inferred_miss_responses,
+        "requests": request_metrics,
+    }
+
+
 class RunTrace:
     """按运行隔离保存会话执行事件与状态快照。
 
@@ -341,6 +452,7 @@ class RunTrace:
                 )
                 for key in ("input_tokens", "output_tokens", "total_tokens")
             },
+            "prompt_cache": summarize_prompt_cache(responses),
         }
         self.record("run.finished", status=status, error=self.data.get("error"))
         self.save()

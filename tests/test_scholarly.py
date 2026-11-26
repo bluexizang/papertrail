@@ -8,13 +8,18 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from papertrail.citations import AnswerDraft, validate_answer
 from papertrail.config import ROOT, Settings
 from papertrail.evaluation import score_case
+from papertrail.knowledge_bases import KnowledgeBaseRegistry
+from papertrail.library import PaperLibrary
+from papertrail.mcp_server import create_server
 from papertrail.scholarly import ScholarlySearch, parse_arxiv, parse_crossref
 from papertrail.tools import capture_evidence
+from tests.helpers import write_fixture_pdf
 
 ATOM = """<feed xmlns="http://www.w3.org/2005/Atom"><entry>
 <id>http://arxiv.org/abs/2401.12345v2</id><title>A synthetic research fixture</title>
@@ -90,6 +95,105 @@ class ScholarlyTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["cached"])
         self.assertEqual(result["paper"]["title"], "A synthetic research fixture")
         self.searcher._get.assert_not_called()
+
+    async def test_download_arxiv_pdf_uses_fixed_directory_and_validates_file(
+        self,
+    ) -> None:
+        self.searcher.metadata = AsyncMock(
+            return_value={
+                "paper": {
+                    "title": "Synthetic public paper",
+                    "pdf_url": "https://arxiv.org/pdf/2401.12345",
+                }
+            }
+        )
+
+        class StreamingResponse:
+            url = SimpleNamespace(host="arxiv.org")
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return None
+
+            def raise_for_status(self) -> None:
+                return None
+
+            async def aiter_bytes(self):
+                yield b"%PDF-synthetic fixture"
+
+        class Client:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return None
+
+            def stream(self, *args, **kwargs):
+                return StreamingResponse()
+
+        with (
+            patch.object(
+                self.searcher, "_reserve_request_slot", new_callable=AsyncMock
+            ) as reserve,
+            patch("papertrail.scholarly.httpx.AsyncClient", return_value=Client()),
+        ):
+            path, title = await self.searcher.download("2401.12345")
+        reserve.assert_awaited_once_with("arxiv", 3.1)
+        self.assertEqual(path.parent, self.searcher.settings.data_dir / "downloads")
+        self.assertEqual(path.read_bytes(), b"%PDF-synthetic fixture")
+        self.assertEqual(title, "Synthetic public paper")
+
+    async def test_arxiv_request_slot_respects_three_second_spacing(self) -> None:
+        with sqlite3.connect(self.searcher.database) as connection:
+            connection.execute(
+                "INSERT INTO request_clock VALUES (?, ?)", ("arxiv", time.time())
+            )
+            connection.commit()
+        with patch(
+            "papertrail.scholarly.asyncio.sleep", new_callable=AsyncMock
+        ) as sleep:
+            await self.searcher._reserve_request_slot("arxiv", 3.1)
+        sleep.assert_awaited_once()
+        with sqlite3.connect(self.searcher.database) as connection:
+            last_request = connection.execute(
+                "SELECT last_request FROM request_clock WHERE provider='arxiv'"
+            ).fetchone()[0]
+        self.assertGreater(last_request, time.time())
+
+    async def test_local_mcp_imports_only_staged_pdf_into_selected_library(
+        self,
+    ) -> None:
+        settings = self.searcher.settings
+        download_root = settings.data_dir / "downloads"
+        download_root.mkdir()
+        staged = download_root / "2401.12345.pdf"
+        write_fixture_pdf(staged, ["Synthetic PDF import fixture."])
+        registry = KnowledgeBaseRegistry(settings.data_dir)
+        knowledge_base = registry.create("Agent 工具测试库")
+        server = create_server(settings)
+
+        result = await server.call_tool(
+            "import_downloaded_paper",
+            {
+                "arxiv_id": "2401.12345",
+                "knowledge_base_id": knowledge_base["id"],
+            },
+        )
+        payload = result[1] if isinstance(result, tuple) else result
+        self.assertEqual(payload["knowledge_base_id"], knowledge_base["id"])
+        self.assertEqual(payload["status"], "indexed")
+        self.assertEqual(payload["membership_status"], "linked")
+        self.assertTrue(payload["available_from_next_turn"])
+        self.assertIn(payload["paper_id"], registry.paper_ids(knowledge_base["id"]))
+
+        library = PaperLibrary(settings)
+        try:
+            paper = library.get_paper(payload["paper_id"])
+            self.assertEqual(paper["page_count"], 1)
+        finally:
+            library.close()
 
     async def test_abstract_reference_has_no_fake_pdf_page(self) -> None:
         paper = parse_arxiv(ATOM)[0]

@@ -1,7 +1,7 @@
 [project]
 name = "papertrail-agent"
-version = "0.7.1"
-description = "Persistent research conversation harness with evidence tools"
+version = "0.7.4"
+description = "Evidence-grounded research assistant for literature review and scholarly analysis"
 requires-python = ">=3.10"
 
 [tool.ruff]

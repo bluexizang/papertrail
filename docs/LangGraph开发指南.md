@@ -86,6 +86,6 @@ sessions.sqlite3 同时保存最新业务提交和 owner 租约。一次工具�
 
 ## 验证
 
-2026-11-23 当前 0.7.1 完整离线回归 125 项通过，105.750 秒；异常子集 17/17 通过，包含业务观察先于图检查点提交、真实子进程硬退出后恢复。硬退出测试快进了五分钟租约时钟。0.6.0 的 104 项与两轮合成调用 5305、2976 Token 属于历史验证，不能当作当前研究质量结果；QASPER 真实评测另见[评测记录](评测.md)。
+2026-11-25 当前 0.7.3 完整离线回归 133/133 通过，150.874 秒；受控异常恢复 17/17 通过，36.675 秒。覆盖稳定前缀/动态尾部布局、压缩前后估值、provider cache usage 逐请求记录与加权汇总，并确认缺失用量标 unknown。测试使用本地协议和替身，没有调用真实聊天、Embedding 或 QASPER，因此不代表上下文质量或缓存命中率已经改善。0.7.2 的 131 项、99.801 秒及 0.7.1 的 125 项属于历史验证；QASPER 真实评测另见[评测记录](评测.md)。
 
 官方接口依据：[Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)、[Persistence](https://docs.langchain.com/oss/python/langgraph/persistence)、[ChatDeepSeek](https://docs.langchain.com/oss/python/integrations/chat/deepseek)。本项目实际锁定版本见 requirements.lock.txt。

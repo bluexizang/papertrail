@@ -51,4 +51,16 @@ def create_scholarly_server(settings: Settings) -> FastMCP:
         """按 arXiv ID 或 DOI 读取文献元数据，不代表已经读取 PDF 全文。"""
         return await searcher.metadata(identifier)
 
+    @server.tool()
+    async def download_arxiv_paper(arxiv_id: str) -> dict[str, Any]:
+        """按用户明确要求下载公开 arXiv PDF，保存到本机暂存区；不会自动入库。"""
+        path, title = await searcher.download(arxiv_id)
+        return {
+            "arxiv_id": arxiv_id,
+            "title": title,
+            "status": "downloaded",
+            "local_path": "downloads/" + path.name,
+            "message": "PDF 已下载到本机；用户明确要求入库后，再调用本地导入工具。",
+        }
+
     return server

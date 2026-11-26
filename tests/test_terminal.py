@@ -170,7 +170,7 @@ class ContextEngineeringTests(unittest.TestCase):
             ]
         )
         packed, _ = build_context(state, Settings(), [])
-        self.assertEqual(packed[-2].content, answer)
+        self.assertIn(answer, [message.content for message in packed])
 
     def test_compaction_keeps_tool_pairs_reasoning_and_history_digest(self) -> None:
         state = state_for()
@@ -197,8 +197,21 @@ class ContextEngineeringTests(unittest.TestCase):
         self.assertGreater(metrics["omitted_turns"], 0)
         self.assertGreater(metrics["compacted_observations"], 0)
         self.assertTrue(metrics["history_digest"])
-        self.assertEqual(packed[-1].tool_call_id, "current-call")
-        self.assertEqual(packed[-2].additional_kwargs, current.additional_kwargs)
+        self.assertTrue(packed[-1].content.startswith("本轮动态状态：\n"))
+        self.assertTrue(
+            any(
+                isinstance(message, ToolMessage)
+                and message.tool_call_id == "current-call"
+                for message in packed
+            )
+        )
+        self.assertTrue(
+            any(
+                isinstance(message, AIMessage)
+                and message.additional_kwargs == current.additional_kwargs
+                for message in packed
+            )
+        )
         self.assertEqual(json.dumps(state["messages"], ensure_ascii=False), original)
         self.assertLessEqual(metrics["estimated_input_tokens"], 12000)
 

@@ -2,7 +2,7 @@
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const state = { papers: [], folders: [], knowledgeBases: [], knowledgeBaseId: localStorage.getItem("papertrail-knowledge-base") || "default", sessions: [], thinkingDisplay: localStorage.getItem("papertrail-thinking-display") || "full", folder_id: "", jobs: [], health: {}, selected: new Set(), view: "workspace", thread: null, activeResearch: null, activeDiscover: null, activeEvaluation: null, streams: new Map(), logs: new Map(), historyKind: "all" };
+const state = { papers: [], folders: [], knowledgeBases: [], knowledgeBaseId: localStorage.getItem("papertrail-knowledge-base") || "default", sessions: [], thinkingDisplay: localStorage.getItem("papertrail-thinking-display-v2") || "summary", folder_id: "", jobs: [], health: {}, selected: new Set(), view: "workspace", thread: null, activeResearch: null, activeResearchJob: null, activeDiscover: null, activeEvaluation: null, streams: new Map(), logs: new Map(), historyKind: "all" };
 const labels = { workspace: "研究工作台", library: "我的论文库", discover: "发现文献", evaluation: "检索评测", history: "任务记录", settings: "设置与诊断" };
 const statuses = { queued: "排队中", running: "进行中", completed: "已完成", failed: "未完成", interrupted: "已中断", cancelled: "已取消", cited: "引用已匹配", partial: "部分结论已过滤", insufficient_evidence: "证据不足" };
 const nodeNames = { researcher: "研究对话", folder: "同步文件夹知识库", ingest: "解析与建立索引", download: "下载公开 PDF", discover: "检索在线文献", evaluate: "运行检索评测" };
@@ -21,7 +21,8 @@ function guarded(handler) { return async (...args) => { try { await handler(...a
 function showView(view, updateHash = true) { if (!labels[view]) view = "workspace"; state.view = view; $$(".view").forEach(item => { item.hidden = item.id !== "view-" + view; }); $$("[data-view]").forEach(item => { const active = item.dataset.view === view; item.classList.toggle("active", active); item.setAttribute("aria-current", active ? "page" : "false"); }); $("#view-name").textContent = labels[view]; if (updateHash && location.hash !== "#" + view) history.replaceState(null, "", "#" + view); if (view === "history") renderHistory(); }
 
 function renderHealth() { const health = state.health; const chunkCount = state.papers.reduce((sum, paper) => sum + paper.chunk_count, 0); $("#connection-label").textContent = health.chat_configured && health.embedding_configured ? "云端服务已配置" : "需要配置云端服务"; $("#footer-status").textContent = "本地服务已连接"; $("#nav-paper-count").textContent = state.papers.length; $("#corpus-summary").textContent = `${state.papers.length} 份资料 · ${chunkCount} 个原文片段`; $("#semantic-upload").checked = Boolean(health.embedding_configured); renderSettings(); }
-function renderScope() { const filter = $("#scope-filter").value.toLowerCase(); const container = $("#scope-papers"); const papers = state.papers.filter(paper => paper.title.toLowerCase().includes(filter) && inCurrentFolder(paper)); container.replaceChildren(); for (const paper of papers) { const label = el("label", "paper-choice" + (state.selected.has(paper.paper_id) ? " selected" : "")); const input = el("input"); input.type = "checkbox"; input.checked = state.selected.has(paper.paper_id); input.addEventListener("change", () => { if (input.checked && state.selected.size >= 500) { input.checked = false; toast("一个研究任务最多选择 500 篇论文。"); return; } if (input.checked) state.selected.add(paper.paper_id); else state.selected.delete(paper.paper_id); renderScope(); }); const content = el("span", "", paper.title); content.append(el("small", "", sourceDescription(paper))); label.append(input, content); container.append(label); } if (!papers.length) container.append(el("p", "helper", "暂无匹配论文，可以先导入 PDF。")); $("#selection-count").textContent = state.selected.size ? `已选 ${state.selected.size} 篇` : "全部资料"; }
+function scopeSummary() { const knowledgeBase = state.knowledgeBases.find(item => item.id === state.knowledgeBaseId); const folder = state.folders.find(item => item.id === state.folder_id); return `${knowledgeBase?.name || "默认知识库"} · ${folder?.name || "全部 RAG 库"} · ${state.selected.size ? `已选 ${state.selected.size} 篇` : "全部论文"}`; }
+function renderScope() { const filter = $("#scope-filter").value.toLowerCase(); const container = $("#scope-papers"); const papers = state.papers.filter(paper => paper.title.toLowerCase().includes(filter) && inCurrentFolder(paper)); container.replaceChildren(); for (const paper of papers) { const label = el("label", "paper-choice" + (state.selected.has(paper.paper_id) ? " selected" : "")); const input = el("input"); input.type = "checkbox"; input.checked = state.selected.has(paper.paper_id); input.addEventListener("change", () => { if (input.checked && state.selected.size >= 500) { input.checked = false; toast("一个研究任务最多选择 500 篇论文。"); return; } if (input.checked) state.selected.add(paper.paper_id); else state.selected.delete(paper.paper_id); renderScope(); }); const content = el("span", "", paper.title); content.append(el("small", "", sourceDescription(paper))); label.append(input, content); container.append(label); } if (!papers.length) container.append(el("p", "helper", "暂无匹配论文，可以先导入 PDF。")); $("#selection-count").textContent = state.selected.size ? `已选 ${state.selected.size} 篇` : "全部资料"; const description = scopeSummary(); const emptyScope = $("#empty-scope-toggle"); emptyScope.title = description; emptyScope.setAttribute("aria-label", `选择资料范围。${description}`); const contextSummary = $(".context-summary", $("#conversation-history")); if (contextSummary) { contextSummary.textContent = description; const toggle = $(".context-toggle", $("#conversation-history")); toggle.title = description; toggle.setAttribute("aria-label", `切换资料范围。${description}`); } }
 function renderLibrary() { const filter = $("#library-filter").value.toLowerCase(); const list = $("#library-list"); const scoped = state.papers.filter(inCurrentFolder); list.replaceChildren(); for (const paper of scoped.filter(item => item.title.toLowerCase().includes(filter))) { const row = el("article", "library-row"); const symbol = el("div", "file-symbol"); symbol.append(icon("file")); const info = el("div", "library-info"); info.append(el("h2", "", paper.title), el("p", "", sourceDescription(paper))); const actions = el("div", "row-actions"); const pdf = el("a", "button secondary", paper.page_count ? "打开 PDF" : "打开原文"); pdf.href = `/api/papers/${paper.paper_id}/source`; pdf.target = "_blank"; pdf.rel = "noopener"; actions.append(pdf, button("以此研究", () => { state.selected = new Set([paper.paper_id]); renderScope(); newResearch(false); showView("workspace"); $("#question").focus(); })); row.append(symbol, info, actions); list.append(row); } if (!list.children.length) list.append(empty("当前引用库没有匹配的资料", "可以导入文件，或切换到另一个 RAG 引用库。")); $("#library-stats").replaceChildren(...[[scoped.length, state.folder_id ? "份当前库资料" : "份已入库资料"], [scoped.reduce((sum, paper) => sum + paper.chunk_count, 0), "个可检索片段"], [state.folders.length, "个独立 RAG 引用库"]].map(([value, text]) => { const card = el("div", "stat"); card.append(el("strong", "", String(value)), el("span", "", text)); return card; })); }
 function jobTitle(job) { return job.payload.question || job.payload.query || job.payload.filename || job.payload.arxiv_id || job.payload.folder_name || (job.kind === "evaluate" ? "固定语料检索评测" : "为已有论文补建语义索引"); }
 function dateText(value) { return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(value * 1000)); }
@@ -121,50 +122,125 @@ function renderMarkdown(target, markdown) {
   flushList();
   if (code) { const pre = el("pre", "conversation-code"); pre.append(el("code", "", code.join("\n"))); target.append(pre); }
 }
+function toolCallSummary(name, args = {}) {
+  const query = [args.query, args.question, args.title, args.paper_title, args.paper_id, args.chunk_id].find(value => typeof value === "string" && value.trim());
+  const detail = query ? String(query).replace(/\s+/g, " ").trim() : "";
+  return `${name || "工具"}${detail ? `（${detail.slice(0, 72)}${detail.length > 72 ? "…" : ""}）` : ""}`;
+}
+function processSummary(events = []) {
+  const hasReasoning = events.some(event => event.kind === "reasoning" && event.text);
+  const calls = events.filter(event => event.kind === "tool_call");
+  const resultCount = events.filter(event => event.kind === "tool_result").length;
+  const parts = [];
+  if (hasReasoning) parts.push("模型分析文本已记录");
+  if (calls.length) {
+    const examples = calls.slice(0, 2).map(event => toolCallSummary(event.name, event.arguments));
+    parts.push(`${calls.length} 次工具调用：${examples.join("；")}${calls.length > examples.length ? "；…" : ""}`);
+  }
+  if (resultCount) parts.push(`${resultCount} 条工具结果`);
+  return parts.length ? parts.join(" · ") : "本轮没有单独的模型分析或工具调用记录";
+}
+function processDisclosureState(mode, previousOpen, preservePrevious = true) {
+  if (preservePrevious && previousOpen !== undefined) return Boolean(previousOpen);
+  return mode === "full";
+}
 function renderTurnDetails(container, events = []) {
+  if (!events.length || state.thinkingDisplay === "hide") return;
+  const details = document.createElement("details");
+  details.className = "conversation-process";
+  details.open = state.thinkingDisplay === "full";
+  const summary = document.createElement("summary");
+  summary.append(el("strong", "", "研究过程"), el("span", "process-summary", processSummary(events)));
+  details.append(summary);
+  const body = el("div", "process-details");
   for (const event of events) {
-    const details = document.createElement("details");
-    if (event.kind === "reasoning" && state.thinkingDisplay !== "hide") {
-      details.open = true; details.className = "conversation-reasoning";
-      const body = state.thinkingDisplay === "brief" ? event.text.slice(0, 600) + (event.text.length > 600 ? "…（已简略）" : "") : event.text;
-      details.append(el("summary", "", "模型推理 · 服务实际返回"), el("pre", "conversation-pre", body));
+    if (event.kind === "reasoning" && event.text) {
+      const section = el("section", "process-event");
+      section.append(el("h3", "", "模型服务返回的分析文本"), el("pre", "conversation-pre", event.text));
+      body.append(section);
     } else if (event.kind === "tool_call") {
-      details.className = "conversation-tool";
-      details.append(el("summary", "", `工具调用 · ${event.name}`), el("pre", "conversation-pre", JSON.stringify(event.arguments, null, 2)));
+      const item = document.createElement("details"); item.className = "conversation-tool";
+      item.append(el("summary", "", `工具调用 · ${event.name || "工具"}`), el("pre", "conversation-pre", JSON.stringify(event.arguments || {}, null, 2)));
+      body.append(item);
     } else if (event.kind === "tool_result") {
-      details.className = "conversation-tool-result";
-      details.append(el("summary", "", `工具结果 · ${event.name || "工具"}`), el("pre", "conversation-pre", event.text));
+      const item = document.createElement("details"); item.className = "conversation-tool-result";
+      item.append(el("summary", "", `工具结果 · ${event.name || "工具"}`), el("pre", "conversation-pre", event.text || ""));
+      body.append(item);
     }
-    if (details.childElementCount) container.append(details);
+  }
+  details.append(body);
+  container.append(details);
+}
+function setConversationMode(active) {
+  const view = $("#view-workspace");
+  const grid = $(".workspace-grid", view);
+  const area = $(".research-area", grid);
+  const composer = $(".composer", area);
+  const empty = active && !state.thread;
+  view.classList.toggle("conversation-mode", active);
+  view.classList.toggle("empty-conversation", empty);
+  grid.classList.toggle("conversation-mode", active);
+  if (active) {
+    area.append($("#conversation-history"), $("#research-progress"), $("#answer-panel"), composer, $("#workspace-welcome"));
+    $("label[for=question]").textContent = empty ? "从一个问题开始" : "继续这段研究";
+    $("#question").placeholder = empty ? "写下你想研究的问题，或直接从下方示例开始…" : "继续追问、补充条件，或让 PaperTrail 回到原文核查…";
+    $("#ask-button").childNodes[0].textContent = empty ? "开始研究" : "发送";
+    $("#empty-scope-toggle").hidden = !empty;
+  } else {
+    area.append(composer, $("#research-progress"), $("#conversation-history"), $("#answer-panel"), $("#workspace-welcome"));
+    $("label[for=question]").textContent = "你想研究什么？";
+    $("#question").placeholder = "例如：这些方法的监督假设有何不同？请分别给出原文依据。";
+    $("#ask-button").childNodes[0].textContent = "开始研究";
+    $("#empty-scope-toggle").hidden = false;
   }
 }
 async function openSession(identifier) {
   const detail = await api(`/sessions/${identifier}?limit=30`);
-  state.thread = identifier; state.activeResearch = null;
+  state.thread = identifier; state.activeResearch = null; state.activeResearchJob = null;
   const scope = detail.scope || {};
   if (scope.knowledge_base_id && state.knowledgeBases.some(item => item.id === scope.knowledge_base_id)) await setKnowledgeBase(scope.knowledge_base_id);
   state.folder_id = state.folders.some(item => item.id === scope.folder_id) ? scope.folder_id : "";
   state.selected = new Set((scope.paper_ids || []).filter(id => state.papers.some(item => item.paper_id === id)));
   if (scope.source_mode) $("#source-mode").value = scope.source_mode;
   $("#question").value = ""; $("#workspace-welcome").hidden = true; $("#research-progress").hidden = true;
-  showView("workspace"); $("#answer-panel").hidden = true; $("#answer-panel").replaceChildren(); await renderConversation(identifier);
+  $(".workspace-grid", $("#view-workspace")).classList.remove("scope-open");
+  showView("workspace"); setConversationMode(true); $("#answer-panel").hidden = true; $("#answer-panel").replaceChildren(); await renderConversation(identifier);
 }
 async function renderConversation(identifier, currentJob = null) {
   if (!identifier) return;
+  setConversationMode(true);
   const data = await api(`/sessions/${identifier}?limit=30`);
   const panel = $("#conversation-history"); panel.hidden = false; panel.replaceChildren();
   $("#answer-panel").hidden = true; $("#answer-panel").replaceChildren();
   const title = el("div", "conversation-toolbar");
-  title.append(el("h2", "", "持续对话"), el("span", "helper", `${identifier.slice(0, 12)} · ${data.status || "ready"}`));
+  const heading = el("div", "conversation-title");
+  const session = state.sessions.find(item => item.id === identifier);
+  heading.append(el("h2", "", session?.title || "持续对话"), el("span", "helper", `${data.status || "ready"} · ${data.history?.length || 0} 轮`));
+  title.append(heading);
   const controls = el("div", "conversation-controls");
   const display = document.createElement("select"); display.setAttribute("aria-label", "推理显示方式");
-  for (const [value, label] of [["full", "完整推理"], ["brief", "简略推理"], ["hide", "隐藏推理"]]) { const option = el("option", "", label); option.value = value; display.append(option); }
-  display.value = state.thinkingDisplay; display.onchange = () => { state.thinkingDisplay = display.value; localStorage.setItem("papertrail-thinking-display", display.value); renderConversation(identifier, currentJob); };
+  for (const [value, label] of [["summary", "摘要，可展开详情"], ["full", "默认展开详情"], ["hide", "隐藏过程"]]) { const option = el("option", "", label); option.value = value; display.append(option); }
+  display.value = state.thinkingDisplay; display.onchange = () => { state.thinkingDisplay = display.value; localStorage.setItem("papertrail-thinking-display-v2", display.value); renderConversation(identifier, currentJob); if (state.activeResearchJob) renderProgress(state.activeResearchJob, false); };
   controls.append(display);
-  if (data.preferences?.deepseek_thinking !== undefined) { const thinking = document.createElement("input"); thinking.type = "checkbox"; thinking.checked = data.preferences.deepseek_thinking; thinking.setAttribute("aria-label", "启用模型思考"); thinking.onchange = guarded(async () => { await api(`/sessions/${identifier}/preferences`, {deepseek_thinking: thinking.checked}); toast("思考设置已同步到终端会话。"); }); const thinkingLabel = el("label", "thinking-control", "模型思考"); thinkingLabel.prepend(thinking); controls.append(thinkingLabel); }
+  const scopeButton = button("资料范围", () => {
+    const grid = $(".workspace-grid", $("#view-workspace"));
+    const open = grid.classList.toggle("scope-open");
+    scopeButton.setAttribute("aria-pressed", String(open));
+  }, "button secondary context-toggle");
+  const scopeDescription = scopeSummary();
+  scopeButton.setAttribute("aria-label", `切换资料范围。${scopeDescription}`);
+  scopeButton.setAttribute("aria-pressed", String($(".workspace-grid", $("#view-workspace")).classList.contains("scope-open")));
+  scopeButton.title = scopeDescription;
+  controls.append(scopeButton, el("span", "context-summary", scopeDescription));
+  const settings = document.createElement("details"); settings.className = "conversation-settings";
+  settings.append(el("summary", "", "会话设置与额度"));
+  const settingsBody = el("div", "conversation-settings-body");
+  if (data.preferences?.deepseek_thinking !== undefined) { const thinking = document.createElement("input"); thinking.type = "checkbox"; thinking.checked = data.preferences.deepseek_thinking; thinking.setAttribute("aria-label", "启用模型思考"); thinking.onchange = guarded(async () => { await api(`/sessions/${identifier}/preferences`, {deepseek_thinking: thinking.checked}); toast("思考设置已同步到终端会话。"); }); const thinkingLabel = el("label", "thinking-control", "启用模型思考"); thinkingLabel.prepend(thinking); settingsBody.append(thinkingLabel); }
   const budget = data.budget || {};
-  controls.append(el("span", "small-badge", `本轮 ${Number(budget.turn_used || 0).toLocaleString()} / ${Number(budget.turn_limit || 0).toLocaleString()} · 会话 ${Number(budget.session_used || 0).toLocaleString()} / ${Number(budget.session_limit || 0).toLocaleString()}`));
-  for (const [label, resource, amount] of [["本轮 +100万", "tokens", 1000000], ["会话 +500万", "session", 5000000]]) controls.append(button(label, guarded(async () => { const result = await api(`/sessions/${identifier}/budget`, {operation: "add", resource, amount}); if (result.job) track(result.job); else await renderConversation(identifier); }), "text-button"));
+  settingsBody.append(el("span", "small-badge", `本轮 ${Number(budget.turn_used || 0).toLocaleString()} / ${Number(budget.turn_limit || 0).toLocaleString()} · 会话 ${Number(budget.session_used || 0).toLocaleString()} / ${Number(budget.session_limit || 0).toLocaleString()}`));
+  for (const [label, resource, amount] of [["本轮 +100万", "tokens", 1000000], ["会话 +500万", "session", 5000000]]) settingsBody.append(button(label, guarded(async () => { const result = await api(`/sessions/${identifier}/budget`, {operation: "add", resource, amount}); if (result.job) track(result.job); else await renderConversation(identifier); }), "text-button"));
+  settings.append(settingsBody);
+  controls.append(settings);
   title.append(controls); panel.append(title);
   const historyById = new Map((data.details || []).map(item => [item.id, item.events]));
   const rows = data.history || [];
@@ -172,19 +248,37 @@ async function renderConversation(identifier, currentJob = null) {
     const row = rows[index]; const turn = el("article", "conversation-turn");
     turn.append(el("div", "conversation-user-label", "你"), el("p", "conversation-user", row.question));
     renderTurnDetails(turn, historyById.get(row.id));
-    if (!(currentJob && index === rows.length - 1)) { const answer = el("div", "conversation-answer"); renderMarkdown(answer, row.answer || "（当前轮尚未生成最终回答。）"); turn.append(answer); }
+    const answer = el("div", "conversation-answer");
+    if (currentJob?.status === "completed" && index === rows.length - 1) renderAnswer(currentJob, answer, true);
+    else if (row.answer) renderMarkdown(answer, row.answer);
+    else if (currentJob && index === rows.length - 1 && ["queued", "running"].includes(currentJob.status)) answer.append(el("p", "conversation-pending", "PaperTrail 正在研究这个问题…"));
+    else answer.append(el("p", "helper", "本轮尚未生成最终回答。"));
+    turn.append(answer);
     panel.append(turn);
   }
-  if (currentJob) { renderAnswer(currentJob); state.activeResearch = null; }
-  if (!rows.length) panel.append(empty("开始这段研究对话", "第一条消息会同时保存在桌面和终端共享的会话记录中。"));
-  panel.scrollTop = panel.scrollHeight;
+  const hasCurrentQuestion = currentJob && rows.some(row => row.question === currentJob.payload?.question);
+  if (currentJob?.status === "completed" && !hasCurrentQuestion) {
+    const turn = el("article", "conversation-turn");
+    turn.append(el("div", "conversation-user-label", "你"), el("p", "conversation-user", currentJob.payload?.question || "研究问题"));
+    const answer = el("div", "conversation-answer");
+    renderAnswer(currentJob, answer, true);
+    turn.append(answer); panel.append(turn);
+  }
+  if (currentJob && ["queued", "running"].includes(currentJob.status) && !hasCurrentQuestion) {
+    const turn = el("article", "conversation-turn conversation-pending-turn");
+    turn.append(el("div", "conversation-user-label", "你"), el("p", "conversation-user", currentJob.payload?.question || "正在处理当前问题"), el("p", "conversation-pending", "PaperTrail 正在研究这个问题…"));
+    panel.append(turn);
+  }
+  if (!rows.length && !currentJob) panel.append(empty("开始这段研究对话", "第一条消息会同时保存在桌面和终端共享的会话记录中。"));
+  if (currentJob && ["completed", "failed", "interrupted", "cancelled"].includes(currentJob.status)) state.activeResearch = null;
 }
 async function refreshJobs() { state.jobs = (await api("/jobs")).jobs; renderJobs(); }
 
 function progressTarget(kind) { return ["folder", "collection"].includes(kind) ? $("#folder-progress") : kind === "research" ? $("#research-progress") : kind === "discover" ? $("#discover-progress") : kind === "evaluate" ? $("#evaluation-progress") : null; }
-function renderProgress(job) {
+function renderProgress(job, preserveProcessState = true) {
   const panel = progressTarget(job.kind);
   if (!panel) return;
+  const processWasOpen = $(".live-process", panel)?.open;
   panel.hidden = false;
   panel.replaceChildren();
   const top = el("div", "progress-header");
@@ -217,16 +311,25 @@ function renderProgress(job) {
   panel.append(el("div", "progress-message", message));
   if (job.kind === "research" && logs.length) {
     const reasoning = logs.filter(item => item.activity === "model_reasoning_delta").map(item => item.text || "").join("");
-    if (reasoning && state.thinkingDisplay !== "hide") {
-      const details = document.createElement("details"); details.className = "live-reasoning"; details.open = true;
-      const visible = state.thinkingDisplay === "brief" ? reasoning.slice(0, 600) + (reasoning.length > 600 ? "…" : "") : reasoning;
-      details.append(el("summary", "", "模型思考 · 实时流"), el("pre", "conversation-pre", visible)); panel.append(details);
-    }
-    for (const event of logs.filter(item => ["tool_started", "tool_finished", "tool_rejected"].includes(item.activity))) {
-      const row = el("div", "live-tool-event", `${event.activity === "tool_started" ? "调用" : event.activity === "tool_rejected" ? "拒绝" : "完成"} · ${event.tool || "工具"}`);
-      if (event.arguments) row.append(el("pre", "conversation-pre", JSON.stringify(event.arguments, null, 2)));
-      if (event.observation) row.append(el("pre", "conversation-pre", event.observation.slice(0, 1200)));
-      panel.append(row);
+    const toolEvents = logs.filter(item => ["tool_started", "tool_finished", "tool_rejected"].includes(item.activity));
+    if ((reasoning || toolEvents.length) && state.thinkingDisplay !== "hide") {
+      const details = document.createElement("details"); details.className = "live-process";
+      details.open = processDisclosureState(state.thinkingDisplay, processWasOpen, preserveProcessState);
+      const started = toolEvents.filter(item => item.activity === "tool_started");
+      const toolSummaries = started.slice(0, 2).map(item => toolCallSummary(item.tool, item.arguments));
+      const summaryText = [reasoning ? "模型分析文本正在接收" : "", started.length ? `${started.length} 次工具调用：${toolSummaries.join("；")}${started.length > toolSummaries.length ? "；…" : ""}` : ""].filter(Boolean).join("；");
+      details.append(el("summary", "", `研究过程 · ${summaryText || "查看执行详情"}`));
+      const content = el("div", "process-details");
+      if (reasoning) content.append(el("pre", "conversation-pre", reasoning));
+      for (const event of toolEvents) {
+        const action = event.activity === "tool_started" ? "正在调用" : event.activity === "tool_rejected" ? "校验未通过" : "已完成";
+        const row = document.createElement("details"); row.className = "conversation-tool";
+        row.append(el("summary", "", `${action} · ${event.tool || "工具"}`));
+        if (event.arguments) row.append(el("pre", "conversation-pre", JSON.stringify(event.arguments, null, 2)));
+        if (event.observation) row.append(el("pre", "conversation-pre", event.observation.slice(0, 1200)));
+        content.append(row);
+      }
+      details.append(content); panel.append(details);
     }
   }
   const evaluation = [...logs].reverse().find(item => item.total);
@@ -239,7 +342,7 @@ function renderProgress(job) {
   }
 }
 
-function track(job) { if (job.kind === "research") { state.activeResearch = job.id; state.thread = job.payload.thread_id; $("#workspace-welcome").hidden = true; } if (job.kind === "discover") state.activeDiscover = job.id; if (job.kind === "evaluate") state.activeEvaluation = job.id; renderProgress(job); refreshJobs().catch(() => {}); if (state.streams.has(job.id)) return; const stream = new EventSource(`/api/jobs/${job.id}/events`); state.streams.set(job.id, stream); stream.onmessage = message => { const value = JSON.parse(message.data); const logs = state.logs.get(job.id) || []; if (!logs.some(item => item.sequence === value.sequence)) logs.push(value); state.logs.set(job.id, logs); if (value.status === "running" && !value.node) job.status = "running"; if (value.error) job.error = value.error; if (["completed", "failed", "interrupted", "cancelled"].includes(value.status) && !value.node) job.status = value.status; renderProgress(job); }; stream.addEventListener("done", () => { stream.close(); state.streams.delete(job.id); finishJob(job.id).catch(error => toast(error.message)); }); stream.onerror = () => { const panel = progressTarget(job.kind); if (panel && !["completed", "failed", "interrupted", "cancelled"].includes(job.status)) { const message = $(".progress-message", panel); if (message) message.textContent = "连接暂时中断，正在自动恢复任务进度…"; } }; }
+function track(job) { if (job.kind === "research") { state.activeResearch = job.id; state.activeResearchJob = job; if (state.thread !== job.payload.thread_id) $(".workspace-grid", $("#view-workspace")).classList.remove("scope-open"); state.thread = job.payload.thread_id; setConversationMode(true); $("#workspace-welcome").hidden = true; renderConversation(state.thread, { ...job }).catch(error => toast(error.message)); } if (job.kind === "discover") state.activeDiscover = job.id; if (job.kind === "evaluate") state.activeEvaluation = job.id; renderProgress(job); refreshJobs().catch(() => {}); if (state.streams.has(job.id)) return; const stream = new EventSource(`/api/jobs/${job.id}/events`); state.streams.set(job.id, stream); stream.onmessage = message => { const value = JSON.parse(message.data); const logs = state.logs.get(job.id) || []; if (!logs.some(item => item.sequence === value.sequence)) logs.push(value); state.logs.set(job.id, logs); if (value.status === "running" && !value.node) job.status = "running"; if (value.error) job.error = value.error; if (["completed", "failed", "interrupted", "cancelled"].includes(value.status) && !value.node) job.status = value.status; renderProgress(job); }; stream.addEventListener("done", () => { stream.close(); state.streams.delete(job.id); finishJob(job.id).catch(error => toast(error.message)); }); stream.onerror = () => { const panel = progressTarget(job.kind); if (panel && !["completed", "failed", "interrupted", "cancelled"].includes(job.status)) { const message = $(".progress-message", panel); if (message) message.textContent = "连接暂时中断，正在自动恢复任务进度…"; } }; }
 async function finishJob(id) {
   const job = await api("/jobs/" + id);
   await Promise.all([refreshJobs(), refreshPapers(), refreshSessions()]);
@@ -248,9 +351,10 @@ async function finishJob(id) {
     renderProgress(job);
     $("#research-progress").hidden = job.status === "completed";
     try {
-      await renderConversation(job.payload.thread_id, job.status === "completed" ? job : null);
+      await renderConversation(job.payload.thread_id, job);
     } finally {
       state.activeResearch = null;
+      state.activeResearchJob = null;
     }
   } else if (job.kind === "discover" && state.activeDiscover === id) {
     renderProgress(job);
@@ -265,9 +369,9 @@ async function finishJob(id) {
 }
 async function retryJob(id) { const job = await api(`/jobs/${id}/retry`, {}); if (job.kind === "research") showView("workspace"); if (job.kind === "discover") showView("discover"); if (job.kind === "evaluate") showView("evaluation"); track(job); }
 async function openJob(id) { const job = await api("/jobs/" + id); if (job.kind === "research") { state.thread = job.payload.thread_id; if (job.payload.knowledge_base_id) await setKnowledgeBase(job.payload.knowledge_base_id); state.folder_id = job.payload.folder_id || ""; renderFolders(); state.activeResearch = job.id; state.selected = new Set(job.payload.paper_ids || []); renderScope(); $("#question").value = ""; $("#source-mode").value = job.payload.source_mode || "local"; $("#task-type").value = job.payload.task_type || "answer"; $("#workspace-welcome").hidden = true; showView("workspace"); if (["completed", "failed", "interrupted", "cancelled"].includes(job.status)) { await finishJob(job.id); } else track(job); } else if (job.kind === "discover") { state.activeDiscover = id; showView("discover"); if (job.status === "completed") renderDiscovery(job); else track(job); } else if (job.kind === "evaluate") { state.activeEvaluation = id; showView("evaluation"); if (job.status === "completed") renderEvaluation(job); else track(job); } else { showView("history"); if (job.status === "failed") toast(job.error); } }
-function newResearch(clearSelection = true) { state.thread = null; state.activeResearch = null; if (clearSelection) state.selected.clear(); renderScope(); $("#question").value = ""; $("#answer-panel").hidden = true; $("#answer-panel").replaceChildren(); $("#conversation-history").hidden = true; $("#conversation-history").replaceChildren(); $("#research-progress").hidden = true; $("#workspace-welcome").hidden = false; $("#ask-button").disabled = false; $("#question-error").textContent = ""; showView("workspace"); }
+function newResearch(clearSelection = true) { state.thread = null; state.activeResearch = null; state.activeResearchJob = null; if (clearSelection) state.selected.clear(); $(".workspace-grid", $("#view-workspace")).classList.remove("scope-open"); renderScope(); setConversationMode(true); $("#answer-panel").hidden = true; $("#answer-panel").replaceChildren(); $("#conversation-history").hidden = true; $("#conversation-history").replaceChildren(); $("#research-progress").hidden = true; $("#workspace-welcome").hidden = false; $("#ask-button").disabled = false; $("#question-error").textContent = ""; $("#empty-scope-toggle").setAttribute("aria-pressed", "false"); showView("workspace"); }
 
-async function renderAnswer(job) { const result = job.result.result; const panel = $("#answer-panel"); panel.hidden = false; panel.replaceChildren(); const heading = el("div", "answer-heading"); const title = el("div"); title.append(el("h2", "", job.payload.question || job.result.question), el("div", "answer-meta", `${dateText(job.updated)} · ${job.result.model || state.health.chat_model} · ${job.result.token_usage?.total_tokens ? job.result.token_usage.total_tokens.toLocaleString() + " Tokens" : "研究记录"}`)); const actions = el("div", "answer-actions"); const copy = button("", guarded(async () => { await navigator.clipboard.writeText(result.markdown || ""); toast("回答已复制。"); }), "icon-button"); copy.title = "复制回答"; copy.setAttribute("aria-label", "复制回答"); copy.append(icon("file")); const download = el("a", "icon-button"); download.href = `/api/jobs/${job.id}/report`; download.setAttribute("aria-label", "下载 Markdown 报告"); download.title = "下载 Markdown 报告"; download.append(icon("download")); actions.append(copy, download); heading.append(title, actions); panel.append(heading, badge(result.status));
+function renderAnswer(job, panel = $("#answer-panel"), compact = false) { const result = job.result.result; panel.hidden = false; panel.replaceChildren(); const heading = el("div", "answer-heading"); const title = el("div"); title.append(el("h2", "", compact ? "PaperTrail" : (job.payload.question || job.result.question)), el("div", "answer-meta", `${dateText(job.updated)} · ${job.result.model || state.health.chat_model} · ${job.result.token_usage?.total_tokens ? job.result.token_usage.total_tokens.toLocaleString() + " Tokens" : "研究记录"}`)); const actions = el("div", "answer-actions"); const copy = button("", guarded(async () => { await navigator.clipboard.writeText(result.markdown || ""); toast("回答已复制。"); }), "icon-button"); copy.title = "复制回答"; copy.setAttribute("aria-label", "复制回答"); copy.append(icon("file")); const download = el("a", "icon-button"); download.href = `/api/jobs/${job.id}/report`; download.setAttribute("aria-label", "下载 Markdown 报告"); download.title = "下载 Markdown 报告"; download.append(icon("download")); actions.append(copy, download); heading.append(title, actions); panel.append(heading, badge(result.status));
   if (result.message) panel.append(el("p", "claim", result.message));
   if (result.kind === "question") {
     for (const option of result.question?.options || []) panel.append(button(option, () => { $("#question").value = option; $("#question").focus(); }));
@@ -287,6 +391,7 @@ for (const select of [$("#knowledge-base-scope"), $("#knowledge-base-library-sco
 $("#create-knowledge-base").addEventListener("click", () => { $("#knowledge-base-name").value = ""; $("#knowledge-base-error").textContent = ""; $("#knowledge-base-dialog").showModal(); });
 $("#knowledge-base-form").addEventListener("submit", async event => { event.preventDefault(); const submit = $("button[type=submit]", event.currentTarget); submit.disabled = true; $("#knowledge-base-error").textContent = ""; try { const created = await api("/knowledge-bases", {name: $("#knowledge-base-name").value.trim()}); await refreshPapers(); await setKnowledgeBase(created.knowledge_base.id); $("#knowledge-base-dialog").close(); toast("知识库已建立，可以导入或关联文献。"); } catch (error) { $("#knowledge-base-error").textContent = error.message; } finally { submit.disabled = false; } });
 $("#new-research").addEventListener("click", () => newResearch());
+$("#empty-scope-toggle").addEventListener("click", () => { const grid = $(".workspace-grid", $("#view-workspace")); const open = grid.classList.toggle("scope-open"); $("#empty-scope-toggle").setAttribute("aria-pressed", String(open)); });
 $("#scope-filter").addEventListener("input", renderScope); $("#library-filter").addEventListener("input", renderLibrary);
 $("#clear-selection").addEventListener("click", () => { state.selected.clear(); renderScope(); });
 $$("[data-upload]").forEach(item => item.addEventListener("click", () => hasDesktopFiles() ? openDesktopImport() : $("#upload-dialog").showModal()));
@@ -303,7 +408,7 @@ $$("[data-prompt]").forEach(item => item.addEventListener("click", () => { const
 window.addEventListener("hashchange", () => showView(location.hash.slice(1), false));
 window.addEventListener("beforeunload", () => { for (const stream of state.streams.values()) stream.close(); });
 
-async function bootstrap() { try { await Promise.all([refreshPapers(), refreshJobs(), refreshSessions()]); const latest = state.jobs.find(job => job.kind === "evaluate" && job.status === "completed"); if (latest) renderEvaluation(latest); for (const job of state.jobs.filter(job => ["queued", "running"].includes(job.status))) track(job); showView(location.hash.slice(1) || "workspace", false); } catch (error) { $("#connection-label").textContent = "本地服务尚未连接"; $("#footer-status").textContent = "请检查应用是否正在运行"; toast(error.message); } }
+async function bootstrap() { try { await Promise.all([refreshPapers(), refreshJobs(), refreshSessions()]); const latest = state.jobs.find(job => job.kind === "evaluate" && job.status === "completed"); if (latest) renderEvaluation(latest); for (const job of state.jobs.filter(job => ["queued", "running"].includes(job.status))) track(job); setConversationMode(true); showView(location.hash.slice(1) || "workspace", false); } catch (error) { $("#connection-label").textContent = "本地服务尚未连接"; $("#footer-status").textContent = "请检查应用是否正在运行"; toast(error.message); } }
 bootstrap();
 setInterval(() => { refreshJobs().catch(() => {}); refreshSessions().catch(() => {}); }, 15000);
 function sourceDescription(paper) { return paper.page_count ? `${paper.page_count} 页 · ${paper.chunk_count} 个片段 · PDF 全文` : `${paper.chunk_count} 个片段 · 文本原文 / 行号定位`; }

@@ -9,11 +9,13 @@ from typing import Any, AsyncIterator
 from mcp.server.fastmcp import FastMCP
 
 from papertrail.config import Settings
+from papertrail.knowledge_bases import KnowledgeBaseRegistry
 from papertrail.library import PaperLibrary
+from papertrail.scholarly import ARXIV_ID
 
 
 def create_server(settings: Settings) -> FastMCP:
-    """创建拥有独立资源生命周期的只读论文工具服务。
+    """创建拥有独立资源生命周期的论文检索与导入服务。
 
     Parameters
     ----------
@@ -99,5 +101,41 @@ def create_server(settings: Settings) -> FastMCP:
         """读取论文标题、页数和入库元数据。"""
         paper = await asyncio.to_thread(library.get_paper, paper_id)
         return {"paper": paper}
+
+    @server.tool()
+    async def import_downloaded_paper(
+        arxiv_id: str, knowledge_base_id: str = "default"
+    ) -> dict[str, Any]:
+        """把固定下载目录中已下载的 arXiv PDF 导入指定知识库并建立索引。"""
+        if not ARXIV_ID.fullmatch(arxiv_id):
+            raise ValueError("请输入有效的 arXiv ID。")
+        registry = KnowledgeBaseRegistry(settings.data_dir)
+        registry.paper_ids(knowledge_base_id)
+        download_root = (settings.data_dir / "downloads").resolve()
+        path = (download_root / (arxiv_id.replace("/", "_") + ".pdf")).resolve()
+        if path.parent != download_root or not path.is_file():
+            raise ValueError("未找到已下载的 PDF，请先调用 download_arxiv_paper。")
+        if path.stat().st_size > 100 * 1024 * 1024:
+            raise ValueError("PDF 超过 100 MiB 导入限制。")
+        with path.open("rb") as source:
+            if source.read(4) != b"%PDF":
+                raise ValueError("暂存文件不是有效 PDF，拒绝导入。")
+
+        def ingest() -> dict[str, Any]:
+            return library.ingest(path, fallback_title="arXiv " + arxiv_id)
+
+        result = await asyncio.to_thread(ingest)
+        already_member = result["paper_id"] in registry.paper_ids(knowledge_base_id)
+        registry.add_papers(knowledge_base_id, [result["paper_id"]])
+        return {
+            **result,
+            "knowledge_base_id": knowledge_base_id,
+            "membership_status": "already_linked" if already_member else "linked",
+            "available_from_next_turn": True,
+            "message": (
+                "已导入当前知识库；本轮资料范围不会自动改变，"
+                "新提问时即可检索该文献。"
+            ),
+        }
 
     return server

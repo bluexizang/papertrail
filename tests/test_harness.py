@@ -29,13 +29,15 @@ from langchain_core.tools import StructuredTool
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from papertrail.config import PYTHON, ROOT, Settings
-from papertrail.context import build_context
+from papertrail.context import build_context, compact_tool_observation
 from papertrail.graph import ResearchContext, build_research_graph
+from papertrail.knowledge_bases import KnowledgeBaseRegistry
 from papertrail.library import PaperLibrary
 from papertrail.mcp_client import connect_library
 from papertrail.mcp_server import create_server
 from papertrail.runtime import run_question
-from papertrail.sessions import SessionStore
+from papertrail.sessions import SessionStore, verified_response_index
+from tests.helpers import write_fixture_pdf
 
 
 def action(name: str, **arguments: Any) -> AIMessage:
@@ -623,6 +625,176 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
             await self.ask(ScriptedModel(message, self.fact_reply()))
         self.assertEqual(len(self.client.calls), 2)
 
+    async def test_context_history_keeps_only_delivered_claims_and_evidence_ids(
+        self,
+    ) -> None:
+        await self.ask(
+            ScriptedModel(
+                action("read_paper", paper_id=self.ids[0]), self.fact_reply()
+            )
+        )
+        store = SessionStore(self.settings.data_dir)
+        history = store.context_history("research", 12)
+        self.assertEqual(len(history), 1)
+        claim = history[0]["evidence_index"][0]
+        self.assertEqual(claim["kind"], "fact")
+        self.assertEqual(claim["evidence_ids"], [self.passages[0]["chunk_id"]])
+
+        proposed = action(
+            "respond",
+            facts=[
+                {
+                    "text": "尚未通过校验的结论。",
+                    "citations": [{"chunk_id": "fake-id", "quote": "假引用"}],
+                }
+            ],
+        )
+        pending = messages_to_dict(
+            [
+                proposed,
+                ToolMessage(
+                    name="respond",
+                    tool_call_id=proposed.tool_calls[0]["id"],
+                    content=json.dumps({"status": "needs_revision"}),
+                ),
+            ]
+        )
+        self.assertEqual(verified_response_index(pending), [])
+        self.assertEqual(verified_response_index(pending, "failed"), [])
+
+        current_state = store.get("research")
+        current_state["messages"] = messages_to_dict(
+            [HumanMessage(content="新的问题")]
+        )
+        current_state["turn_id"] = "new-turn"
+        packed, _ = build_context(
+            current_state, self.settings, [], history=history
+        )
+        workspace = json.loads(
+            packed[-1].content.removeprefix("本轮动态状态：\n")
+        )
+        self.assertEqual(
+            workspace["history_digest"][0]["evidence_index"][0]["evidence_ids"],
+            [self.passages[0]["chunk_id"]],
+        )
+
+    async def test_json_context_compaction_preserves_source_ids(self) -> None:
+        content = json.dumps(
+            {
+                "total": 24,
+                "status": "error",
+                "error": {"code": "SOURCE_UNAVAILABLE", "reason": "来源暂时不可用"},
+                "matches": [
+                    {
+                        "chunk_id": f"paper-{index}:p0001:c0000",
+                        "paper_id": f"paper-{index}",
+                        "text": "原始片段内容 " * 200,
+                    }
+                    for index in range(24)
+                ],
+            },
+            ensure_ascii=False,
+        )
+        compacted, saved = compact_tool_observation(content, 2500)
+        decoded = json.loads(compacted)
+        self.assertTrue(decoded["_context_compacted"])
+        self.assertEqual(decoded["status"], "error")
+        self.assertEqual(decoded["error"]["code"], "SOURCE_UNAVAILABLE")
+        self.assertEqual(decoded["matches"][0]["chunk_id"], "paper-0:p0001:c0000")
+        self.assertGreater(saved, 0)
+        self.assertLessEqual(len(compacted), 2500)
+
+    async def test_context_layout_keeps_stable_prefix_ahead_of_dynamic_state(
+        self,
+    ) -> None:
+        state = {
+            "scope": {"paper_ids": None, "source_mode": "local"},
+            "messages": messages_to_dict([HumanMessage(content="当前问题")]),
+            "evidence": {},
+            "notes": {},
+            "response_preference": "answer",
+            "limits": {"searches": 20, "tools": 40, "models": 40},
+            "search_calls": 0,
+            "tool_calls": 0,
+            "model_rounds": 0,
+            "turn_id": "stable-prefix-test",
+        }
+        inventory = [
+            {"paper_id": "paper-a", "title": "固定文献目录"},
+        ]
+        first, first_metrics = build_context(state, self.settings, inventory)
+        changed = dict(state)
+        changed["notes"] = {**state["notes"], "goal": "本轮更新的目标"}
+        changed["search_calls"] = state["search_calls"] + 1
+        changed["response_preference"] = "clarify"
+        second, second_metrics = build_context(changed, self.settings, inventory)
+
+        self.assertEqual(first[0].content, second[0].content)
+        self.assertEqual(first[1].content, second[1].content)
+        self.assertNotEqual(first[-1].content, second[-1].content)
+        self.assertTrue(first[-1].content.startswith("本轮动态状态：\n"))
+        self.assertEqual(first[-2].content, "当前问题")
+        stable_workspace = json.loads(
+            first[1].content.removeprefix("固定工作区数据：\n")
+        )
+        self.assertEqual(
+            set(stable_workspace["papers"][0]), {"paper_id", "title"}
+        )
+        self.assertNotIn("response_preference", stable_workspace)
+        self.assertEqual(
+            json.loads(
+                second[-1].content.removeprefix("本轮动态状态：\n")
+            )["response_preference"],
+            "clarify",
+        )
+        self.assertEqual(
+            first_metrics["prompt_layout_version"],
+            "stable_prefix_dynamic_tail_v1",
+        )
+        self.assertGreaterEqual(
+            first_metrics["raw_estimated_input_tokens"],
+            first_metrics["estimated_input_tokens"],
+        )
+        self.assertGreaterEqual(
+            first_metrics["estimated_token_reduction_ratio"], 0
+        )
+        self.assertEqual(
+            first_metrics["stable_prefix_estimated_tokens"],
+            second_metrics["stable_prefix_estimated_tokens"],
+        )
+
+    async def test_agent_import_targets_active_library_for_next_turn(self) -> None:
+        download_root = self.settings.data_dir / "downloads"
+        download_root.mkdir(parents=True)
+        write_fixture_pdf(
+            download_root / "2401.12345.pdf", ["Synthetic imported source."]
+        )
+        registry = KnowledgeBaseRegistry(self.settings.data_dir)
+        knowledge_base = registry.create("Harness 导入测试库")
+        await self.ask(
+            ScriptedModel(
+                action("import_downloaded_paper", arxiv_id="2401.12345"),
+                AIMessage(content="论文已经加入当前知识库。"),
+            ),
+            knowledge_base_id=knowledge_base["id"],
+        )
+        self.assertEqual(
+            self.client.calls[0][1]["knowledge_base_id"], knowledge_base["id"]
+        )
+        paper_id = registry.paper_ids(knowledge_base["id"])[0]
+        self.assertEqual(self.client.calls[0][0], "import_downloaded_paper")
+
+        await self.ask(
+            ScriptedModel(
+                action("get_paper", paper_id=paper_id),
+                AIMessage(content="下一轮可以读取刚导入的论文。"),
+            ),
+            question="读取刚才导入的论文",
+            knowledge_base_id=knowledge_base["id"],
+        )
+        self.assertEqual(self.client.calls[1][0], "get_paper")
+        self.assertEqual(self.client.calls[1][1]["paper_id"], paper_id)
+
     async def test_context_trimming_preserves_current_tool_pairs(self) -> None:
         await self.ask(ScriptedModel(AIMessage(content="开始")))
         state = SessionStore(self.settings.data_dir).get("research")
@@ -650,7 +822,14 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertGreater(metrics["omitted_turns"], 0)
         self.assertLessEqual(metrics["characters"], 20000)
-        self.assertEqual(packed[-1].tool_call_id, pending.tool_calls[0]["id"])
+        self.assertTrue(
+            any(
+                isinstance(message, ToolMessage)
+                and message.tool_call_id == pending.tool_calls[0]["id"]
+                for message in packed
+            )
+        )
+        self.assertTrue(packed[-1].content.startswith("本轮动态状态：\n"))
 
     async def test_stream_and_cancel_are_recorded(self) -> None:
         class StreamModel(ScriptedModel):
@@ -892,6 +1071,7 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         )
         await self.ask(model, source_mode="online")
         self.assertNotIn("read_paper", model.names)
+        self.assertIn("import_downloaded_paper", model.names)
         self.assertEqual(self.client.calls, [])
 
     async def test_timeout_retains_unknown_usage_and_resumes_same_turn(self) -> None:

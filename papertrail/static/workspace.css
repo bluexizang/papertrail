@@ -350,3 +350,376 @@
     font-size: 13px;
   }
 }
+
+/* 活跃研究采用连续对话布局，资料与执行细节按需展开。 */
+.view-workspace.conversation-mode > .page-heading {
+  display: none;
+}
+
+.conversation-mode .workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  min-height: calc(100vh - 170px);
+  gap: 0;
+}
+
+.conversation-mode .paper-scope {
+  display: none;
+}
+
+.conversation-mode .research-area {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 980px);
+  min-height: 0;
+  margin: 0 auto;
+}
+
+.conversation-mode.scope-open {
+  grid-template-columns: minmax(0, 1fr) 310px;
+  align-items: start;
+  gap: 22px;
+}
+
+.conversation-mode.scope-open .research-area {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.conversation-mode.scope-open .paper-scope {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 18px;
+  max-height: calc(100vh - 125px);
+  overflow: auto;
+}
+
+.conversation-mode .conversation-history {
+  order: 1;
+  margin: 0;
+  padding: 0 0 10px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.conversation-mode #research-progress {
+  order: 2;
+}
+
+.conversation-mode .answer-panel {
+  order: 3;
+}
+
+.conversation-mode .composer {
+  order: 4;
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 13px 19px 9px;
+  border-color: #cddacf;
+  background: #fffffffa;
+  box-shadow: 0 8px 30px #203d291c;
+  backdrop-filter: blur(12px);
+}
+
+.conversation-mode .composer textarea {
+  min-height: 76px;
+  max-height: 240px;
+  padding-top: 10px;
+}
+
+.conversation-mode .composer .source-help {
+  display: none;
+}
+
+.conversation-mode .empty-scope-toggle {
+  display: inline-flex;
+  min-height: 44px;
+}
+
+.conversation-mode:not(.empty-conversation) .empty-scope-toggle {
+  display: none;
+}
+
+.empty-conversation .composer-bottom {
+  justify-content: flex-start;
+}
+
+.empty-conversation .composer-bottom > #ask-button {
+  margin-left: auto;
+}
+
+.conversation-mode .workspace-welcome {
+  order: 5;
+}
+
+.view-workspace.empty-conversation .workspace-welcome {
+  order: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 320px;
+  padding: 20px 8px 35px;
+}
+
+.conversation-toolbar {
+  align-items: center;
+  gap: 14px 22px;
+  padding: 8px 0 17px;
+}
+
+.conversation-title {
+  min-width: 170px;
+}
+
+.conversation-title h2 {
+  overflow-wrap: anywhere;
+}
+
+.conversation-controls {
+  gap: 7px;
+}
+
+.conversation-controls select {
+  max-width: 190px;
+  background: #fff;
+}
+
+.context-summary {
+  max-width: 290px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-settings {
+  position: relative;
+}
+
+.conversation-settings > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  list-style-position: inside;
+  white-space: nowrap;
+}
+
+.conversation-settings-body {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 11px;
+  width: min(480px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.conversation-settings-body .small-badge {
+  flex-basis: 100%;
+  line-height: 1.6;
+}
+
+.conversation-turn {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 23px 8px;
+}
+
+.conversation-user {
+  border: 1px solid #e5ebe4;
+  background: #f6f8f5;
+}
+
+.conversation-answer {
+  color: var(--ink);
+}
+
+.conversation-pending {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.conversation-pending::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #72a284;
+  box-shadow: 0 0 0 4px #e7f0e9;
+  content: "";
+}
+
+.conversation-process,
+.live-process {
+  margin: 12px 0 15px;
+  border: 1px solid #e1e8e1;
+  border-radius: 10px;
+  background: #fbfcfa;
+}
+
+.conversation-process > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 12px;
+  min-height: 44px;
+  padding: 11px 14px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.conversation-process > summary strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.process-summary {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.process-details {
+  padding: 0 12px 12px;
+}
+
+.process-event {
+  padding: 5px 3px 12px;
+}
+
+.process-event h3 {
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+.process-event .conversation-pre,
+.live-process > .process-details > .conversation-pre {
+  max-height: 440px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: #f0f3ef;
+}
+
+.live-process > summary {
+  min-height: 44px;
+  padding: 11px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.live-process .conversation-tool {
+  margin-top: 8px;
+}
+
+.conversation-answer .answer-heading {
+  margin: 0 0 17px;
+  padding-bottom: 11px;
+}
+
+@media (max-width: 900px) {
+  .conversation-mode.scope-open {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 14px;
+  }
+
+  .conversation-toolbar {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .conversation-mode .workspace-grid,
+  .conversation-mode.scope-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(100vh - 140px);
+    gap: 12px;
+  }
+
+  .conversation-mode.scope-open .paper-scope {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    max-height: 45vh;
+  }
+
+  .conversation-mode.scope-open .research-area {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .conversation-toolbar {
+    align-items: stretch;
+    padding-top: 2px;
+  }
+
+  .conversation-title {
+    width: 100%;
+  }
+
+  .conversation-controls {
+    width: 100%;
+    align-items: center;
+  }
+
+  .conversation-controls select {
+    flex: 1 1 145px;
+    max-width: none;
+  }
+
+  .context-summary {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+
+  .conversation-settings-body {
+    right: auto;
+    left: 0;
+  }
+
+  .conversation-mode .composer {
+    bottom: 4px;
+    padding: 10px 12px 8px;
+  }
+
+  .conversation-mode .composer textarea {
+    min-height: 66px;
+  }
+
+  .view-workspace.empty-conversation .workspace-welcome {
+    min-height: 250px;
+    padding: 10px 0 18px;
+  }
+
+  .empty-conversation .composer-bottom {
+    flex-wrap: wrap;
+  }
+}

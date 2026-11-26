@@ -20,7 +20,9 @@ ONLINE_TOOLS = {
     "search_web",
     "open_webpage",
     "find_in_webpage",
+    "download_arxiv_paper",
 }
+LOCAL_WRITE_TOOLS = {"import_downloaded_paper"}
 SEARCH_TOOLS = {"search_passages", "search_papers", "search_web", "find_in_paper"}
 
 
@@ -166,6 +168,17 @@ class ToolExecutor:
             raise ValueError("当前会话没有该工具：" + name)
         validate(proposed, self.schemas[name])
         arguments = dict(proposed)
+        if name == "import_downloaded_paper":
+            active_knowledge_base = state["scope"].get(
+                "knowledge_base_id", "default"
+            )
+            requested_knowledge_base = arguments.get("knowledge_base_id")
+            if (
+                requested_knowledge_base is not None
+                and requested_knowledge_base != active_knowledge_base
+            ):
+                raise ValueError("只能导入当前会话选中的知识库。")
+            arguments["knowledge_base_id"] = active_knowledge_base
         if name in SEARCH_TOOLS:
             if state["search_calls"] >= state.get("limits", {}).get(
                 "searches", self.settings.max_retrieval_rounds

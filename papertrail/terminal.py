@@ -282,7 +282,7 @@ async def chat_loop(settings: Settings, arguments: argparse.Namespace) -> int:
             f" · 知识库：{knowledge_base or '全部资料'} · RAG库：{folder or '全部'}\n"
             f"思考模式：{'开启' if settings.deepseek_thinking else '关闭'}\n"
             "/help 查看命令，/exit 退出；预算追加后继续原轮次。",
-            "PaperTrail · 持续研究终端",
+            "PaperTrail｜证据驱动的科研文献研究助手",
         )
         ui.history(store.history(identifier, 2))
 
