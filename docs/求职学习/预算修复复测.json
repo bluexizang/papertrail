@@ -1,0 +1,116 @@
+{
+  "comparison_base": "ccbcfe968352649fad1adc94803205aed45b6f55",
+  "baseline_snapshot": "9b8007542bad6cf0d988e01d894bde0bbee527f8",
+  "lease": {
+    "events": [
+      {
+        "second": 0,
+        "actor": "A",
+        "action": "acquire_and_save",
+        "result": "accepted"
+      },
+      {
+        "second": 299,
+        "actor": "B",
+        "action": "acquire_shared",
+        "result": "busy"
+      },
+      {
+        "second": 299,
+        "actor": "B",
+        "action": "save_other",
+        "result": "accepted"
+      },
+      {
+        "second": 300,
+        "actor": "B",
+        "action": "take_over_and_save",
+        "result": "accepted"
+      },
+      {
+        "second": 300,
+        "actor": "A",
+        "action": "late_save",
+        "result": "rejected"
+      }
+    ],
+    "final_writer": "B",
+    "stale_archive_rows": 0,
+    "expired_owner_can_renew": true
+  },
+  "budget": {
+    "snapshots": [
+      {
+        "stage": "reserved",
+        "r1_status": "reserved",
+        "turn_used": 400,
+        "session_used": 400,
+        "held_tokens": 400,
+        "unconfirmed_requests": 1
+      },
+      {
+        "stage": "unknown",
+        "r1_status": "unknown",
+        "turn_used": 400,
+        "session_used": 400,
+        "held_tokens": 400,
+        "unconfirmed_requests": 1
+      },
+      {
+        "stage": "at_turn_limit",
+        "r1_status": "unknown",
+        "turn_used": 500,
+        "session_used": 500,
+        "held_tokens": 500,
+        "unconfirmed_requests": 2
+      },
+      {
+        "stage": "second_settled",
+        "r1_status": "unknown",
+        "turn_used": 460,
+        "session_used": 460,
+        "held_tokens": 400,
+        "unconfirmed_requests": 1
+      },
+      {
+        "stage": "late_usage",
+        "r1_status": "settled",
+        "turn_used": 310,
+        "session_used": 310,
+        "held_tokens": 0,
+        "unconfirmed_requests": 0
+      }
+    ],
+    "blocked_turn": "turn_tokens",
+    "blocked_session": "session_tokens",
+    "request_rows": [
+      {
+        "id": "r1",
+        "reserved": 400,
+        "status": "settled",
+        "total_tokens": 250
+      },
+      {
+        "id": "r2",
+        "reserved": 100,
+        "status": "settled",
+        "total_tokens": 60
+      }
+    ]
+  },
+  "same_owner_race": {
+    "limit": 100,
+    "per_request": 80,
+    "accepted": 1,
+    "rejected_by": "turn_tokens",
+    "seen_by_rejected": 80,
+    "session_used": 80,
+    "over_limit": false
+  },
+  "takeover_race": {
+    "old_owner": "rejected",
+    "stale_held_tokens": 0,
+    "new_owner": "accepted",
+    "session_used": 80
+  }
+}

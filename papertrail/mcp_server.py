@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator
+from typing import Annotated, Any, AsyncIterator, Literal
 
 from mcp.server.fastmcp import FastMCP
+from pydantic import Field
 
 from papertrail.config import Settings
 from papertrail.knowledge_bases import KnowledgeBaseRegistry
@@ -58,10 +59,38 @@ def create_server(settings: Settings) -> FastMCP:
         }
 
     @server.tool()
-    async def read_paper(
-        paper_id: str, start: int = 0, limit: int = 5, page: int | None = None
+    async def list_figures(paper_id: str) -> dict[str, Any]:
+        """列出 PDF 中候选图注及物理页码；未识别的图可直接查看页面。"""
+        return await asyncio.to_thread(library.list_figures, paper_id)
+
+    @server.tool()
+    async def view_pdf_page(
+        paper_id: str, page: int, region: list[float] | None = None
     ) -> dict[str, Any]:
-        """按页或顺序阅读论文及文本；无需先搜索，start 为片段偏移。"""
+        """查看 PDF 物理页；region 可指定 0–1 归一化矩形局部。"""
+        return await asyncio.to_thread(library.view_pdf_page, paper_id, page, region)
+
+    @server.tool()
+    async def read_figure(
+        paper_id: str, page: int, region: list[float] | None = None
+    ) -> dict[str, Any]:
+        """阅读论文图所在页；已知图的局部时可提供归一化 region。"""
+        return await asyncio.to_thread(library.view_pdf_page, paper_id, page, region)
+
+    @server.tool()
+    async def read_full_papers(
+        paper_ids: Annotated[list[str], Field(min_length=1)],
+    ) -> dict[str, Any]:
+        """一次读取指定的一篇或多篇论文的全部已入库文字及引用 ID。"""
+        return await asyncio.to_thread(library.read_full_papers, paper_ids)
+
+    @server.tool()
+    async def read_paper(
+        paper_id: str, start: int = 0,
+        limit: Annotated[int, Field(ge=1, le=8)] = 5,
+        page: int | None = None,
+    ) -> dict[str, Any]:
+        """按页或顺序阅读论文及文本；start为片段偏移，limit取1—8。"""
         return await asyncio.to_thread(library.read_paper, paper_id, start, limit, page)
 
     @server.tool()
@@ -73,9 +102,10 @@ def create_server(settings: Settings) -> FastMCP:
 
     @server.tool()
     async def find_in_paper(
-        paper_id: str, query: str, limit: int = 5
+        paper_id: str, query: str,
+        limit: Annotated[int, Field(ge=1, le=8)] = 5,
     ) -> dict[str, Any]:
-        """在指定论文内定位关键词，随后可阅读相邻上下文。"""
+        """在指定论文内定位关键词，limit取1—8；可继续阅读相邻上下文。"""
         return await asyncio.to_thread(
             library.search, query, [paper_id], limit, "keyword"
         )
@@ -84,10 +114,10 @@ def create_server(settings: Settings) -> FastMCP:
     async def search_passages(
         query: str,
         paper_ids: list[str] | None = None,
-        top_k: int = 5,
-        mode: str = "auto",
+        top_k: Annotated[int, Field(ge=1, le=8)] = 5,
+        mode: Literal["auto", "keyword", "dense", "hybrid"] = "auto",
     ) -> dict[str, Any]:
-        """查找论文原文，返回 chunk_id、paper_id、PDF 物理页码和片段文本。"""
+        """查找论文原文，top_k取1—8，返回来源ID与原文片段。"""
         return await asyncio.to_thread(library.search, query, paper_ids, top_k, mode)
 
     @server.tool()

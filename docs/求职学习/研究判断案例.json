@@ -1,0 +1,112 @@
+{
+  "scope": "合成验证集，F1 百分制（0–100），差值用百分点。未训练、未调用模型。",
+  "initial": {
+    "base": 80,
+    "base_epochs": 50,
+    "trial": 82,
+    "trial_epochs": 100,
+    "raw_gain": 2,
+    "pairs": 0
+  },
+  "plan": {
+    "budget_epochs": 50,
+    "possible": 2,
+    "selected": 1,
+    "deferred": 1
+  },
+  "paired": {
+    "epochs": 50,
+    "seeds": [
+      7,
+      8,
+      9
+    ],
+    "base": [
+      80,
+      79,
+      81
+    ],
+    "trial": [
+      81,
+      79,
+      80
+    ],
+    "gains": [
+      1,
+      0,
+      -1
+    ],
+    "mean": 0,
+    "sample_sd": 1,
+    "pairs": 3,
+    "expected_pairs": 3,
+    "excluded_100": 1
+  },
+  "judgment": {
+    "sources": 6,
+    "total": 3,
+    "pending": 0
+  },
+  "correction": {
+    "seed": 9,
+    "old": 80,
+    "new": 83,
+    "proposed": 1,
+    "pending_preview": 0,
+    "inactive": 1,
+    "active": 5,
+    "pending": 2,
+    "control_pending": false,
+    "gains": [
+      1,
+      0,
+      2
+    ],
+    "mean": 1,
+    "pairs": 3
+  },
+  "steps": [
+    {
+      "id": "initial",
+      "title": "表面提升",
+      "action": "种子 7，基线 50 轮 F1 80，候选 100 轮 82。",
+      "observed": "相减得到 +2 个百分点，训练时长也变了。",
+      "origin": "脚本设值并相减"
+    },
+    {
+      "id": "plan",
+      "title": "拆开训练轮数",
+      "action": "检查可比性，只给 50 轮预算。",
+      "observed": "0 对可比。两个缺项中可补候选 50 轮，基线 100 轮暂缓。",
+      "origin": "产品检查和规划"
+    },
+    {
+      "id": "paired",
+      "title": "逐种子对照",
+      "action": "脚本补候选并另加种子 8、9，固定 50 轮。",
+      "observed": "配齐 3/3 对，差值 +1、0、−1，均值 0，样本标准差 1。",
+      "origin": "产品配对统计"
+    },
+    {
+      "id": "judgment",
+      "title": "登记判断",
+      "action": "登记 6 行，三对均值为零 → 暂不替换基线。另记保留验证划分。",
+      "observed": "三个判断中 0 项待复核。",
+      "origin": "脚本模拟人工登记，产品保存"
+    },
+    {
+      "id": "preview",
+      "title": "更正一行",
+      "action": "把种子 9 的候选 F1 从 80 改为 83，预览核查。",
+      "observed": "拟停用 1/6 条，待复核仍为 0/3。",
+      "origin": "脚本改日志，产品预览"
+    },
+    {
+      "id": "correction",
+      "title": "追踪影响",
+      "action": "确认停用并重新打开项目，单独重算日志。",
+      "observed": "2/3 项待复核，独立判断未受影响。三对均值变为 +1，仍需人工决定。",
+      "origin": "产品追踪并统计"
+    }
+  ]
+}

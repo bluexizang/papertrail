@@ -9,6 +9,7 @@ from langchain_openai import OpenAIEmbeddings
 from numpy.typing import NDArray
 
 from papertrail.config import Settings
+from papertrail.embedding_usage import ObservedEmbeddingClient
 
 
 class Embedder(Protocol):
@@ -38,7 +39,7 @@ def create_embedder(settings: Settings) -> Embedder:
     """
     if not settings.embedding_enabled:
         raise ValueError("尚未配置云端 Embedding 密钥和地址，请先使用 keyword 模式。")
-    return OpenAIEmbeddings(
+    embedder = OpenAIEmbeddings(
         api_key=settings.embedding_api_key,
         base_url=settings.embedding_base_url,
         model=settings.embedding_model,
@@ -46,9 +47,14 @@ def create_embedder(settings: Settings) -> Embedder:
         model_kwargs={"encoding_format": "float"},
         chunk_size=10,
         check_embedding_ctx_length=False,
-        max_retries=1,
+        max_retries=0 if settings.embedding_token_budget else 1,
         request_timeout=settings.request_timeout,
     )
+    embedder.client = ObservedEmbeddingClient(
+        embedder.client, settings.data_dir / "embedding_usage.jsonl",
+        settings.embedding_token_budget,
+    )
+    return embedder
 
 
 def normalized_vectors(

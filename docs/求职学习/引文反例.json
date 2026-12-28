@@ -1,0 +1,125 @@
+{
+  "source": "Cobalt was trained for 12 epochs.",
+  "scope": [
+    "P1"
+  ],
+  "cases": [
+    {
+      "id": "correct",
+      "label": "正确对照",
+      "note": "事实与摘录均为 12 轮。",
+      "supported": true,
+      "claim": "Cobalt 训练了 12 轮。",
+      "quote": "Cobalt was trained for 12 epochs.",
+      "passage": "Cobalt was trained for 12 epochs.",
+      "paper_id": "P1",
+      "captured": true,
+      "injected": false,
+      "layers": {
+        "prepare": true,
+        "staged": true,
+        "citation": true,
+        "verify": true
+      },
+      "status": "cited",
+      "reason": null,
+      "delivered": true
+    },
+    {
+      "id": "quote_changed",
+      "label": "篡改摘录",
+      "note": "保留正确结论，只把摘录写成 21 轮。",
+      "supported": true,
+      "claim": "Cobalt 训练了 12 轮。",
+      "quote": "Cobalt was trained for 21 epochs.",
+      "passage": "Cobalt was trained for 12 epochs.",
+      "paper_id": "P1",
+      "captured": true,
+      "injected": false,
+      "layers": {
+        "prepare": true,
+        "staged": true,
+        "citation": false,
+        "verify": false
+      },
+      "status": "needs_revision",
+      "reason": "quote_mismatch",
+      "delivered": false
+    },
+    {
+      "id": "fact_changed",
+      "label": "写错数字",
+      "note": "摘录仍为 12 轮，只把结论写成 21 轮。",
+      "supported": false,
+      "claim": "Cobalt 训练了 21 轮。",
+      "quote": "Cobalt was trained for 12 epochs.",
+      "passage": "Cobalt was trained for 12 epochs.",
+      "paper_id": "P1",
+      "captured": true,
+      "injected": false,
+      "layers": {
+        "prepare": true,
+        "staged": true,
+        "citation": true,
+        "verify": true
+      },
+      "status": "cited",
+      "reason": null,
+      "delivered": true
+    },
+    {
+      "id": "condition_changed",
+      "label": "偷换条件",
+      "note": "原文明示未使用湿润子集，结论却声称用过。",
+      "supported": false,
+      "claim": "Cobalt 在湿润子集上训练了 12 轮。",
+      "quote": "On the dry subset, Cobalt was trained for 12 epochs. The wet subset was not used.",
+      "passage": "On the dry subset, Cobalt was trained for 12 epochs. The wet subset was not used.",
+      "paper_id": "P1",
+      "captured": true,
+      "injected": false,
+      "layers": {
+        "prepare": true,
+        "staged": true,
+        "citation": true,
+        "verify": true
+      },
+      "status": "cited",
+      "reason": null,
+      "delivered": true
+    },
+    {
+      "id": "outside_scope",
+      "label": "来源越权",
+      "note": "只授权 P1，额外模拟工作证据内已有同文的本地 P2。",
+      "supported": true,
+      "claim": "Cobalt 训练了 12 轮。",
+      "quote": "Cobalt was trained for 12 epochs.",
+      "passage": "Cobalt was trained for 12 epochs.",
+      "paper_id": "P2",
+      "captured": false,
+      "injected": true,
+      "layers": {
+        "prepare": true,
+        "staged": true,
+        "citation": false,
+        "verify": false
+      },
+      "status": "needs_revision",
+      "reason": "outside_scope",
+      "delivered": false,
+      "normal": {
+        "captured": false,
+        "reason": "unknown_evidence",
+        "status": "needs_revision",
+        "delivered": false
+      }
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "delivered": 3,
+    "unsupported_delivered": 2
+  },
+  "script": "scripts/check_interview_claims.py"
+}

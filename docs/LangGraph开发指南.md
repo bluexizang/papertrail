@@ -48,7 +48,7 @@ graph TD;
 	classDef last fill:#bfb6fc
 ```
 
-dispatch 优先路由已提交 answer_draft 到 verify，再处理尚未完成的工具请求与预算。model 执行研究模型；tools 每步处理一个请求；verify 检查完整草稿；pause 保存预算耗尽结果。
+dispatch 优先路由已提交 answer_draft 到 verify，再处理尚未完成的工具请求与预算。model 执行研究模型；tools 每步处理一项操作或一批独立本地读取；verify 检查完整草稿；pause 保存预算耗尽结果。
 
 ask_user 改为 awaiting_user；respond 只暂存草稿，由 verify 决定交付或退回。verify 通过后到 END；失败时 research 条件边返回 model，模型可补查工具或直接修订后重新 respond。需要更多预算时走 pause。research 是边的标签，实际模型节点仍名为 model。
 

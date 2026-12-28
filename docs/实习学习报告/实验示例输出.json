@@ -40,7 +40,7 @@
     "invented_quote": "insufficient_evidence"
   },
   "trace_summary": {
-    "source": "D:\\projectsgit\\实习项目2\\.runtime\\terminal-research-live\\outputs\\terminal-collaboration\\runs\\63cea5f76dc14d7d8e5e69813a60f425\\trace.json",
+    "source": "本机演示轨迹（未分发）",
     "model_rounds": 2,
     "search_calls": 0,
     "tool_calls": 1,

@@ -1,0 +1,1213 @@
+{
+  "dev": {
+    "papers": 131,
+    "questions": 459,
+    "gold_questions": 426,
+    "gold": 928,
+    "summary": {
+      "base": {
+        "any": 211,
+        "all": 115,
+        "hits": 245,
+        "new_any": 0,
+        "lost_any": 0,
+        "added": 0,
+        "dropped": 0,
+        "with_gain": 0,
+        "with_loss": 0,
+        "top1": 65,
+        "first_hit": [
+          65,
+          52,
+          45,
+          25,
+          24
+        ],
+        "returned": 2291,
+        "build": {
+          "mean_ms": 5.17597,
+          "p50_ms": 4.5756,
+          "p95_ms": 8.1868
+        },
+        "query": {
+          "mean_ms": 0.41426,
+          "p50_ms": 0.3749,
+          "p95_ms": 0.7826
+        },
+        "empty": 0,
+        "under5": 2,
+        "different_hits": 0,
+        "cold_total_estimate_ms": 868.2
+      },
+      "A": {
+        "any": 245,
+        "all": 130,
+        "hits": 285,
+        "new_any": 55,
+        "lost_any": 21,
+        "added": 77,
+        "dropped": 37,
+        "with_gain": 73,
+        "with_loss": 36,
+        "top1": 79,
+        "first_hit": [
+          79,
+          64,
+          36,
+          30,
+          36
+        ],
+        "returned": 2094,
+        "build": {
+          "mean_ms": 6.34111,
+          "p50_ms": 4.885,
+          "p95_ms": 9.8448
+        },
+        "query": {
+          "mean_ms": 0.038,
+          "p50_ms": 0.0313,
+          "p95_ms": 0.0759
+        }
+      },
+      "B": {
+        "any": 258,
+        "all": 144,
+        "hits": 323,
+        "new_any": 78,
+        "lost_any": 31,
+        "added": 129,
+        "dropped": 51,
+        "with_gain": 112,
+        "with_loss": 47,
+        "top1": 77,
+        "first_hit": [
+          77,
+          68,
+          53,
+          35,
+          25
+        ],
+        "returned": 2184,
+        "build": {
+          "mean_ms": 8.99599,
+          "p50_ms": 7.44,
+          "p95_ms": 15.9258
+        },
+        "query": {
+          "mean_ms": 0.04311,
+          "p50_ms": 0.0361,
+          "p95_ms": 0.0898
+        },
+        "empty": 5,
+        "under5": 39,
+        "different_hits": 40,
+        "cold_total_estimate_ms": 1198.26
+      },
+      "C": {
+        "any": 262,
+        "all": 147,
+        "hits": 321,
+        "new_any": 83,
+        "lost_any": 32,
+        "added": 129,
+        "dropped": 53,
+        "with_gain": 115,
+        "with_loss": 49,
+        "top1": 82,
+        "first_hit": [
+          82,
+          73,
+          50,
+          34,
+          23
+        ],
+        "returned": 2184,
+        "build": {
+          "mean_ms": 10.93953,
+          "p50_ms": 8.039,
+          "p95_ms": 18.6556
+        },
+        "query": {
+          "mean_ms": 0.06264,
+          "p50_ms": 0.0509,
+          "p95_ms": 0.1434
+        }
+      },
+      "D": {
+        "any": 255,
+        "all": 147,
+        "hits": 312,
+        "new_any": 79,
+        "lost_any": 35,
+        "added": 122,
+        "dropped": 55,
+        "with_gain": 110,
+        "with_loss": 52,
+        "top1": 60,
+        "first_hit": [
+          60,
+          77,
+          62,
+          38,
+          18
+        ],
+        "returned": 2184,
+        "build": {
+          "mean_ms": 8.83558,
+          "p50_ms": 8.251,
+          "p95_ms": 15.8906
+        },
+        "query": {
+          "mean_ms": 0.06373,
+          "p50_ms": 0.0526,
+          "p95_ms": 0.1502
+        }
+      }
+    },
+    "group": "dev",
+    "split_sha256": "7e7786fb286ae2bc18f0cc63c767ccc63dc4cb259bbd1b0c58d998d330b6a1b9",
+    "source": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+    "fixture": "da00594458cd8ca9473dcfdeec287401fd7b3bbaece6dc311708b26a88219103",
+    "module": "5371ba5c96a3e8ee042c7db55c877d476a83edb326a7bfed433c76aee68f6935",
+    "script": "2451f2870040c3c43bd2c1367edeb70870e687ec7dc01399506fa28ace015f3c",
+    "library_vectors": "5adc86fc7fc54c519160fe8905071fd7467fb047f6044f75a2d9c74c1d9a6e69",
+    "sqlite": "3.51.1",
+    "python": "3.10.19",
+    "selected": "B",
+    "source_snapshot": "evidence_ranking_dev_20261227T135904232118Z.json",
+    "source_digest": "207dcb191e014b4143685c109485193e1de1ee44e1408f34bc7c96f72b52c665",
+    "losses": [
+      {
+        "paper_id": "P001",
+        "question_id": "Q001",
+        "was_positions": [
+          3,
+          5
+        ],
+        "now_positions": [
+          1
+        ]
+      },
+      {
+        "paper_id": "P002",
+        "question_id": "Q002",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P003",
+        "question_id": "Q003",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P004",
+        "question_id": "Q004",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P005",
+        "question_id": "Q005",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P006",
+        "question_id": "Q006",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P007",
+        "question_id": "Q007",
+        "was_positions": [
+          1,
+          3,
+          5
+        ],
+        "now_positions": [
+          1,
+          4
+        ]
+      },
+      {
+        "paper_id": "P008",
+        "question_id": "Q008",
+        "was_positions": [
+          4
+        ],
+        "now_positions": [
+          3,
+          4
+        ]
+      },
+      {
+        "paper_id": "P009",
+        "question_id": "Q009",
+        "was_positions": [
+          2,
+          4
+        ],
+        "now_positions": [
+          2
+        ]
+      },
+      {
+        "paper_id": "P010",
+        "question_id": "Q010",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P011",
+        "question_id": "Q011",
+        "was_positions": [
+          4
+        ],
+        "now_positions": [
+          5
+        ]
+      },
+      {
+        "paper_id": "P012",
+        "question_id": "Q012",
+        "was_positions": [
+          3,
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P012",
+        "question_id": "Q013",
+        "was_positions": [
+          1
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P013",
+        "question_id": "Q014",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P014",
+        "question_id": "Q015",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P015",
+        "question_id": "Q016",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P016",
+        "question_id": "Q017",
+        "was_positions": [
+          3
+        ],
+        "now_positions": [
+          2
+        ]
+      },
+      {
+        "paper_id": "P016",
+        "question_id": "Q018",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P017",
+        "question_id": "Q019",
+        "was_positions": [
+          1,
+          4
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P018",
+        "question_id": "Q020",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P019",
+        "question_id": "Q021",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P020",
+        "question_id": "Q022",
+        "was_positions": [
+          1,
+          3
+        ],
+        "now_positions": [
+          2
+        ]
+      },
+      {
+        "paper_id": "P021",
+        "question_id": "Q023",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P022",
+        "question_id": "Q024",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P023",
+        "question_id": "Q025",
+        "was_positions": [
+          5
+        ],
+        "now_positions": [
+          5
+        ]
+      },
+      {
+        "paper_id": "P023",
+        "question_id": "Q026",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P023",
+        "question_id": "Q027",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P024",
+        "question_id": "Q028",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P025",
+        "question_id": "Q029",
+        "was_positions": [
+          1,
+          2
+        ],
+        "now_positions": [
+          3
+        ]
+      },
+      {
+        "paper_id": "P026",
+        "question_id": "Q030",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P027",
+        "question_id": "Q031",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P028",
+        "question_id": "Q032",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P029",
+        "question_id": "Q033",
+        "was_positions": [
+          1,
+          4
+        ],
+        "now_positions": [
+          1,
+          3,
+          5
+        ]
+      },
+      {
+        "paper_id": "P029",
+        "question_id": "Q034",
+        "was_positions": [
+          2,
+          3,
+          5
+        ],
+        "now_positions": [
+          1,
+          4
+        ]
+      },
+      {
+        "paper_id": "P029",
+        "question_id": "Q035",
+        "was_positions": [
+          1,
+          2
+        ],
+        "now_positions": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "paper_id": "P030",
+        "question_id": "Q036",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P031",
+        "question_id": "Q037",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P032",
+        "question_id": "Q038",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P033",
+        "question_id": "Q039",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P034",
+        "question_id": "Q040",
+        "was_positions": [
+          3,
+          5
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P035",
+        "question_id": "Q041",
+        "was_positions": [
+          2
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P036",
+        "question_id": "Q042",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P037",
+        "question_id": "Q043",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P038",
+        "question_id": "Q044",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P039",
+        "question_id": "Q045",
+        "was_positions": [
+          1,
+          3
+        ],
+        "now_positions": [
+          1
+        ]
+      },
+      {
+        "paper_id": "P040",
+        "question_id": "Q046",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P041",
+        "question_id": "Q047",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      }
+    ],
+    "public_scope": "组内编号只用于去重。保留两路命中排名，不含原论文编号、问题编号或证据段位置。"
+  },
+  "holdout": {
+    "papers": 150,
+    "questions": 546,
+    "gold_questions": 501,
+    "gold": 1157,
+    "summary": {
+      "base": {
+        "any": 266,
+        "all": 128,
+        "hits": 308,
+        "new_any": 0,
+        "lost_any": 0,
+        "added": 0,
+        "dropped": 0,
+        "with_gain": 0,
+        "with_loss": 0,
+        "top1": 84,
+        "first_hit": [
+          84,
+          60,
+          42,
+          48,
+          32
+        ],
+        "returned": 2718,
+        "build": {
+          "mean_ms": 5.32626,
+          "p50_ms": 4.9917,
+          "p95_ms": 8.5711
+        },
+        "query": {
+          "mean_ms": 0.43938,
+          "p50_ms": 0.3976,
+          "p95_ms": 0.8316
+        },
+        "empty": 0,
+        "under5": 6,
+        "different_hits": 0,
+        "cold_total_estimate_ms": 1038.84
+      },
+      "B": {
+        "any": 306,
+        "all": 154,
+        "hits": 379,
+        "new_any": 75,
+        "lost_any": 35,
+        "added": 133,
+        "dropped": 62,
+        "with_gain": 118,
+        "with_loss": 55,
+        "top1": 101,
+        "first_hit": [
+          101,
+          65,
+          58,
+          48,
+          34
+        ],
+        "returned": 2595,
+        "build": {
+          "mean_ms": 8.58596,
+          "p50_ms": 7.8489,
+          "p95_ms": 14.4033
+        },
+        "query": {
+          "mean_ms": 0.05325,
+          "p50_ms": 0.0448,
+          "p95_ms": 0.1011
+        },
+        "empty": 5,
+        "under5": 55,
+        "different_hits": 43,
+        "cold_total_estimate_ms": 1316.97
+      }
+    },
+    "group": "holdout",
+    "split_sha256": "0cb1f0b277837adfc7c0273ffe699fdf04e898553d3fdc1c4f6d7eb265fa72ad",
+    "source": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+    "fixture": "da00594458cd8ca9473dcfdeec287401fd7b3bbaece6dc311708b26a88219103",
+    "module": "5371ba5c96a3e8ee042c7db55c877d476a83edb326a7bfed433c76aee68f6935",
+    "script": "2451f2870040c3c43bd2c1367edeb70870e687ec7dc01399506fa28ace015f3c",
+    "library_vectors": "5adc86fc7fc54c519160fe8905071fd7467fb047f6044f75a2d9c74c1d9a6e69",
+    "sqlite": "3.51.1",
+    "python": "3.10.19",
+    "selected": "B",
+    "source_snapshot": "evidence_ranking_holdout_20261227T140034543898Z.json",
+    "source_digest": "40a7533206352b4502e92c2ffa814d1f561d069647152135fdab0eb6cf673bb9",
+    "losses": [
+      {
+        "paper_id": "P001",
+        "question_id": "Q001",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P002",
+        "question_id": "Q002",
+        "was_positions": [
+          5
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P003",
+        "question_id": "Q003",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P004",
+        "question_id": "Q004",
+        "was_positions": [
+          1,
+          4
+        ],
+        "now_positions": [
+          3,
+          5
+        ]
+      },
+      {
+        "paper_id": "P005",
+        "question_id": "Q005",
+        "was_positions": [
+          1,
+          2,
+          3
+        ],
+        "now_positions": [
+          2,
+          4
+        ]
+      },
+      {
+        "paper_id": "P006",
+        "question_id": "Q006",
+        "was_positions": [
+          1,
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P007",
+        "question_id": "Q007",
+        "was_positions": [
+          1,
+          5
+        ],
+        "now_positions": [
+          3,
+          4
+        ]
+      },
+      {
+        "paper_id": "P008",
+        "question_id": "Q008",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P009",
+        "question_id": "Q009",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P010",
+        "question_id": "Q010",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P011",
+        "question_id": "Q011",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P012",
+        "question_id": "Q012",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P013",
+        "question_id": "Q013",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P013",
+        "question_id": "Q014",
+        "was_positions": [
+          4,
+          5
+        ],
+        "now_positions": [
+          3,
+          5
+        ]
+      },
+      {
+        "paper_id": "P014",
+        "question_id": "Q015",
+        "was_positions": [
+          1
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P015",
+        "question_id": "Q016",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P016",
+        "question_id": "Q017",
+        "was_positions": [
+          2
+        ],
+        "now_positions": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "paper_id": "P017",
+        "question_id": "Q018",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P018",
+        "question_id": "Q019",
+        "was_positions": [
+          3,
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P019",
+        "question_id": "Q020",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P020",
+        "question_id": "Q021",
+        "was_positions": [
+          1,
+          5
+        ],
+        "now_positions": [
+          2
+        ]
+      },
+      {
+        "paper_id": "P021",
+        "question_id": "Q022",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P021",
+        "question_id": "Q023",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P022",
+        "question_id": "Q024",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P023",
+        "question_id": "Q025",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P023",
+        "question_id": "Q026",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P024",
+        "question_id": "Q027",
+        "was_positions": [
+          1,
+          2,
+          5
+        ],
+        "now_positions": [
+          1,
+          5
+        ]
+      },
+      {
+        "paper_id": "P025",
+        "question_id": "Q028",
+        "was_positions": [
+          1,
+          3
+        ],
+        "now_positions": [
+          5
+        ]
+      },
+      {
+        "paper_id": "P026",
+        "question_id": "Q029",
+        "was_positions": [
+          2,
+          3
+        ],
+        "now_positions": [
+          2,
+          3
+        ]
+      },
+      {
+        "paper_id": "P027",
+        "question_id": "Q030",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P028",
+        "question_id": "Q031",
+        "was_positions": [
+          4,
+          5
+        ],
+        "now_positions": [
+          4,
+          5
+        ]
+      },
+      {
+        "paper_id": "P029",
+        "question_id": "Q032",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P030",
+        "question_id": "Q033",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P031",
+        "question_id": "Q034",
+        "was_positions": [
+          5
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P032",
+        "question_id": "Q035",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P033",
+        "question_id": "Q036",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P034",
+        "question_id": "Q037",
+        "was_positions": [
+          4
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P034",
+        "question_id": "Q038",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P035",
+        "question_id": "Q039",
+        "was_positions": [
+          5
+        ],
+        "now_positions": [
+          2
+        ]
+      },
+      {
+        "paper_id": "P036",
+        "question_id": "Q040",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P037",
+        "question_id": "Q041",
+        "was_positions": [
+          2,
+          3
+        ],
+        "now_positions": [
+          1
+        ]
+      },
+      {
+        "paper_id": "P038",
+        "question_id": "Q042",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P038",
+        "question_id": "Q043",
+        "was_positions": [
+          3
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P039",
+        "question_id": "Q044",
+        "was_positions": [
+          3
+        ],
+        "now_positions": [
+          3,
+          4
+        ]
+      },
+      {
+        "paper_id": "P040",
+        "question_id": "Q045",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P041",
+        "question_id": "Q046",
+        "was_positions": [
+          2
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P042",
+        "question_id": "Q047",
+        "was_positions": [
+          4
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P043",
+        "question_id": "Q048",
+        "was_positions": [
+          3,
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P044",
+        "question_id": "Q049",
+        "was_positions": [
+          2,
+          3,
+          4
+        ],
+        "now_positions": [
+          2
+        ]
+      },
+      {
+        "paper_id": "P045",
+        "question_id": "Q050",
+        "was_positions": [
+          5
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P046",
+        "question_id": "Q051",
+        "was_positions": [
+          1
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P047",
+        "question_id": "Q052",
+        "was_positions": [
+          3,
+          4
+        ],
+        "now_positions": [
+          4
+        ]
+      },
+      {
+        "paper_id": "P048",
+        "question_id": "Q053",
+        "was_positions": [
+          1
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P049",
+        "question_id": "Q054",
+        "was_positions": [
+          2
+        ],
+        "now_positions": []
+      },
+      {
+        "paper_id": "P050",
+        "question_id": "Q055",
+        "was_positions": [
+          1,
+          5
+        ],
+        "now_positions": [
+          2
+        ]
+      }
+    ],
+    "public_scope": "组内编号只用于去重。保留两路命中排名，不含原论文编号、问题编号或证据段位置。"
+  }
+}

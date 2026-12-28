@@ -1,0 +1,79 @@
+{
+  "b16575b": {
+    "fixture_sha256_lf": "e78c4f3fa7e1f295855e0ab8db9618cffa2f88c002daba1e8875d552c829ec52",
+    "source_sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+    "papers": 59,
+    "anchors": 96,
+    "categories": {
+      "fixed": 16,
+      "early_stopping": 14,
+      "approximate_or_convergence": 4,
+      "multiple": 11,
+      "schedule": 3,
+      "unclear": 2,
+      "range_or_max": 3,
+      "pretraining_only": 2,
+      "subtask_only": 4
+    },
+    "statuses": {
+      "found": 40,
+      "conflict": 15,
+      "missing": 4
+    },
+    "asserted": 40,
+    "fixed": 16,
+    "exact": 13,
+    "anchored": 13,
+    "anchored_precision": 0.325,
+    "anchored_recall": 0.8125,
+    "unsupported_assertions": {
+      "approximate_or_convergence": 4,
+      "early_stopping": 10,
+      "schedule": 2,
+      "unclear": 1,
+      "range_or_max": 3,
+      "subtask_only": 4,
+      "multiple": 2,
+      "pretraining_only": 1
+    },
+    "commit": "b16575b542bce9a52b7a20303dd0e2b0719e9eff",
+    "source_hash": "fa919223287268e6f7bd63055747a2daad343cb2d741cf7f8d9704c101ab2073"
+  },
+  "ecb6dfa": {
+    "fixture_sha256_lf": "e78c4f3fa7e1f295855e0ab8db9618cffa2f88c002daba1e8875d552c829ec52",
+    "source_sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+    "papers": 59,
+    "anchors": 96,
+    "categories": {
+      "fixed": 16,
+      "early_stopping": 14,
+      "approximate_or_convergence": 4,
+      "multiple": 11,
+      "schedule": 3,
+      "unclear": 2,
+      "range_or_max": 3,
+      "pretraining_only": 2,
+      "subtask_only": 4
+    },
+    "statuses": {
+      "found": 18,
+      "missing": 34,
+      "conflict": 7
+    },
+    "asserted": 18,
+    "fixed": 16,
+    "exact": 13,
+    "anchored": 13,
+    "anchored_precision": 0.7222222222222222,
+    "anchored_recall": 0.8125,
+    "unsupported_assertions": {
+      "early_stopping": 1,
+      "multiple": 2,
+      "unclear": 1,
+      "pretraining_only": 1
+    },
+    "commit": "ecb6dfa3e5c31d6b573dc57dbca23dd46f5874ba",
+    "source_hash": "6a3d6730ac9e25fa149fb77972378b35fb219f86f7071ac611cb07fb1cd1b381"
+  },
+  "公开范围": "保留汇总和方法信息。原始评测材料仅在本地核验。"
+}

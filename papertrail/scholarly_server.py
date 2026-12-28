@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
+from pydantic import Field
 
 from papertrail.config import Settings
 from papertrail.scholarly import ScholarlySearch
@@ -38,7 +39,9 @@ def create_scholarly_server(settings: Settings) -> FastMCP:
 
     @server.tool()
     async def search_papers(
-        query: str, limit: int = 5, provider: str = "arxiv"
+        query: str,
+        limit: Annotated[int, Field(ge=1, le=8)] = 5,
+        provider: str = "arxiv",
     ) -> dict[str, Any]:
         """在线检索论文摘要或元数据。
 

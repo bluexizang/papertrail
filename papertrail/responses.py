@@ -6,7 +6,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from papertrail.citations import AnswerDraft, Claim, validate_answer
+from papertrail.citations import AnswerDraft, Claim, compact_text, validate_answer
+from papertrail.discussion_attribution import analysis_conflict
+from papertrail.fact_conflicts import answer_conflict
 
 
 class Analysis(BaseModel):
@@ -58,6 +60,44 @@ class AskUser(BaseModel):
     options: list[str] = Field(default_factory=list, max_length=6)
 
 
+def _message_conflict(
+    draft: Response, evidence: dict[str, Any]
+) -> dict[str, str] | None:
+    """在事实出处校验通过后，仅对一条完整本地引文核对同一对象的正文。"""
+    if not draft.message.strip() or len(draft.facts) != 1:
+        return None
+    fact = draft.facts[0]
+    if len(fact.citations) != 1:
+        return None
+    citation = fact.citations[0]
+    passage = evidence[citation.chunk_id]
+    if (
+        passage.get("source_url")
+        or passage.get("evidence_level") not in (None, "text", "fulltext")
+        or compact_text(citation.quote) != compact_text(passage["text"])
+    ):
+        return None
+    if answer_conflict(
+        draft.message, fact.text, passage=passage["text"], section=fact.section
+    ):
+        path = "message"
+    elif answer_conflict(
+        fact.text, draft.message, passage=passage["text"], section=fact.section
+    ):
+        path = "facts[0]"
+    else:
+        return None
+    return {
+        "path": path,
+        "chunk_id": citation.chunk_id,
+        "reason": "message_fact_conflict",
+        "message": (
+            f"自由正文“{draft.message.strip()}”与结构化事实“{fact.text.strip()}”冲突。"
+            f"请对照原文核对 {path} 的数值，或补充区分实验条件的证据。"
+        ),
+    }
+
+
 def render_response(
     draft: Response, evidence: dict[str, Any], paper_ids: list[str] | None
 ) -> dict[str, Any]:
@@ -76,6 +116,8 @@ def render_response(
         allowed,
     )
     errors = checked["validation_errors"]
+    if not errors and (conflict := _message_conflict(draft, evidence)):
+        errors.append(conflict)
     if not any((draft.message.strip(), draft.facts, draft.analyses, draft.hypotheses)):
         errors.append(
             {"path": "response", "reason": "empty_answer", "message": "回答不能为空。"}
@@ -98,6 +140,8 @@ def render_response(
                             "请补查或调整表述。",
                         }
                     )
+    if not errors and (conflict := analysis_conflict(draft, evidence)):
+        errors.append(conflict)
     if errors:
         return {
             **checked,

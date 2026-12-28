@@ -7,7 +7,7 @@
 先退出旧的桌面进程；如果曾单独启动浏览器服务，也要停止该旧服务，再重新启动，才能同时加载新的原生选择器和本地 API。
 
 ```powershell
-& 'D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe' 'D:\projectsgit\实习项目2\run.py' desktop
+& 'D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe' '.\run.py' desktop
 ```
 
 ## 两种建立引用库的方式

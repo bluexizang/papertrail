@@ -243,6 +243,127 @@ class TerminalExperienceTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self) -> None:
         self.temporary.cleanup()
 
+    async def test_restored_filter_keeps_explicit_and_legacy_snapshots(self) -> None:
+        """仅自动选择可在下一轮重算，显式空集和旧会话不放宽范围。"""
+        args = argparse.Namespace(
+            thread="known-session", online_only=False, online=False, folder=None
+        )
+        for flag, papers, expected in (
+            (True, ["old"], None),
+            (False, ["old"], ["old"]),
+            (False, [], []),
+            (None, ["old"], ["old"]),
+        ):
+            state = self.store.acquire("known-session", "test")
+            state["scope"]["paper_ids"] = papers
+            state["scope"]["folder_id"] = "current-folder"
+            state.pop("auto_papers", None)
+            if flag is not None:
+                state["auto_papers"] = flag
+            self.store.save("known-session", "test", state, release=True)
+            run = AsyncMock(return_value={"result": {"markdown": "合成回答"}})
+            with (
+                patch("builtins.input", side_effect=["下一轮", "/exit"]),
+                patch("papertrail.runtime.run_question", run),
+                redirect_stdout(io.StringIO()),
+            ):
+                await chat_loop(self.settings, args)
+            self.assertEqual(run.call_args.kwargs["paper_ids"], expected)
+            self.assertEqual(run.call_args.kwargs["folder_id"], "current-folder")
+
+    async def test_project_commands_stay_local_across_new_sessions(self) -> None:
+        """验证项目命令不调用模型，新会话不会静默继承项目。"""
+        from papertrail.projects import ProjectStore
+
+        output = io.StringIO()
+        arguments = argparse.Namespace(
+            thread="known-session", online_only=False, online=False, folder=None
+        )
+        commands = [
+            "/project create 水稻研究",
+            "/project add 问题 训练轮数是否一致",
+            "/project export",
+            "/new",
+            "/project",
+            "/exit",
+        ]
+        with (
+            patch("builtins.input", side_effect=commands),
+            patch("papertrail.runtime.run_question", new_callable=AsyncMock) as run,
+            redirect_stdout(output),
+        ):
+            await chat_loop(self.settings, arguments)
+        run.assert_not_awaited()
+        self.assertIn("尚未绑定", output.getvalue())
+        self.assertGreaterEqual(output.getvalue().count("训练轮数是否一致"), 2)
+        projects = ProjectStore(self.settings.data_dir / "projects.sqlite3")
+        project = projects.current("known-session")
+        self.assertIsNotNone(project)
+        self.assertEqual(project["name"], "水稻研究")
+        self.assertEqual(len(projects.items(project["id"])), 1)
+
+    async def test_project_preview_requires_fresh_explicit_selection(self) -> None:
+        """预览失效、修订竞争和重复确认都不能导致额外外发。"""
+        from papertrail.projects import ProjectStore
+
+        store = ProjectStore(self.settings.data_dir / "projects.sqlite3")
+        thread = "known-session"
+        project = store.create("本地课题", thread_id=thread)["id"]
+        item = store.add(project, "decision", "旧手记", thread)["id"]
+        other = store.add(project, "finding", "其他内容", thread)["id"]
+        ask = f"/project ask {item} 如何验证？"
+        send = "/project send"
+        steps = iter([
+            ask, "/project list", send,
+            ask, "change",
+            f"/project ask {other} 如何验证？", send,
+            ask, send, send, "/exit",
+        ])
+
+        def next_line(_: str) -> str:
+            """模拟其他会话在用户确认前更新记录。"""
+            line = next(steps)
+            if line == "change":
+                store.revise(project, item, 1, "新手记", thread)
+                return send
+            return line
+
+        run = AsyncMock(return_value={"result": {"markdown": "已收到。"}})
+        arguments = argparse.Namespace(
+            thread=thread, online_only=False, online=False, folder=None
+        )
+        output = io.StringIO()
+        with (
+            patch("builtins.input", side_effect=next_line),
+            patch("papertrail.runtime.run_question", run),
+            redirect_stdout(output),
+        ):
+            await chat_loop(self.settings, arguments)
+        run.assert_awaited_once()
+        prompt = run.call_args.args[1]
+        self.assertIn("新手记", prompt)
+        self.assertIn("如何验证", prompt)
+        self.assertNotIn("其他内容", prompt)
+        self.assertNotIn("旧手记", prompt)
+        self.assertIn("手记已更新", output.getvalue())
+
+    async def test_project_database_unavailable_does_not_end_chat(self) -> None:
+        """项目库不可用时终端仍可继续处理原会话。"""
+        arguments = argparse.Namespace(
+            thread="known-session", online_only=False, online=False, folder=None
+        )
+        output = io.StringIO()
+        with (
+            patch("builtins.input", side_effect=["/project", "/history", "/exit"]),
+            patch(
+                "papertrail.terminal.ProjectStore", side_effect=sqlite3.DatabaseError
+            ),
+            redirect_stdout(output),
+        ):
+            await chat_loop(self.settings, arguments)
+        self.assertIn("研究项目数据库暂不可用", output.getvalue())
+        self.assertIn("之前的用户问题", output.getvalue())
+
     async def test_failure_feedback_explains_timeout_and_recovery_without_secrets(
         self,
     ) -> None:

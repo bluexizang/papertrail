@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="944" viewBox="0 0 1280 944" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">PaperTrail 一次回答如何找到证据、核验并留存</title>
+  <desc id="desc">研究者先限定资料范围。模型提议检索，工具节点通过本机 MCP 搜索和回读，再按提议顺序返回回执。模型完成草稿后，校验失败会退回修订，通过后交付并归档。下半部分分别说明文献库、会话库、项目库与图检查点的职责。</desc>
+  <defs>
+    <style>
+      text{font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;fill:#132f4f}
+      .title{font-size:37px;font-weight:700}
+      .tag{font-size:20px;font-weight:700;letter-spacing:1px}
+      .head{font-size:26px;font-weight:700}
+      .body{font-size:22px;fill:#374f69}
+      .small{font-size:19px;fill:#415b70}
+      .code{font-family:Consolas,"Courier New",monospace;font-size:20px}
+      .white{fill:#fff}
+      .blue{fill:#144dbe}
+      .teal{fill:#006c63}
+      .orange{fill:#a14715}
+      .card{fill:#fff;stroke:#becfe1;stroke-width:2}
+      .flow{stroke:#144dbe;stroke-width:3;fill:none;marker-end:url(#f)}
+      .feedback{fill:none;stroke:#b9561a;stroke-width:3;stroke-dasharray:7 5;marker-end:url(#e)}
+      .pass{fill:none;stroke:#006c63;stroke-width:3;marker-end:url(#p)}
+    </style>
+    <marker id="f" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 1 7 4 0 7Z" fill="#144dbe"/>
+    </marker>
+    <marker id="e" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 1 7 4 0 7Z" fill="#b9561a"/>
+    </marker>
+    <marker id="p" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 1 7 4 0 7Z" fill="#006c63"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="944" fill="#f7faff" rx="18"/>
+  <path d="M52 36h22l8 8v23H52Z" stroke="#144dbe" stroke-width="3" fill="none"/>
+  <path d="M59 48h15m-15 7h11" stroke="#144dbe" stroke-width="3"/>
+  <text x="98" y="62" class="head blue">PaperTrail</text>
+  <text x="1228" y="60" text-anchor="end" class="tag">本机工作台　/　有引用的回答路径</text>
+  <text x="52" y="120" class="title">一次回答如何找到证据、核验并留存</text>
+  <g transform="translate(52 160)">
+    <rect width="336" height="166" class="card" rx="15"/>
+    <text x="24" y="46" class="head"><tspan class="blue">01</tspan>　限定提问范围</text>
+    <text x="24" y="87" class="body">终端或本地桌面提交问题</text>
+    <text x="24" y="123" class="body">核对资料、会话租约与预算</text>
+  </g>
+  <g transform="translate(472 160)">
+    <rect width="336" height="166" fill="#154ab5" rx="15"/>
+    <text x="24" y="46" class="head white">02　模型提出下一步</text>
+    <text x="24" y="87" class="body white">LangGraph 负责路由</text>
+    <text x="24" y="123" class="body white">LangChain 绑定消息和工具</text>
+  </g>
+  <g transform="translate(892 160)">
+    <rect width="336" height="166" class="card" rx="15"/>
+    <text x="24" y="46" class="head"><tspan class="blue">03</tspan>　工具节点取证</text>
+    <text x="24" y="84" class="body">核准后经 MCP 搜索、回读</text>
+    <text x="24" y="117" class="body">按提议顺序合并工具消息</text>
+    <text x="24" y="146" class="small blue">白名单内默认最多 4 路并发</text>
+  </g>
+  <path d="M390 247H467" class="flow"/>
+  <text x="430" y="233" text-anchor="middle" class="small blue">问题</text>
+  <path d="M810 217H887M890 282H813" class="flow"/>
+  <text x="850" y="204" text-anchor="middle" class="small blue">提议</text>
+  <text x="850" y="269" text-anchor="middle" class="small blue">回执</text>
+  <path d="M499 329V417" class="flow"/>
+  <text x="514" y="380" class="small blue">提交草稿</text>
+  <path d="M781 417V331" class="feedback"/>
+  <text x="765" y="380" text-anchor="end" class="small orange">退回并说明原因</text>
+  <g transform="translate(472 422)">
+    <rect width="336" height="166" class="card" rx="15"/>
+    <text x="24" y="46" class="head"><tspan class="blue">04</tspan>　核验结构化草稿</text>
+    <text x="24" y="87" class="body"><tspan class="code">respond</tspan> 暂存，<tspan class="code">verify</tspan> 检查</text>
+    <text x="24" y="123" class="body">核对片段、摘录和数值归属</text>
+  </g>
+  <path d="M470 507H393" class="pass"/>
+  <text x="430" y="493" text-anchor="middle" class="small teal">通过</text>
+  <g transform="translate(52 422)">
+    <rect width="336" height="166" fill="#dff5ed" stroke="#8ac7b6" stroke-width="2" rx="15"/>
+    <text x="24" y="46" class="head teal">05　交付并归档</text>
+    <text x="24" y="87" class="body">保存当轮回答和工具回执</text>
+    <text x="24" y="123" class="body">由研究者决定是否收录</text>
+  </g>
+  <g transform="translate(892 422)">
+    <rect width="336" height="166" fill="#fff0de" stroke="#e8b689" stroke-width="2" rx="15"/>
+    <text x="24" y="44" class="head orange">反例　原句对，归属错</text>
+    <text x="24" y="82" class="body">五折验证平均 F1 为 0.8254</text>
+    <text x="24" y="114" class="body">测试集 F1 为 0.8099</text>
+    <text x="24" y="145" class="small orange">本例把前者写成测试分数被退回</text>
+  </g>
+  <path d="M889 507H813" class="feedback"/>
+  <text x="850" y="493" text-anchor="middle" class="small orange">举例</text>
+  <text x="52" y="647" class="head">三个库各保存什么？</text>
+  <path d="M333 638H1228" stroke="#bacadd" stroke-width="2"/>
+  <g transform="translate(52 684)">
+    <text class="tag blue" y="20">文献库　/　回到原文</text>
+    <text class="body" y="64">保存原文片段与页码。</text>
+    <text class="body" y="100">FTS5 检索，可搭配向量索引。</text>
+  </g>
+  <g transform="translate(472 684)">
+    <text class="tag blue" y="20">会话库　/　恢复执行</text>
+    <text class="body" y="64">记录轮次、回执与预算预留。</text>
+    <text class="body" y="100">续跑时按调用 ID 补缺。</text>
+  </g>
+  <g transform="translate(892 684)">
+    <text class="tag teal" y="20">项目库　/　追查影响</text>
+    <text class="body" y="64">保存确认过的证据和依赖。</text>
+    <text class="body" y="100">依据改变后提示复核旧判断。</text>
+  </g>
+  <path d="M430 686V788M850 686V788" stroke="#ccdae7" stroke-width="2"/>
+  <rect x="52" y="831" width="1176" height="74" rx="10" fill="#e7f0fb"/>
+  <text x="78" y="877" class="body">恢复边界　LangGraph 另存图检查点。已提交的回执可复用，强退前未落库的读取可能重做。</text>
+</svg>

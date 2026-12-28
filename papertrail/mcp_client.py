@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any, AsyncIterator, Protocol
 
@@ -12,6 +13,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from papertrail.config import PYTHON, ROOT, Settings
+from papertrail.errors import ToolExecutionError
 
 
 class ToolClient(Protocol):
@@ -31,16 +33,28 @@ class LibraryClient:
 
     async def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """调用工具并显式检查 MCP 错误与返回格式。"""
-        result = await asyncio.wait_for(
-            self.session.call_tool(name, arguments),
-            timeout=self.timeout,
-        )
+        try:
+            result = await asyncio.wait_for(
+                self.session.call_tool(name, arguments),
+                timeout=self.timeout,
+            )
+        except asyncio.TimeoutError as error:
+            raise ToolExecutionError(
+                f"MCP工具{name}等待{self.timeout:g}秒超时。"
+                "请切换其他来源或网页工具，不要原样重试失败批次。"
+            ) from error
         if result.isError:
             details = " ".join(
                 block.text for block in result.content if block.type == "text"
             )
-            raise ValueError(f"MCP 工具 {name} 失败：{details[:400]}")
+            raise ToolExecutionError(
+                f"MCP工具{name}执行失败：{details[:400]}。"
+                "请根据错误更换参数或来源；来源不可用时改用其他文献服务、"
+                "search_web或open_webpage，不要继续重放同一批请求。"
+            )
         if result.structuredContent is not None:
+            if not isinstance(result.structuredContent, dict):
+                raise ValueError("MCP 工具结构化返回值必须是对象。")
             return result.structuredContent
         for block in result.content:
             if block.type == "text":
@@ -87,6 +101,7 @@ async def connect_library(settings: Settings) -> AsyncIterator[LibraryClient]:
             "EMBEDDING_BASE_URL": settings.embedding_base_url,
             "EMBEDDING_MODEL": settings.embedding_model,
             "EMBEDDING_DIMENSIONS": str(settings.embedding_dimensions),
+            "EMBEDDING_TOKEN_BUDGET": str(settings.embedding_token_budget),
         },
     )
     async with stdio_client(parameters) as (reader, writer):
@@ -107,6 +122,15 @@ async def connect_scholarly(settings: Settings) -> AsyncIterator[LibraryClient]:
             "PYTHONIOENCODING": "utf-8",
             "PAPERTRAIL_DATA_DIR": str(settings.data_dir),
             "TAVILY_API_KEY": settings.tavily_api_key,
+            **(
+                {
+                    "PAPERTRAIL_SCHOLARLY_RATE_DIR": os.environ[
+                        "PAPERTRAIL_SCHOLARLY_RATE_DIR"
+                    ]
+                }
+                if os.getenv("PAPERTRAIL_SCHOLARLY_RATE_DIR")
+                else {}
+            ),
         },
     )
     async with stdio_client(parameters) as (reader, writer):

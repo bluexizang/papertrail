@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-28",
+  "commit": "df7bc92525d4f9d4aa609071616633d58684163b",
+  "tree": "55731a636563a57b3a7e5b1f1ca56ae87bd9420f",
+  "scope": "本地合成数据、临时数据库、脚本模型或拦截调用。独立导出只含单库实现。",
+  "counting": "操作序列、测试方法和失败记录分别计数。阶段测试有交集，不能相加。旧版叠加对应测试。",
+  "terminal": {
+    "source": "papertrail/terminal.py",
+    "cases": {
+      "prior": [
+        "无候选",
+        "已展示候选"
+      ],
+      "use": [
+        "完整 ID",
+        "前缀不唯一",
+        "序号",
+        "未匹配"
+      ],
+      "next": [
+        "/project peek 1",
+        "/project pick 1",
+        "/project more",
+        "/access 请分析",
+        "/project send"
+      ],
+      "then": "/sessions"
+    },
+    "baseline": {
+      "commit": "81631573edf8654045b11741460cfb106e0d942b",
+      "source_sha256": "4346f9df0d991e0bbf6d2dfc6d426b3772b85d5de5b1dea053fc687d4a85184d",
+      "local_json_sha256": {
+        "minimal.json": "140884fcd00adfc54106f61d6dd2e2828c179640b17fad15c4baa9eb69628772",
+        "results.json": "b1db941d34944d4a5c8bfaedd6ba43043cdce1e454807cbd2dcdd09080dbff0f"
+      },
+      "observed": {
+        "n": 40,
+        "exception": 18,
+        "access": 8,
+        "cancel": 6,
+        "continued": 22,
+        "requests": 0
+      },
+      "exceptions_by_next": {
+        "/project peek 1": 6,
+        "/project pick 1": 6,
+        "/project more": 6,
+        "/access 请分析": 0,
+        "/project send": 0
+      }
+    },
+    "fixed": {
+      "commit": "df7bc92525d4f9d4aa609071616633d58684163b",
+      "source_sha256": "e0b7d6f6c1fb1ba546b3fcf8c45433f09cc52599ecc32ce74b95e5bc4c9a0606",
+      "local_json_sha256": {
+        "minimal.json": "dd661670becdcf0825159b4cd8c20cd0f6cac58ea9e142512b5a2d9a064032d4",
+        "results.json": "f564e5fb6a2d50897b2efa4a1053b024ae0625b7dd56ebe3d6a761dbe8a498b1"
+      },
+      "observed": {
+        "n": 40,
+        "exception": 0,
+        "access": 8,
+        "cancel": 0,
+        "continued": 40,
+        "requests": 0
+      },
+      "exceptions_by_next": {
+        "/project peek 1": 0,
+        "/project pick 1": 0,
+        "/project more": 0,
+        "/access 请分析": 0,
+        "/project send": 0
+      }
+    },
+    "positive_control": {
+      "sequence": "直接从手记候选进入 /access",
+      "observed": {
+        "n": 1,
+        "exception": 0,
+        "access": 1,
+        "cancel": 1,
+        "continued": 1,
+        "requests": 0
+      },
+      "local_json_sha256": "e92005c6b4b137e1a646b015551a616ebad0df33aba4bfb7afbf948b5acdc200"
+    }
+  },
+  "runs": {
+    "switch_before": {
+      "version": "8163157",
+      "log": "baseline-switch-final.log",
+      "local_log_sha256": "b1245044535789c285eabae79dac085dd315430f69b9fb83b09d66ed45e0f941",
+      "tests": 11,
+      "seconds": 8.815,
+      "status": "FAILED",
+      "failures": 14,
+      "errors": 12
+    },
+    "switch_after": {
+      "version": "3c04292",
+      "log": "index-switch-01.log",
+      "local_log_sha256": "564acd29263b8e415f41969cd08bfdf05fd8c739200301e82a581c9302e910a8",
+      "tests": 46,
+      "seconds": 24.182,
+      "status": "OK"
+    },
+    "conditions_before": {
+      "version": "8163157",
+      "log": "old-retry-01.log",
+      "local_log_sha256": "b65da70c32620799c491abe351e2de6f6473914368642d0d6240e0214f40ed13",
+      "tests": 6,
+      "seconds": 2.085,
+      "status": "FAILED",
+      "failures": 21
+    },
+    "conditions_after": {
+      "version": "9081ceb",
+      "log": "index-retry-01.log",
+      "local_log_sha256": "0a88c06021fdac96c31238cbbc172b70ebe7ae8e2b4d16908ab4c274042a7713",
+      "tests": 51,
+      "seconds": 22.827,
+      "status": "OK"
+    },
+    "saved_scope_before": {
+      "version": "9081ceb",
+      "log": "old-saved-04.log",
+      "local_log_sha256": "709891230913a647885cfcb31dcfc3683d69d97e9a014d8d24537dfc40c2c906",
+      "tests": 18,
+      "seconds": 19.477,
+      "status": "FAILED",
+      "failures": 47
+    },
+    "saved_scope_intermediate": {
+      "version": "修复中，含异库归档键反例",
+      "log": "index-conflict-first.log",
+      "local_log_sha256": "5bf04cbf0317c912f47f3ef780b4a6934898d5b975f3b7a5140494c2ce3a39f3",
+      "tests": 4,
+      "seconds": 7.979,
+      "status": "FAILED",
+      "failures": 1
+    },
+    "saved_scope_after": {
+      "version": "df7bc92",
+      "log": "index-stored-03.log",
+      "local_log_sha256": "3e7731a6664d3d8917f67b6817be036dc75cc8ec273757b3ec0156404855c4f3",
+      "tests": 73,
+      "seconds": 88.07,
+      "status": "OK"
+    },
+    "saved_scope_worktree": {
+      "version": "含未提交多库差异",
+      "log": "work-stored-03.log",
+      "local_log_sha256": "99193c8c7d35da8159045fe5c9f876fcc7578aedc4f81e6fafb8154600684cd8",
+      "tests": 78,
+      "seconds": 92.335,
+      "status": "OK"
+    },
+    "added_tests": {
+      "version": "df7bc92",
+      "log": "combined.log",
+      "local_log_sha256": "5bf9e0c95a4e5d40d9dcf80ab13468543f0479287830fdaab32cc976bc7a1a6c",
+      "tests": 35,
+      "seconds": 39.388,
+      "status": "OK"
+    }
+  },
+  "conflicting_budget": {
+    "initial_limit": 3,
+    "requested_addition": 2,
+    "before": {
+      "http": 200,
+      "limit": 5,
+      "new_jobs": 1
+    },
+    "fixed": {
+      "http": 400,
+      "limit": 3,
+      "new_jobs": 0
+    },
+    "valid_control": {
+      "http": 200,
+      "limit": 5,
+      "new_jobs": 1
+    }
+  },
+  "reopen_case": {
+    "A": [
+      "paper1"
+    ],
+    "B": [
+      "paper1",
+      "paper2"
+    ],
+    "selected": "A",
+    "before_list_papers_filter": null,
+    "fixed_list_papers_filter": [
+      "paper1"
+    ],
+    "fixed_scripted_requests": 2,
+    "fixed_requests_with_paper2": 0
+  },
+  "delivery_checks": {
+    "metrics": {
+      "local_log_sha256": "92751102742dfe326fae41aa6f128c264c4d7ed3c230314941d642d38e8400fa",
+      "exit_code": 0,
+      "wall_seconds": 0.235
+    },
+    "demo": {
+      "local_log_sha256": "40e51390f57f175b08cb7ec27e82ceb90fdbfdcb5738240d7692aa786be61cd0",
+      "exit_code": 0,
+      "wall_seconds": 27.281
+    },
+    "combined": {
+      "local_log_sha256": "5bf9e0c95a4e5d40d9dcf80ab13468543f0479287830fdaab32cc976bc7a1a6c",
+      "exit_code": 0,
+      "wall_seconds": 50.203
+    }
+  },
+  "full_regression": {
+    "version": "df7bc92",
+    "log": "pt-full-df7bc92-switch.log",
+    "local_log_sha256": "2413c60b55dcfc794e726826fd3f86fbf159ce4506c6cd8101f5187f0769ee15",
+    "tests": 1335,
+    "seconds": 1313.302,
+    "status": "OK",
+    "skipped": 0,
+    "exit_code": 0,
+    "previous": "ec20616",
+    "shared_test_names": 1300,
+    "removed_test_names": 0,
+    "added_by_module": {
+      "test_knowledge_scope_replay": 4,
+      "test_retry_statement_scope": 6,
+      "test_saved_knowledge_scope": 3,
+      "test_terminal_scope_switch": 2,
+      "test_terminal_session_lookup": 6,
+      "test_terminal_session_notes": 3,
+      "test_web_saved_knowledge": 11
+    }
+  },
+  "delivery_worktree": {
+    "scope": "保留原有多库改动，只合跑七个新增测试模块、数字复算及三组演示。",
+    "tests": 35,
+    "seconds": 32.699,
+    "status": "OK",
+    "processes": {
+      "metrics": {
+        "local_log_sha256": "92751102742dfe326fae41aa6f128c264c4d7ed3c230314941d642d38e8400fa",
+        "exit_code": 0,
+        "wall_seconds": 0.188
+      },
+      "demo": {
+        "local_log_sha256": "09ee98e814da4369a6dce4c374b263042bcf2580fdc94c7710af747294de90f4",
+        "exit_code": 0,
+        "wall_seconds": 22.359
+      },
+      "combined": {
+        "local_log_sha256": "57361383528de467c97b613b84fdae068ed528b447b528d1e70378c2b5d275a3",
+        "exit_code": 0,
+        "wall_seconds": 39.375
+      }
+    }
+  }
+}

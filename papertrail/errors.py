@@ -5,6 +5,10 @@ from __future__ import annotations
 import re
 
 
+class ToolExecutionError(ValueError):
+    """远端工具执行失败；区别于模型入参和本地Schema校验错误。"""
+
+
 def error_summary(error: BaseException, secrets: tuple[str, ...] = ()) -> str:
     """汇总叶子错误，兼容 Python 3.10 的 ExceptionGroup 回移实现。"""
     nested = getattr(error, "exceptions", ())

@@ -30,6 +30,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from papertrail.config import PYTHON, ROOT, Settings
 from papertrail.context import build_context, compact_tool_observation
+from papertrail.errors import ToolExecutionError
 from papertrail.graph import ResearchContext, build_research_graph
 from papertrail.knowledge_bases import KnowledgeBaseRegistry
 from papertrail.library import PaperLibrary
@@ -162,6 +163,250 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
                 self.settings, question, thread_id=thread, **kwargs
             )
 
+    async def test_automatic_scope_survives_graph_checkpoint(self) -> None:
+        """由实际图和会话库保存选择意图，显式空集也需要保留。"""
+        sessions = SessionStore(self.settings.data_dir)
+        for selected in (None, [], self.ids[:1]):
+            await self.ask(
+                ScriptedModel(AIMessage(content="合成回答")),
+                paper_ids=selected,
+            )
+            state = sessions.get("research")
+            self.assertEqual(state["auto_papers"], selected is None)
+            self.assertEqual(state["scope"]["paper_ids"], selected)
+
+    async def test_repeated_reads_pause_and_can_resume_with_existing_evidence(
+        self,
+    ) -> None:
+        identifier = self.passages[0]["chunk_id"]
+        model = ScriptedModel(
+            *[action("read_passage", chunk_id=identifier) for _ in range(8)]
+        )
+        result = await self.ask(model)
+        self.assertEqual(result["session_status"], "paused")
+        self.assertEqual(result["result"]["reason_code"], "no_progress")
+        reads = [call for call in self.client.calls if call[0] == "read_passage"]
+        self.assertEqual(len(reads), 3)
+        resumed = await self.ask(ScriptedModel(self.fact_reply()), question=None)
+        self.assertEqual(resumed["turn_id"], result["turn_id"])
+        self.assertEqual(resumed["session_status"], "ready")
+
+    async def test_pdf_image_reaches_model_and_can_be_cited(self) -> None:
+        path = self.root / "figure.pdf"
+        write_fixture_pdf(path, ["Figure 3. Source alignment improves results."])
+        library = PaperLibrary(self.settings)
+        paper_id = library.ingest(path, keyword_only=True)["paper_id"]
+        library.close()
+
+        def answer(messages: list) -> AIMessage:
+            image_message = next(
+                message
+                for message in messages
+                if isinstance(message, HumanMessage)
+                and isinstance(message.content, list)
+                and any(block.get("type") == "image_url" for block in message.content)
+            )
+            self.assertTrue(
+                image_message.content[1]["image_url"]["url"].startswith(
+                    "data:image/png;base64,"
+                )
+            )
+            tool_message = next(
+                message
+                for message in messages
+                if isinstance(message, ToolMessage) and message.name == "view_pdf_page"
+            )
+            evidence_id = json.loads(tool_message.content)["passage"]["chunk_id"]
+            return action(
+                "respond",
+                facts=[
+                    {
+                        "text": "图展示实验结果。",
+                        "citations": [{"chunk_id": evidence_id}],
+                    }
+                ],
+            )
+
+        model = ScriptedModel(
+            action("view_pdf_page", paper_id=paper_id, page=1), answer
+        )
+        result = await self.ask(model, "看论文第一页", paper_ids=[paper_id])
+        self.assertEqual(result["result"]["status"], "cited")
+        self.assertEqual(result["result"]["references"][0]["page"], 1)
+        trace = Path(result["trace"]).read_text(encoding="utf-8")
+        self.assertNotIn("data:image/png;base64,", trace)
+
+        def recalled(messages: list) -> AIMessage:
+            self.assertTrue(
+                any(
+                    isinstance(message, HumanMessage)
+                    and isinstance(message.content, list)
+                    and any(
+                        block.get("type") == "image_url" for block in message.content
+                    )
+                    for message in messages
+                )
+            )
+            return AIMessage(content="已重新查看页面。")
+
+        evidence_id = result["result"]["references"][0]["chunk_id"]
+        followup = ScriptedModel(
+            action("read_evidence", chunk_id=evidence_id), recalled
+        )
+        output = await self.ask(followup, "再看一次", paper_ids=[paper_id])
+        self.assertEqual(output["session_status"], "ready")
+
+    async def test_pdf_image_respects_scope(self) -> None:
+        model = ScriptedModel(
+            action("view_pdf_page", paper_id=self.ids[1], page=1),
+            AIMessage(content="该论文不在范围内。"),
+        )
+        await self.ask(model, paper_ids=[self.ids[0]])
+        self.assertFalse(any(name == "view_pdf_page" for name, _ in self.client.calls))
+
+    async def test_full_papers_respect_selected_scope(self) -> None:
+        def finish(messages: list) -> AIMessage:
+            tool = next(
+                message
+                for message in messages
+                if isinstance(message, ToolMessage)
+                and message.name == "read_full_papers"
+            )
+            payload = json.loads(tool.content)
+            self.assertTrue(payload["complete_ingested_text"])
+            self.assertEqual({p["paper_id"] for p in payload["matches"]}, set(self.ids))
+            return AIMessage(content="已阅读两篇全文。")
+
+        model = ScriptedModel(action("read_full_papers", paper_ids=self.ids), finish)
+        result = await self.ask(model, "阅读两篇论文全文", paper_ids=self.ids)
+        self.assertEqual(result["session_status"], "ready")
+
+        blocked = ScriptedModel(
+            action("read_full_papers", paper_ids=[self.ids[1]]),
+            AIMessage(content="超出范围。"),
+        )
+        previous = len(self.client.calls)
+        await self.ask(
+            blocked, "读取范围外论文", thread="different", paper_ids=[self.ids[0]]
+        )
+        self.assertEqual(len(self.client.calls), previous)
+
+    async def test_manage_context_preserves_and_recalls_original(self) -> None:
+        selected: dict[str, str] = {}
+
+        def choose(messages: list) -> AIMessage:
+            result = next(
+                message
+                for message in reversed(messages)
+                if isinstance(message, ToolMessage) and message.name == "manage_context"
+            )
+            items = json.loads(result.content)["items"]
+            selected["id"] = next(
+                item["id"] for item in items if item["tool"] == "read_paper"
+            )
+            return action(
+                "manage_context",
+                action="compact",
+                target_ids=[selected["id"]],
+                text="保留要点：来源标签。",
+            )
+
+        def finish(messages: list) -> AIMessage:
+            tool = next(
+                message
+                for message in messages
+                if isinstance(message, ToolMessage) and message.name == "read_paper"
+            )
+            self.assertIn("保留要点", tool.content)
+            self.assertTrue(
+                any(
+                    isinstance(message, HumanMessage)
+                    and message.content == "阅读并整理"
+                    for message in messages
+                )
+            )
+            return AIMessage(content="已整理。")
+
+        model = ScriptedModel(
+            action("read_paper", paper_id=self.ids[0]),
+            action("manage_context", action="inspect"),
+            choose,
+            finish,
+        )
+        await self.ask(model, "阅读并整理", paper_ids=[self.ids[0]])
+        store = SessionStore(self.settings.data_dir)
+        state = store.get("research")
+        original = store.context_original("research", state["scope_id"], selected["id"])
+        self.assertIn("Synthetic alpha alignment", original)
+        self.assertIn(selected["id"], state["context_views"])
+
+        def recalled(messages: list) -> AIMessage:
+            tool = next(
+                message
+                for message in reversed(messages)
+                if isinstance(message, ToolMessage) and message.name == "manage_context"
+            )
+            self.assertIn("Synthetic alpha alignment", json.loads(tool.content)["text"])
+            return action(
+                "manage_context", action="rollback", target_ids=[selected["id"]]
+            )
+
+        def rolled_back(messages: list) -> AIMessage:
+            tool = next(
+                message
+                for message in messages
+                if isinstance(message, ToolMessage) and message.name == "read_paper"
+            )
+            self.assertIn("Synthetic alpha alignment", tool.content)
+            return AIMessage(content="已恢复原始内容。")
+
+        followup = ScriptedModel(
+            action("manage_context", action="recall", target_ids=[selected["id"]]),
+            recalled,
+            rolled_back,
+        )
+        output = await self.ask(followup, "回读原始资料", paper_ids=[self.ids[0]])
+        self.assertEqual(output["session_status"], "ready")
+
+    async def test_full_papers_reports_insufficient_context(self) -> None:
+        path = self.root / "long.txt"
+        path.write_text(
+            "A long source with diverse readable content.\n" * 6000, encoding="utf-8"
+        )
+        library = PaperLibrary(self.settings)
+        paper_id = library.ingest(path, keyword_only=True)["paper_id"]
+        library.close()
+        self.settings = replace(self.settings, max_context_tokens=12000)
+
+        def finish(messages: list) -> AIMessage:
+            tool = next(
+                message
+                for message in messages
+                if isinstance(message, ToolMessage)
+                and message.name == "read_full_papers"
+            )
+            self.assertIn("超过工作窗口", tool.content)
+            return AIMessage(content="全文超过窗口，可分段阅读。")
+
+        model = ScriptedModel(action("read_full_papers", paper_ids=[paper_id]), finish)
+        result = await self.ask(model, "阅读全文", paper_ids=[paper_id])
+        self.assertEqual(result["session_status"], "ready")
+
+    async def test_unknown_tool_fields_are_rejected_before_execution(self) -> None:
+        model = ScriptedModel(
+            action(
+                "read_passage",
+                chunk_id=self.passages[0]["chunk_id"],
+                ignored_field="must not be ignored",
+            ),
+            AIMessage(content="请求参数无效，已改为说明问题。"),
+        )
+        await self.ask(model)
+        self.assertFalse(any(name == "read_passage" for name, _ in self.client.calls))
+        self.assertIn(
+            "Additional properties", json.dumps(model.requests[-1], default=str)
+        )
+
     def fact_reply(self, index: int = 0) -> AIMessage:
         passage = self.passages[index]
         return action(
@@ -288,6 +533,97 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.client.calls), calls)
         self.assertEqual(output["result"]["status"], "cited")
 
+    async def test_parallel_read_overlap_and_order(self) -> None:
+        """第二次读取先完成，模型仍按提议顺序看到完整回执。"""
+        batch = action("read_paper", paper_id=self.ids[0])
+        batch.tool_calls += action("read_paper", paper_id=self.ids[1]).tool_calls
+        second_done = asyncio.Event()
+        original = self.client.call
+
+        async def controlled(name: str, arguments: dict) -> dict:
+            if arguments["paper_id"] == self.ids[0]:
+                await asyncio.wait_for(second_done.wait(), timeout=5)
+            result = await original(name, arguments)
+            if arguments["paper_id"] == self.ids[1]:
+                second_done.set()
+            return result
+
+        model = ScriptedModel(batch, self.fact_reply())
+        with patch.object(self.client, "call", controlled):
+            output = await self.ask(model)
+        receipts = [m for m in model.requests[1] if isinstance(m, ToolMessage)]
+        self.assertEqual(
+            [m.tool_call_id for m in receipts],
+            [call["id"] for call in batch.tool_calls],
+        )
+        self.assertEqual(output["result"]["status"], "cited")
+        self.assertEqual(output["tool_calls"], 3)
+        self.assertEqual(
+            [json.loads(m.content)["matches"][0]["paper_id"] for m in receipts],
+            self.ids,
+        )
+
+    async def test_parallel_reads_reserve_searches_and_stop_at_limit(self) -> None:
+        """额度只够执行前两项，后续检索保持待执行。"""
+        self.settings = replace(self.settings, max_retrieval_rounds=2)
+        batch = action("find_in_paper", paper_id=self.ids[0], query="alpha")
+        batch.tool_calls += action(
+            "search_passages", query="beta", mode="keyword"
+        ).tool_calls
+        batch.tool_calls += action("search_passages", query="unspent").tool_calls
+        result = await self.ask(ScriptedModel(batch))
+        self.assertEqual(result["result"]["reason_code"], "searches")
+        self.assertEqual((result["search_calls"], result["tool_calls"]), (2, 2))
+        self.assertEqual(len(self.client.calls), 2)
+
+    async def test_parallel_failure_preserves_sibling_and_skips_write(self) -> None:
+        """可恢复远端异常只跳过还没分派的请求。"""
+        batch = action("get_paper", paper_id=self.ids[1])
+        batch.tool_calls += action("read_paper", paper_id=self.ids[0]).tool_calls
+        batch.tool_calls += action("update_research_notes", goal="不得执行").tool_calls
+        original = self.client.call
+
+        async def unstable(name: str, arguments: dict) -> dict:
+            if name == "get_paper":
+                raise ToolExecutionError("模拟故障")
+            return await original(name, arguments)
+
+        model = ScriptedModel(batch, self.fact_reply())
+        with patch.object(self.client, "call", unstable):
+            output = await self.ask(model)
+        self.assertEqual(output["result"]["status"], "cited")
+        self.assertEqual(output["notes"], {})
+        receipts = [
+            json.loads(m.content)
+            for m in model.requests[1]
+            if isinstance(m, ToolMessage)
+        ]
+        self.assertTrue(receipts[0]["replan_required"])
+        self.assertEqual(receipts[1]["matches"][0]["paper_id"], self.ids[0])
+        self.assertFalse(receipts[2]["executed"])
+
+    async def test_parallel_missing_first_receipt_resumes_only_first(self) -> None:
+        """前项断连而后项成功时，同轮恢复不会重放后项。"""
+        batch = action("get_paper", paper_id=self.ids[1])
+        batch.tool_calls += action("read_paper", paper_id=self.ids[0]).tool_calls
+        self.client.fail_once = "get_paper"
+        with self.assertRaises(ConnectionError):
+            await self.ask(ScriptedModel(batch))
+        result = await self.ask(ScriptedModel(self.fact_reply()), None)
+        self.assertEqual(result["result"]["status"], "cited")
+        self.assertEqual(
+            [key for key, _ in self.client.calls],
+            ["get_paper", "read_paper", "get_paper"],
+        )
+
+    async def test_parallel_reads_reject_out_of_scope(self) -> None:
+        """越界参数不会因并行预检而发送到服务端。"""
+        batch = action("read_paper", paper_id=self.ids[0])
+        batch.tool_calls += action("read_paper", paper_id=self.ids[1]).tool_calls
+        await self.ask(ScriptedModel(batch, self.fact_reply()), paper_ids=self.ids[:1])
+        self.assertEqual(len(self.client.calls), 1)
+        self.assertEqual(self.client.calls[0][1]["paper_id"], self.ids[0])
+
     async def test_partial_tool_batch_resume_only_runs_pending_call(self) -> None:
         first = action("read_paper", paper_id=self.ids[0])
         first.tool_calls += action(
@@ -384,8 +720,9 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         )
         model = ScriptedModel(
             *[
-                action("search_passages", query="alignment", mode="keyword")
-                for _ in range(21)
+                # 每次查询不同，单独测试搜索额度；相同读取循环另有专项用例。
+                action("search_passages", query=f"alignment topic {i}", mode="keyword")
+                for i in range(21)
             ],
             AIMessage(content="搜索预算已用尽。"),
         )
@@ -629,9 +966,7 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         await self.ask(
-            ScriptedModel(
-                action("read_paper", paper_id=self.ids[0]), self.fact_reply()
-            )
+            ScriptedModel(action("read_paper", paper_id=self.ids[0]), self.fact_reply())
         )
         store = SessionStore(self.settings.data_dir)
         history = store.context_history("research", 12)
@@ -663,16 +998,10 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(verified_response_index(pending, "failed"), [])
 
         current_state = store.get("research")
-        current_state["messages"] = messages_to_dict(
-            [HumanMessage(content="新的问题")]
-        )
+        current_state["messages"] = messages_to_dict([HumanMessage(content="新的问题")])
         current_state["turn_id"] = "new-turn"
-        packed, _ = build_context(
-            current_state, self.settings, [], history=history
-        )
-        workspace = json.loads(
-            packed[-1].content.removeprefix("本轮动态状态：\n")
-        )
+        packed, _ = build_context(current_state, self.settings, [], history=history)
+        workspace = json.loads(packed[-1].content.removeprefix("本轮动态状态：\n"))
         self.assertEqual(
             workspace["history_digest"][0]["evidence_index"][0]["evidence_ids"],
             [self.passages[0]["chunk_id"]],
@@ -737,14 +1066,12 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         stable_workspace = json.loads(
             first[1].content.removeprefix("固定工作区数据：\n")
         )
-        self.assertEqual(
-            set(stable_workspace["papers"][0]), {"paper_id", "title"}
-        )
+        self.assertEqual(set(stable_workspace["papers"][0]), {"paper_id", "title"})
         self.assertNotIn("response_preference", stable_workspace)
         self.assertEqual(
-            json.loads(
-                second[-1].content.removeprefix("本轮动态状态：\n")
-            )["response_preference"],
+            json.loads(second[-1].content.removeprefix("本轮动态状态：\n"))[
+                "response_preference"
+            ],
             "clarify",
         )
         self.assertEqual(
@@ -755,9 +1082,7 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
             first_metrics["raw_estimated_input_tokens"],
             first_metrics["estimated_input_tokens"],
         )
-        self.assertGreaterEqual(
-            first_metrics["estimated_token_reduction_ratio"], 0
-        )
+        self.assertGreaterEqual(first_metrics["estimated_token_reduction_ratio"], 0)
         self.assertEqual(
             first_metrics["stable_prefix_estimated_tokens"],
             second_metrics["stable_prefix_estimated_tokens"],
@@ -951,6 +1276,82 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         result = await self.ask(ScriptedModel(second), None)
         self.assertEqual(result["turn_id"], paused["turn_id"])
         self.assertEqual(result["budget"]["session_used"], 80115)
+
+    async def test_plan_parallel_baseline(self) -> None:
+        """同一批读取对比无计划路径和有依赖路径，验证实际重叠。"""
+        batch = action("read_paper", paper_id=self.ids[0])
+        batch.tool_calls += action("read_paper", paper_id=self.ids[1]).tool_calls
+        baseline = await self.ask(
+            ScriptedModel(batch, self.fact_reply()), thread="base"
+        )
+        self.assertEqual(baseline["tool_calls"], 3)
+        initial = action(
+            "manage_plan",
+            action="add",
+            tasks=[
+                {"id": "a", "title": "阅读甲"},
+                {"id": "b", "title": "阅读乙"},
+                {"id": "c", "title": "比较", "after": ["a", "b"]},
+            ],
+        )
+        finish = action("manage_plan", action="complete", task_id="a", summary="甲")
+        for key in ("b", "c"):
+            finish.tool_calls += action(
+                "manage_plan", action="complete", task_id=key, summary="完成"
+            ).tool_calls
+        original = self.client.call
+        second = asyncio.Event()
+
+        async def overlap(name: str, args: dict) -> dict:
+            if args["paper_id"] == self.ids[0]:
+                await asyncio.wait_for(second.wait(), timeout=5)
+            result = await original(name, args)
+            second.set()
+            return result
+
+        planned = ScriptedModel(initial, batch, finish, self.fact_reply())
+        with patch.object(self.client, "call", overlap):
+            result = await self.ask(planned)
+        self.assertEqual(result["tool_calls"], 7)
+        self.assertEqual(result["result"]["status"], "cited")
+        self.assertEqual(result["result"]["status"], baseline["result"]["status"])
+        store = SessionStore(self.settings.data_dir)
+        self.assertEqual(
+            set(store.get("research")["evidence"]), set(store.get("base")["evidence"])
+        )
+        self.assertEqual(len(self.client.calls), 4)
+        saved = SessionStore(self.settings.data_dir).get("research")
+        self.assertEqual(saved["plan"]["c"]["summary"], "完成")
+
+    async def test_plan_resume_keeps_completed_read(self) -> None:
+        """预算暂停后保留任务结果，只执行剩余读取。"""
+        self.settings = replace(self.settings, max_tool_calls=3)
+        batch = action("manage_plan", action="add", tasks=[
+            {"id": "a", "title": "初读"},
+            {"id": "b", "title": "核对邻段", "after": ["a"]},
+        ])
+        batch.tool_calls += action("read_paper", paper_id=self.ids[0]).tool_calls
+        batch.tool_calls += action(
+            "manage_plan", action="complete", task_id="a", summary="已定位"
+        ).tool_calls
+        batch.tool_calls += action(
+            "read_neighbors", chunk_id=self.passages[0]["chunk_id"]
+        ).tool_calls
+        paused = await self.ask(ScriptedModel(batch))
+        self.assertEqual(paused["result"]["reason_code"], "tools")
+        store = SessionStore(self.settings.data_dir)
+        self.assertEqual(store.get("research")["plan"]["a"]["summary"], "已定位")
+        store.adjust_budget("research", "tools", 5)
+        finish = action("manage_plan", action="complete", task_id="b", summary="已核对")
+        result = await self.ask(ScriptedModel(finish, self.fact_reply()), None)
+        self.assertEqual(result["turn_id"], paused["turn_id"])
+        self.assertEqual(result["result"]["status"], "cited")
+        self.assertEqual(
+            [name for name, _ in self.client.calls], ["read_paper", "read_neighbors"]
+        )
+        self.assertEqual(store.get("research")["plan"]["b"]["summary"], "已核对")
+        await self.ask(ScriptedModel(self.fact_reply()), "继续")
+        self.assertFalse(store.get("research").get("plan"))
 
     async def test_tool_batch_budget_keeps_unexecuted_call_for_resume(self) -> None:
         self.settings = replace(self.settings, max_tool_calls=1)
@@ -1148,7 +1549,7 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         for index, response in enumerate(responses):
             with self.subTest(response=index):
                 thread = f"invalid-{index}"
-                with self.assertRaisesRegex(ValueError, "空消息"):
+                with self.assertRaisesRegex(ValueError, "空消息|JSON"):
                     await self.ask(ScriptedModel(response), thread=thread)
                 store = SessionStore(self.settings.data_dir)
                 before = store.get(thread)

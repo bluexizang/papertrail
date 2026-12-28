@@ -1,0 +1,8 @@
+method,dataset,split,seed,epochs,metric,value,commit,config_hash
+base,synthetic,validation,1,50,accuracy,80,example-a,base-50
+trial,synthetic,validation,1,50,accuracy,81,example-b,trial-50
+base,synthetic,validation,2,50,accuracy,82,example-a,base-50
+trial,synthetic,validation,2,50,accuracy,85,example-b,trial-50
+base,synthetic,validation,3,50,accuracy,79,example-a,base-50
+trial,synthetic,validation,3,80,accuracy,89,example-b,trial-80
+base,synthetic,test,4,50,accuracy,84,example-a,base-50

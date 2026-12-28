@@ -7,7 +7,7 @@
 DEEPSEEK_THINKING 默认为 true，MAX_OUTPUT_TOKENS 为 32768。将前者设为 false 可关闭思考；已有 .env 不覆盖。终端 chat 中可用 /thinking 查看状态、/thinking off 关闭、/thinking on 开启，命令只影响该进程的后续请求。
 
 ```powershell
-& 'D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe' 'D:\projectsgit\实习项目2\run.py' chat --thread research
+& 'D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe' '.\run.py' chat --thread research
 ```
 
 思考和最终生成共同使用模型的生成预算；单次输出上限不是整轮累计 Token 上限。当前每轮累计 200 万、会话累计 1000 万 Token，另有 60 次模型、60 次搜索和 200 次工具后备限制；不足先暂停，允许追加同轮继续。详见 [终端与额度说明](终端会话与上下文管理.md)。

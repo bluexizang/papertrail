@@ -9,6 +9,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from papertrail.storage import open_sqlite
 from papertrail.uploads import clean_collection_name
 
 DEFAULT_KNOWLEDGE_BASE_ID = "default"
@@ -51,17 +52,13 @@ class KnowledgeBaseRegistry:
             """)
             connection.execute("PRAGMA foreign_keys=ON")
             connection.execute(
-                "INSERT OR IGNORE INTO knowledge_bases(id,name,created) "
-                "VALUES(?,?,?)",
+                "INSERT OR IGNORE INTO knowledge_bases(id,name,created) VALUES(?,?,?)",
                 (DEFAULT_KNOWLEDGE_BASE_ID, "默认知识库", time.time()),
             )
 
     def connect(self) -> sqlite3.Connection:
         """创建带外键检查的短生命周期连接。"""
-        connection = sqlite3.connect(self.path, timeout=15)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys=ON")
-        return connection
+        return open_sqlite(self.path, foreign_keys=True)
 
     def list(self, existing_papers: list[str] | None = None) -> list[dict[str, Any]]:
         """列出知识库，并将升级前或 CLI 新入库资料纳入默认库。"""

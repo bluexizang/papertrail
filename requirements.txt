@@ -11,6 +11,13 @@ jsonschema==4.26.0
 mcp==1.30.0
 qdrant-client==1.20.0
 pypdf==6.21.4
+pypdfium2==5.15.2
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.23.2
+opencv-python==4.13.0.92
+Pillow==11.3.0
+pyclipper==1.4.0
+shapely==2.1.2
 python-dotenv==1.2.4
 numpy==2.2.6
 starlette==1.7.0

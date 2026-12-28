@@ -9,7 +9,8 @@ from langchain_core.language_models import BaseChatModel, LanguageModelInput
 from langchain_core.messages import AIMessage, BaseMessage, message_chunk_to_message
 from langchain_deepseek import ChatDeepSeek
 
-from papertrail.config import Settings
+from papertrail.config import Settings, require_flash_model
+from papertrail.minimax import PaperTrailMiniMax
 from papertrail.tracing import RunTrace
 
 
@@ -39,6 +40,7 @@ class PaperTrailDeepSeek(ChatDeepSeek):
 
 def create_chat_model(settings: Settings) -> BaseChatModel:
     """创建工具调用模型，不在模型层固定研究步骤。"""
+    require_flash_model(settings.deepseek_model)
     if not settings.deepseek_api_key:
         raise ValueError("请在项目 .env 配置 DEEPSEEK_API_KEY。")
     return PaperTrailDeepSeek(
@@ -65,8 +67,18 @@ async def invoke_model(
     settings: Settings,
     trace: RunTrace,
     emit: Callable[..., Awaitable[None]],
+    *,
+    before_dispatch: Callable[[], None] | None = None,
+    on_usage: Callable[[dict[str, Any]], None] | None = None,
 ) -> AIMessage:
     """记录实际模型输入输出，发布公开文本流并执行超时。
+
+    Parameters
+    ----------
+    before_dispatch
+        在超时保护内、调用模型前同步复核权限并记账。失败时停止派发。
+    on_usage
+        完整响应报告用量时同步记录，先于末尾进度通知和工具参数校验。
 
     Returns
     -------
@@ -74,8 +86,15 @@ async def invoke_model(
         服务返回的消息及工具提议。
     """
     base = getattr(runnable, "bound", runnable)
-    parameters: dict[str, Any] = {}
+    require_flash_model(settings.deepseek_model)
+    if isinstance(base, PaperTrailMiniMax):
+        raise ValueError(
+            "当前项目运行与评测只允许 deepseek-flash，MiniMax 调用已停用。"
+        )
     if isinstance(base, ChatDeepSeek):
+        require_flash_model(base.model_name)
+    parameters: dict[str, Any] = {}
+    if isinstance(base, (ChatDeepSeek, PaperTrailMiniMax)):
         payload = base._get_request_payload(messages, **getattr(runnable, "kwargs", {}))
         parameters = {
             "request_parameters": {
@@ -88,7 +107,11 @@ async def invoke_model(
             ),
         }
     span = trace.begin("model", messages=messages, **parameters)
-    await emit("model_started")
+
+    def report_usage(message: AIMessage | None) -> None:
+        """只记录完整响应中的显式用量，不推算断流前的部分用量。"""
+        if message is not None and message.usage_metadata is not None and on_usage:
+            on_usage(message.usage_metadata)
 
     async def stream() -> AIMessage:
         combined = None
@@ -112,6 +135,7 @@ async def invoke_model(
                     trace.record("model.output_delta", span_id=span, text=buffer)
                     await emit("model_text_delta", text=buffer)
                     buffer = ""
+            report_usage(combined)
         finally:
             if reasoning_buffer:
                 trace.record(
@@ -125,13 +149,33 @@ async def invoke_model(
             raise ValueError("模型没有返回消息。")
         return message_chunk_to_message(combined)
 
+    async def dispatch() -> AIMessage:
+        """在实际运行请求的协程里检查，避免等待调度期间沿用旧授权。"""
+        streaming = hasattr(runnable, "astream")
+        if before_dispatch is not None:
+            before_dispatch()
+        if streaming:
+            return await stream()
+        result = await runnable.ainvoke(messages)
+        if isinstance(result, AIMessage):
+            report_usage(result)
+        return result
+
     try:
+        await emit("model_started")
         response = await asyncio.wait_for(
-            stream() if hasattr(runnable, "astream") else runnable.ainvoke(messages),
-            timeout=settings.request_timeout + 5,
+            dispatch(), timeout=settings.request_timeout + 5
         )
         if not isinstance(response, AIMessage):
             raise TypeError("模型需要返回 AIMessage。")
+        if (
+            response.invalid_tool_calls
+            and response.response_metadata.get("finish_reason") != "length"
+        ):
+            trace.record("model.invalid_tool_calls", response=response)
+            raise ValueError(
+                "模型工具参数 JSON 无效；原始返回已保存，未执行损坏的工具请求。"
+            )
     except BaseException as error:
         trace.end(
             "model",

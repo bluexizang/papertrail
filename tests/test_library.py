@@ -6,8 +6,10 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
+from pypdf._page import PageObject
 
 from papertrail.citations import AnswerDraft, validate_answer
 from papertrail.config import ROOT, Settings
@@ -48,6 +50,18 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(
             self.library.read_passage(passage["chunk_id"])["text"], passage["text"]
         )
+
+    def test_pdf_default_parser_uses_layout(self) -> None:
+        original = PageObject.extract_text
+        with patch.object(PageObject, "extract_text", autospec=True, side_effect=original) as extract:
+            result = self.library.ingest(self.pdf, keyword_only=True)
+        self.assertTrue(extract.call_args_list)
+        self.assertTrue(
+            all(call.kwargs.get("extraction_mode") == "layout" for call in extract.call_args_list)
+        )
+        paper = self.library.get_paper(result["paper_id"])
+        self.assertEqual(paper["parser_version"], "pypdf-layout-v2")
+        self.assertTrue(self.library.search("alignment", mode="keyword")["matches"])
 
     def test_reingest_is_idempotent(self) -> None:
         first = self.library.ingest(self.pdf, keyword_only=True)
