@@ -15,8 +15,9 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any, AsyncIterator, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 from starlette.applications import Starlette
+from starlette.datastructures import FormData, QueryParams
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -28,9 +29,18 @@ from starlette.staticfiles import StaticFiles
 
 from papertrail import __version__
 from papertrail.config import ROOT, Settings
+from papertrail.desktop_project import learning_endpoint, project_endpoint
 from papertrail.errors import error_summary
 from papertrail.jobs import TERMINAL, JobManager
+from papertrail.knowledge_scope import (
+    check_resume_scope,
+    import_target,
+    knowledge_ids,
+    normalized_scope,
+    single_knowledge_base,
+)
 from papertrail.library import PaperLibrary
+from papertrail.sessions import SessionStore
 from papertrail.uploads import clean_collection_name, validated_files
 
 
@@ -47,6 +57,47 @@ class ResearchRequest(BaseModel):
         default=None, pattern=r"^(default|[a-f0-9]{24})$"
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def preserve_knowledge_scope(cls, data: Any) -> Any:
+        """在忽略额外字段前把新旧选库格式转换为当前请求支持的字段。
+
+        Parameters
+        ----------
+        data : Any
+            浏览器提交的原始数据。未选库时沿用按论文确定范围的语义。
+
+        Returns
+        -------
+        Any
+            交给字段校验的请求。无法完整表达的范围必须拒绝。
+        """
+        if not isinstance(data, dict):
+            return data
+        return normalized_scope(data, multiple="knowledge_base_ids" in cls.model_fields)
+
+
+def _requested_libraries(params: QueryParams | FormData, *, upload: bool) -> list[str]:
+    """解析查询串或表单，拒绝被同名参数覆盖的单选范围。"""
+    single = params.getlist("knowledge_base_id")
+    selected = params.getlist("knowledge_base_ids")
+    if len(single) > 1 or any(not isinstance(k, str) for k in single + selected):
+        raise ValueError("请只指定一个知识库编号，或使用编号列表。")
+    if single == ["all"] and not selected and not upload:
+        return []
+    # 兼容旧桌面发来的逗号分隔范围。复数键还可用多个同名参数表达。
+    identifiers = [k for item in selected for k in item.split(",")]
+    fields: dict[str, Any] = {}
+    if single:
+        if "," in single[0] and not selected and not upload:
+            identifiers = single[0].split(",")
+        else:
+            fields["knowledge_base_id"] = single[0]
+    if selected or identifiers:
+        fields["knowledge_base_ids"] = identifiers
+    multiple = not upload and "knowledge_base_ids" in ResearchRequest.model_fields
+    return knowledge_ids(fields, multiple=multiple)
+
 
 class DesktopImportRequest(BaseModel):
     """约束桌面原生选择器提交的文件批次与目标引用库。"""
@@ -55,7 +106,9 @@ class DesktopImportRequest(BaseModel):
     folder_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{24}$")
     collection_name: str = Field(default="", max_length=100)
     keyword_only: bool = False
-    knowledge_base_id: str = Field(default="default", pattern=r"^(default|[a-f0-9]{24})$")
+    knowledge_base_id: str = Field(
+        default="default", pattern=r"^(default|[a-f0-9]{24})$"
+    )
 
 
 def safe_job(job: dict[str, Any]) -> dict[str, Any]:
@@ -94,6 +147,15 @@ def create_app(settings: Settings) -> Starlette:
     def library() -> PaperLibrary:
         return PaperLibrary(settings)
 
+    def session_store() -> SessionStore:
+        """按当前会话窗口与额度配置创建持久化入口。"""
+
+        return SessionStore(
+            settings.data_dir,
+            settings.max_context_characters,
+            settings.session_token_budget,
+        )
+
     async def index(request: Request) -> Response:
         return FileResponse(ROOT / "papertrail" / "static" / "index.html")
 
@@ -131,17 +193,17 @@ def create_app(settings: Settings) -> Starlette:
         )
 
     async def papers(request: Request) -> Response:
+        selected = _requested_libraries(request.query_params, upload=False)
         instance = library()
         try:
             result = instance.list_papers()
         finally:
             instance.close()
-        knowledge_base_id = request.query_params.get("knowledge_base_id")
-        if knowledge_base_id and knowledge_base_id != "all":
+        if selected:
             from papertrail.knowledge_bases import KnowledgeBaseRegistry
 
             membership = KnowledgeBaseRegistry(settings.data_dir)
-            allowed = set(membership.paper_ids(knowledge_base_id))
+            allowed = {pid for key in selected for pid in membership.paper_ids(key)}
             result = [item for item in result if item["paper_id"] in allowed]
         return JSONResponse({"papers": result})
 
@@ -155,9 +217,7 @@ def create_app(settings: Settings) -> Starlette:
         finally:
             instance.close()
         if request.method == "GET":
-            return JSONResponse(
-                {"knowledge_bases": registry.list(papers_in_index)}
-            )
+            return JSONResponse({"knowledge_bases": registry.list(papers_in_index)})
         body = await request.json()
         return JSONResponse(
             {"knowledge_base": registry.create(str(body.get("name", "")))},
@@ -168,48 +228,32 @@ def create_app(settings: Settings) -> Starlette:
         from papertrail.knowledge_bases import KnowledgeBaseRegistry
 
         identifier = request.path_params["knowledge_base_id"]
-        active_jobs = [
-            job
-            for job in manager.store.list()
-            if job["status"] in {"queued", "running"}
-            and job["payload"].get("knowledge_base_id") == identifier
-        ]
-        if active_jobs:
+        if manager.store.uses_library(knowledge_base_id=identifier):
             raise ValueError("该知识库正在被研究或导入任务使用，请任务结束后再删除。")
-        return JSONResponse(
-            KnowledgeBaseRegistry(settings.data_dir).delete(
-                identifier
-            )
-        )
+        return JSONResponse(KnowledgeBaseRegistry(settings.data_dir).delete(identifier))
 
     async def sessions(request: Request) -> Response:
-        from papertrail.sessions import SessionStore
-
-        store = SessionStore(
-            settings.data_dir,
-            settings.max_context_characters,
-            settings.session_token_budget,
-        )
-        return JSONResponse({"sessions": store.list_sessions(100)})
+        return JSONResponse({"sessions": session_store().list_sessions(100)})
 
     async def session(request: Request) -> Response:
-        from papertrail.sessions import SessionStore
-
-        store = SessionStore(
-            settings.data_dir,
-            settings.max_context_characters,
-            settings.session_token_budget,
-        )
+        store = session_store()
         identifier = request.path_params["session_id"]
         saved = store.get(identifier)
         if saved is None:
             raise ValueError("未找到该研究会话。")
+        if saved.get("status") == "paused":
+            check_resume_scope(
+                saved, multiple="knowledge_base_ids" in ResearchRequest.model_fields
+            )
         limit = min(100, max(1, int(request.query_params.get("limit", "30"))))
         return JSONResponse(
             {
                 "id": identifier,
                 "status": saved.get("status"),
-                "scope": saved.get("scope"),
+                "scope": normalized_scope(
+                    saved.get("scope", {}),
+                    multiple="knowledge_base_ids" in ResearchRequest.model_fields,
+                ),
                 "preferences": {
                     "deepseek_thinking": store.preferences(identifier).get(
                         "deepseek_thinking", settings.deepseek_thinking
@@ -224,13 +268,7 @@ def create_app(settings: Settings) -> Starlette:
         )
 
     async def session_preferences(request: Request) -> Response:
-        from papertrail.sessions import SessionStore
-
-        store = SessionStore(
-            settings.data_dir,
-            settings.max_context_characters,
-            settings.session_token_budget,
-        )
+        store = session_store()
         body = await request.json()
         return JSONResponse(
             {
@@ -244,13 +282,8 @@ def create_app(settings: Settings) -> Starlette:
 
     async def session_budget(request: Request) -> Response:
         from papertrail.budgets import default_limits
-        from papertrail.sessions import SessionStore
 
-        store = SessionStore(
-            settings.data_dir,
-            settings.max_context_characters,
-            settings.session_token_budget,
-        )
+        store = session_store()
         identifier = request.path_params["session_id"]
         body = await request.json()
         operation, resource = body.get("operation"), body.get("resource")
@@ -267,7 +300,10 @@ def create_app(settings: Settings) -> Starlette:
             },
         )
         job = None
-        if saved.get("status") == "paused" and saved.get("result", {}).get("kind") == "paused":
+        if (
+            saved.get("status") == "paused"
+            and saved.get("result", {}).get("kind") == "paused"
+        ):
             job = await manager.submit(
                 "research",
                 {
@@ -277,11 +313,15 @@ def create_app(settings: Settings) -> Starlette:
                     "source_mode": saved.get("scope", {}).get("source_mode", "local"),
                     "folder_id": saved.get("scope", {}).get("folder_id"),
                     "paper_ids": saved.get("scope", {}).get("paper_ids"),
-                    "knowledge_base_id": saved.get("scope", {}).get("knowledge_base_id"),
+                    "knowledge_base_id": single_knowledge_base(saved.get("scope", {})),
                 },
+                resume_turn=saved.get("turn_id"),
             )
         return JSONResponse(
-            {"budget": store.budget(identifier, saved), "job": safe_job(job) if job else None}
+            {
+                "budget": store.budget(identifier, saved),
+                "job": safe_job(job) if job else None,
+            }
         )
 
     async def passage(request: Request) -> Response:
@@ -320,14 +360,10 @@ def create_app(settings: Settings) -> Starlette:
         registry = FolderLibrary(settings)
         if request.method == "DELETE":
             identifier = request.path_params["folder_id"]
-            active = [
-                job
-                for job in manager.store.list()
-                if job["status"] in {"queued", "running"}
-                and job["payload"].get("folder_id") == identifier
-            ]
-            if active:
-                raise ValueError("该 RAG 库正在被研究或同步任务使用，请任务结束后再删除。")
+            if manager.store.uses_library(folder_id=identifier):
+                raise ValueError(
+                    "该 RAG 库正在被研究或同步任务使用，请任务结束后再删除。"
+                )
             return JSONResponse(registry.delete_collection(identifier))
         if request.method == "GET":
             return JSONResponse({"folders": registry.list()})
@@ -341,7 +377,7 @@ def create_app(settings: Settings) -> Starlette:
             body["path"] = registry.get(str(body["folder_id"]))["path"]
         from papertrail.knowledge_bases import KnowledgeBaseRegistry
 
-        knowledge_base_id = str(body.get("knowledge_base_id", "default"))
+        knowledge_base_id = import_target(body)
         KnowledgeBaseRegistry(settings.data_dir).paper_ids(knowledge_base_id)
         path = str(body.get("path", "")).strip()
         if not path or not Path(path).expanduser().is_dir():
@@ -366,7 +402,10 @@ def create_app(settings: Settings) -> Starlette:
         """将桌面选择的最多 50 份文件加入一个独立引用库的串行任务。"""
         from papertrail.folders import FolderLibrary
 
-        body = DesktopImportRequest.model_validate(await request.json())
+        incoming = await request.json()
+        if isinstance(incoming, dict):
+            incoming["knowledge_base_id"] = import_target(incoming)
+        body = DesktopImportRequest.model_validate(incoming)
         from papertrail.knowledge_bases import KnowledgeBaseRegistry
 
         KnowledgeBaseRegistry(settings.data_dir).paper_ids(body.knowledge_base_id)
@@ -397,6 +436,8 @@ def create_app(settings: Settings) -> Starlette:
         async with request.form(
             max_files=1, max_fields=5, max_part_size=102 * 1024 * 1024
         ) as form:
+            destinations = _requested_libraries(form, upload=True)
+            knowledge_base_id = destinations[0] if destinations else "default"
             uploaded = form.get("file")
             if uploaded is None or not hasattr(uploaded, "read"):
                 raise ValueError("请选择一个 PDF。")
@@ -421,7 +462,6 @@ def create_app(settings: Settings) -> Starlette:
                         raise ValueError("文件内容不是有效 PDF。")
                 from papertrail.knowledge_bases import KnowledgeBaseRegistry
 
-                knowledge_base_id = str(form.get("knowledge_base_id", "default"))
                 KnowledgeBaseRegistry(settings.data_dir).paper_ids(knowledge_base_id)
                 job = await manager.submit(
                     "ingest",
@@ -467,6 +507,11 @@ def create_app(settings: Settings) -> Starlette:
 
     async def job_detail(request: Request) -> Response:
         job = manager.store.get(request.path_params["job_id"])
+        if job["kind"] == "research":
+            job["payload"] = normalized_scope(
+                job["payload"],
+                multiple="knowledge_base_ids" in ResearchRequest.model_fields,
+            )
         return JSONResponse(safe_job(job))
 
     async def research(request: Request) -> Response:
@@ -507,20 +552,25 @@ def create_app(settings: Settings) -> Starlette:
         )
 
     async def import_paper(request: Request) -> Response:
-        from papertrail.scholarly import ARXIV_ID
         from papertrail.knowledge_bases import KnowledgeBaseRegistry
+        from papertrail.scholarly import ARXIV_ID
 
         body = await request.json()
         identifier = str(body.get("arxiv_id", ""))
         if not ARXIV_ID.fullmatch(identifier):
             raise ValueError("请选择 arXiv 文献或填写有效 arXiv ID。")
-        knowledge_base_id = str(body.get("knowledge_base_id", "default"))
+        knowledge_base_id = import_target(body)
         KnowledgeBaseRegistry(settings.data_dir).paper_ids(knowledge_base_id)
         return JSONResponse(
-            safe_job(await manager.submit("import", {
-                "arxiv_id": identifier,
-                "knowledge_base_id": knowledge_base_id,
-            })),
+            safe_job(
+                await manager.submit(
+                    "import",
+                    {
+                        "arxiv_id": identifier,
+                        "knowledge_base_id": knowledge_base_id,
+                    },
+                )
+            ),
             status_code=202,
         )
 
@@ -551,23 +601,29 @@ def create_app(settings: Settings) -> Starlette:
 
     async def events(request: Request) -> Response:
         identifier = request.path_params["job_id"]
-        manager.store.get(identifier)
-        after = int(
-            request.headers.get("last-event-id", request.query_params.get("after", "0"))
+        initial = manager.store.get(identifier)
+        raw = request.headers.get(
+            "last-event-id", request.query_params.get("after", "0")
         )
+        if not re.fullmatch(r"[0-9]{1,19}", raw) or int(raw) > 2**63 - 1:
+            raise ValueError("事件游标必须是有效的非负整数。")
+        after = int(raw)
 
         async def stream() -> AsyncIterator[str]:
             cursor = after
+            status = initial["status"]
             while not await request.is_disconnected():
+                # 终态和尾事件原子提交。先看状态，再读取该状态之前的全部事件。
                 for event in manager.store.events(identifier, cursor):
                     cursor = event["sequence"]
                     encoded = json.dumps(event, ensure_ascii=False)
                     yield f"id: {cursor}\ndata: {encoded}\n\n"
-                if manager.store.get(identifier)["status"] in TERMINAL:
+                if status in TERMINAL:
                     yield "event: done\ndata: {}\n\n"
                     return
                 yield ": heartbeat\n\n"
                 await asyncio.sleep(0.7)
+                status = manager.store.get(identifier)["status"]
 
         return StreamingResponse(
             stream(),
@@ -606,10 +662,27 @@ def create_app(settings: Settings) -> Starlette:
         Route("/api/health", health),
         Route("/api/papers", papers),
         Route("/api/knowledge-bases", knowledge_bases, methods=["GET", "POST"]),
-        Route("/api/knowledge-bases/{knowledge_base_id}", knowledge_base, methods=["DELETE"]),
+        Route(
+            "/api/knowledge-bases/{knowledge_base_id}",
+            knowledge_base,
+            methods=["DELETE"],
+        ),
         Route("/api/sessions", sessions),
         Route("/api/sessions/{session_id}", session),
-        Route("/api/sessions/{session_id}/preferences", session_preferences, methods=["POST"]),
+        Route(
+            "/api/sessions/{session_id}/project",
+            project_endpoint(settings.data_dir / "projects.sqlite3"),
+        ),
+        Route(
+            "/api/sessions/{session_id}/project/learning",
+            learning_endpoint(settings.data_dir / "projects.sqlite3"),
+            methods=["POST"],
+        ),
+        Route(
+            "/api/sessions/{session_id}/preferences",
+            session_preferences,
+            methods=["POST"],
+        ),
         Route("/api/sessions/{session_id}/budget", session_budget, methods=["POST"]),
         Route("/api/passages", passage),
         Route("/api/papers/{paper_id}/pdf", pdf),

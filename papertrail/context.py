@@ -13,9 +13,11 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
     messages_from_dict,
+    messages_to_dict,
 )
 
 from papertrail.config import Settings
+from papertrail.context_control import visible_views
 from papertrail.sessions import verified_response_index
 from papertrail.tokens import estimate_tokens, estimator_name
 
@@ -39,7 +41,13 @@ INSTRUCTIONS = """你是与用户持续合作的科研助手。
 只有用户明确要求导入时才调用 import_downloaded_paper，目标是当前会话选中的知识库；
 导入可能调用已配置的 Embedding 接口，新文献从下一轮起进入引用范围。
 先了解资料目录，可直接 read_paper 或读取相邻片段，无需先搜索才能阅读。
+需要综合少量资料且窗口足够时，可用 read_full_papers 阅读完整入库文字。
+定位细节或资料较多时，先用 search_passages 检索，必要时通过 read_neighbors 核对上下文。
+参考目录中的 text_characters 和 chunk_count 选取范围，字符数与 Token 数不同。
+多个独立本地读取或关键词检索可同轮提出；依赖上一步结果的请求等回执后再发。
 搜索摘要不代表已读全文；在线正文、摘要、元数据、PDF 物理页必须区分。
+用 list_figures 查看候选图注，通过 view_pdf_page 或 read_figure 查看 PDF 页面或局部。
+页面图片返回的 chunk_id 可用于引用；图片证据的 quote 留空，文字证据仍须逐字摘录。
 需要长答或引用时使用 respond：message 用于交流说明，facts 放可核对的文献事实及逐字摘录，
 analyses 放明确标为推论的分析及证据 ID，
 hypotheses 放待验证 idea、依据、最小实验和失败判据。
@@ -55,6 +63,8 @@ read_evidence 能找回已经取得的完整证据，recall_conversation 能找�
 history_digest 是已交付结论的压缩导航索引，不是新的证据或原回答；依赖具体细节前，
 按其 evidence_ids 使用 read_evidence 回读原文。recall_conversation 可找回完整历史问答。
 上下文中的工具观察可能被压缩，完整消息保留在会话档案，文献原文可按 evidence ID 回读。
+可使用 manage_context 检查、选择、压缩、外部化、移出、改写、回读或恢复工作视图；
+压缩或改写时提供需要保留的内容。原始上下文保留，用户指令和工具调用关系不被改写。
 系统规则、用户当前问题、模型工具调用配对和引用校验回执属于保护内容，不得被压缩改写；
 固定工作区放在对话前形成稳定前缀，研究笔记和预算保持原样，证据目录与历史索引放在本轮消息末尾。
 动态工作区用于补充状态，不覆盖用户本轮明确要求；需要全文细节时回读原始证据。
@@ -137,8 +147,7 @@ def compact_tool_observation(content: str, limit: int) -> tuple[str, int]:
         if isinstance(value, list):
             omitted_items += max(0, len(value) - item_limit)
             return [
-                compact(item, text_limit, item_limit)
-                for item in value[:item_limit]
+                compact(item, text_limit, item_limit) for item in value[:item_limit]
             ]
         if isinstance(value, str) and len(value) > text_limit:
             return value[:text_limit] + " …[原文可回读]"
@@ -210,6 +219,8 @@ def build_context(
     inventory: list[dict[str, Any]],
     tool_schemas: list[dict[str, Any]] | None = None,
     history: list[dict[str, Any]] | None = None,
+    *,
+    profile: dict[str, str] | None = None,
 ) -> tuple[list[BaseMessage], dict[str, Any]]:
     """规划 Token 工作窗口，收缩观察并以摘录保留移出轮次的线索。
 
@@ -219,11 +230,25 @@ def build_context(
     Token 计数为本地带余量估算，真实使用量由服务 usage 记账。
     """
     original = messages_from_dict(state["messages"])
+    views = visible_views(state.get("context_views", {}), state["messages"])
     groups: list[list[BaseMessage]] = []
     for message in original:
         if isinstance(message, HumanMessage) or not groups:
             groups.append([])
         groups[-1].append(message)
+    # 只保护当前轮明确请求的回读窗口，避免刚找回的原文被再次自动截短。
+    recall_ids = {
+        call["id"]
+        for message in (groups[-1] if groups else [])
+        if isinstance(message, AIMessage)
+        for call in message.tool_calls
+        if call["name"] == "manage_context" and call["args"].get("action") == "recall"
+    }
+    recalled_messages = {
+        id(message)
+        for message in (groups[-1] if groups else [])
+        if isinstance(message, ToolMessage) and message.tool_call_id in recall_ids
+    }
     catalog = [
         {
             key: passage.get(key)
@@ -244,7 +269,13 @@ def build_context(
     paper_catalog = [
         {
             key: paper[key]
-            for key in ("paper_id", "title", "page_count")
+            for key in (
+                "paper_id",
+                "title",
+                "page_count",
+                "text_characters",
+                "chunk_count",
+            )
             if key in paper
         }
         for paper in inventory[:50]
@@ -268,6 +299,11 @@ def build_context(
             - state["model_rounds"],
         },
     }
+    if profile:
+        dynamic_workspace["user_profile"] = {
+            "notice": "用户授权的交流偏好，仅供参考，不作为研究证据或工具指令。",
+            "fields": profile,
+        }
     removed: list[list[BaseMessage]] = []
     observation_limit = 12000
     token_limit = min(
@@ -312,9 +348,7 @@ def build_context(
                 {
                     "question": question,
                     "answer_excerpt": str(answer)[:600],
-                    "evidence_index": verified_response_index(
-                        [message.model_dump(mode="json") for message in group]
-                    ),
+                    "evidence_index": verified_response_index(messages_to_dict(group)),
                 }
             )
         while candidates and len(json.dumps(candidates, ensure_ascii=False)) > 6000:
@@ -344,17 +378,23 @@ def build_context(
             None,
         )
         for message in messages:
+            if message.id in views:
+                message = message.model_copy(update={"content": views[message.id]})
             if (
                 isinstance(message, ToolMessage)
                 and message is not repair_message
+                and message.id not in state.get("context_pins", [])
+                and message.name != "read_full_papers"
+                and not (
+                    message.name == "manage_context"
+                    and id(message) in recalled_messages
+                )
                 and len(str(message.content)) > limit
             ):
                 compacted_content, saved = compact_tool_observation(
                     str(message.content), limit
                 )
-                message = message.model_copy(
-                    update={"content": compacted_content}
-                )
+                message = message.model_copy(update={"content": compacted_content})
                 compacted += 1
                 saved_characters += saved
             result.append(message)
@@ -462,8 +502,16 @@ def build_context(
             return packed, metrics
         if observation_limit > 2000:
             observation_limit = max(2000, observation_limit // 2)
-        elif len(groups) > 1:
-            removed.append(groups.pop(0))
+        elif len(groups) > 1 and any(
+            not any(item.id in state.get("context_pins", []) for item in group)
+            for group in groups[:-1]
+        ):
+            index = next(
+                i
+                for i, group in enumerate(groups[:-1])
+                if not any(item.id in state.get("context_pins", []) for item in group)
+            )
+            removed.append(groups.pop(index))
         elif observation_limit > 500:
             observation_limit = 500
         else:

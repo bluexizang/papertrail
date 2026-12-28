@@ -1,0 +1,206 @@
+{
+  "scope": "合成资料与固定脚本，无在线模型、无人工打分",
+  "unmeasured": [
+    "真实科研用时",
+    "回答正确性",
+    "人工判断质量",
+    "在线模型费用与令牌"
+  ],
+  "tasks": [
+    {
+      "name": "ingest",
+      "model_calls": 0,
+      "human_review": false,
+      "papers": 2,
+      "status": "passed",
+      "elapsed_ms": 129.516
+    },
+    {
+      "name": "search",
+      "model_calls": 0,
+      "human_review": false,
+      "cases": [
+        {
+          "query": "accuracy",
+          "question": "相同训练轮数下是否仍有提升？",
+          "required_pages": [
+            1,
+            2,
+            3
+          ],
+          "top1": {
+            "covered": [
+              2
+            ],
+            "complete": false,
+            "characters": 54
+          },
+          "neighbors": {
+            "covered": [
+              1,
+              2,
+              3
+            ],
+            "complete": true,
+            "characters": 140
+          },
+          "full": {
+            "covered": [
+              1,
+              2,
+              3
+            ],
+            "complete": true,
+            "characters": 261
+          }
+        },
+        {
+          "query": "latency",
+          "question": "延迟结果使用了多少个随机种子？",
+          "required_pages": [
+            4,
+            5
+          ],
+          "top1": {
+            "covered": [
+              5
+            ],
+            "complete": false,
+            "characters": 45
+          },
+          "neighbors": {
+            "covered": [
+              4,
+              5
+            ],
+            "complete": true,
+            "characters": 121
+          },
+          "full": {
+            "covered": [
+              4,
+              5
+            ],
+            "complete": true,
+            "characters": 261
+          }
+        },
+        {
+          "query": "protocol",
+          "question": "训练方案是否经过独立测试？",
+          "required_pages": [
+            1,
+            6
+          ],
+          "top1": {
+            "covered": [
+              1
+            ],
+            "complete": false,
+            "characters": 49
+          },
+          "neighbors": {
+            "covered": [
+              1
+            ],
+            "complete": false,
+            "characters": 103
+          },
+          "full": {
+            "covered": [
+              1,
+              6
+            ],
+            "complete": true,
+            "characters": 261
+          }
+        }
+      ],
+      "top1": {
+        "covered": 3,
+        "required": 7,
+        "complete_cases": 0,
+        "characters": 148
+      },
+      "neighbors": {
+        "covered": 6,
+        "required": 7,
+        "complete_cases": 2,
+        "characters": 364
+      },
+      "full": {
+        "covered": 7,
+        "required": 7,
+        "complete_cases": 3,
+        "characters": 783
+      },
+      "status": "passed",
+      "elapsed_ms": 26.279
+    },
+    {
+      "name": "citations",
+      "model_calls": 0,
+      "human_review": false,
+      "accepted_original": true,
+      "rejected_changed": true,
+      "rejected_scope": true,
+      "status": "passed",
+      "elapsed_ms": 0.328
+    },
+    {
+      "name": "collect",
+      "model_calls": 0,
+      "human_review": false,
+      "saved": 3,
+      "duplicate_writes": 0,
+      "scope_blocked": true,
+      "status": "passed",
+      "elapsed_ms": 105.518
+    },
+    {
+      "name": "revise",
+      "model_calls": 0,
+      "human_review": false,
+      "check_ms": 10.868,
+      "revision": 2,
+      "stale_export_blocked": true,
+      "review": "预设脚本",
+      "status": "passed",
+      "elapsed_ms": 156.538
+    },
+    {
+      "name": "publish",
+      "model_calls": 0,
+      "human_review": false,
+      "verified_files": 1,
+      "status": "passed",
+      "elapsed_ms": 29.059
+    },
+    {
+      "name": "drift",
+      "model_calls": 0,
+      "human_review": false,
+      "changed": 1,
+      "unchanged": 2,
+      "status": "passed",
+      "elapsed_ms": 26.105
+    },
+    {
+      "name": "experiment",
+      "model_calls": 0,
+      "human_review": false,
+      "pairs": 2,
+      "excluded": 3,
+      "verified_files": 1,
+      "status": "passed",
+      "elapsed_ms": 11.251
+    }
+  ],
+  "counts": {
+    "passed": 8,
+    "failed": 0,
+    "blocked": 0
+  },
+  "source": "1663fbb",
+  "date": "2026-12-27"
+}

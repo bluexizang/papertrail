@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PaperTrail · 三道数据追问</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#102c4c;--blue:#144dbe;--mint:#007262;--rust:#a44419;--line:#cad7e4;--slate:#445e77;--fog:#f4f7fb;--pale:#eaf2ff;--tint:#dbf3ed;--sand:#fff1e4}
+html{scroll-padding-top:68px}
+body{margin:0;color:var(--navy);background:white;font:17px/1.66 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:1;background:var(--navy);color:white}
+.wrap{width:min(1120px,92%);margin:auto}
+header .wrap,nav,.mark,.line,.row,.rail,summary{display:flex;align-items:center}
+header .wrap,.line,.row,summary{justify-content:space-between;gap:12px}
+.mark{gap:10px;font:bold 22px/1.2 Arial}
+nav{gap:clamp(12px,3vw,42px)}
+a{color:inherit;text-decoration:none}
+nav a{font-size:15px;display:block;padding:16px 0}
+nav a:hover{color:#a7e7db}
+a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #e5783c;outline-offset:3px}
+h1,h2,h3,p,figure{margin:0}
+.intro{padding:clamp(28px,4.3vw,58px) 0 32px}
+.kicker,small,figcaption,.source,.date{font-size:14px;color:var(--slate)}
+.kicker,.date{letter-spacing:.07em;font-weight:700}
+.kicker{color:var(--blue)}
+h1{font-size:clamp(30px,4.3vw,52px);line-height:1.3;letter-spacing:-.035em;margin:9px 0 12px}
+.intro p,.lead,.answer p{color:#374f69}
+section{border-top:2px solid var(--navy);padding:32px 0 48px}
+.chapter{display:grid;grid-template-columns:minmax(0, .92fr) minmax(0, 1.28fr);gap:clamp(24px,5vw,70px);align-items:start}
+h2{font-size:clamp(25px,2.7vw,32px);line-height:1.4;letter-spacing:-.02em;margin:15px 0}
+h3{font-size:18px;line-height:1.4}
+.lead{font-size:16px;max-width:40em}
+.num{color:var(--blue);font:700 17px/1.2 Consolas,monospace;letter-spacing:0}
+.choices{display:inline-flex;flex-wrap:wrap;gap:3px;background:#edf2f8;padding:4px;border-radius:10px;margin:22px 0 20px}
+.paper-filter{display:block;margin:16px 0 0;font-weight:600;color:var(--navy)}
+.paper-filter select{display:block;cursor:pointer;color:var(--navy);font:inherit;font-size:16px;font-weight:400;width:100%;max-width:23em;min-height:44px;margin-top:5px;padding:6px 8px;border-radius:7px;border:1px solid #8ba5be;background:white}
+.paper-filter select:focus-visible{outline:3px solid #e5783c;outline-offset:3px}
+#unit{margin:12px 0 14px}
+button,summary,input,label{cursor:pointer}
+button{font:inherit;font-size:16px;font-weight:600;min-width:65px;padding:9px 15px;line-height:1.45;border:0;background:none;color:#344f6a;border-radius:7px}
+button[aria-pressed=true]{color:#fff;background:var(--blue)}
+button[aria-pressed=false]:hover{background:#d6e4f6}
+figure{padding:24px 26px 22px;background:var(--fog);border-radius:14px;border:1px solid #d9e3ed}
+figure .line{margin-bottom:20px;flex-wrap:wrap}
+.figureval{font:bold clamp(22px,2.7vw,32px)/1.25 Arial,"Microsoft YaHei",sans-serif;letter-spacing:-.02em}
+.metric{font:700 clamp(28px,3.1vw,38px)/1.25 Arial,"Microsoft YaHei",sans-serif;letter-spacing:-.025em;display:block}
+.metric em{font-size:.54em;font-style:normal;letter-spacing:0;padding:0 5px;color:#61778c}
+.statement{margin-top:6px;color:var(--slate);font-size:15px}
+.answer{border-top:1px solid var(--line);margin-top:20px}
+summary{font-weight:bold;color:var(--blue);padding:13px 0 8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";font-size:23px;line-height:1.2}
+details[open] summary:after{content:"−"}
+.answer p{max-width:58em;line-height:1.8}
+.hint{color:var(--slate);font-weight:400;font-size:.86em;margin-right:auto}
+.grid{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;min-height:188px;align-content:center}
+.grid i{height:9px;border-radius:2px}
+.grid.paper{grid-template-columns:repeat(16,1fr);gap:5px}
+.grid.paper i{height:14px;border-radius:3px}
+#tiles.compact{grid-template-columns:repeat(6,1fr);gap:7px;min-height:0;max-width:325px}
+#tiles.compact i{height:24px}
+.plus{background:#00796a}
+.minus{background:repeating-linear-gradient(135deg,#b84e27 0 4px,#e89871 4px 6px)}
+.common{background:#7c9ac2}
+.blank{background:#d0dce9}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:18px 0 15px;font-size:15px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:13px;height:13px;border-radius:3px;flex-shrink:0}
+.legend b{margin-left:auto}
+figcaption{border-top:1px solid var(--line);padding-top:12px}
+.stacked{display:flex;border-radius:7px;overflow:hidden;height:29px;margin-top:7px;background:#dde6ef}
+.stacked>span,.rail span{display:block;height:100%}
+.stacked .plus{background:#00796a}
+.stacked .common,.legend.three .common{background:#5888ca}
+.legend.three{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px}
+.legend.three b{margin-left:0}
+.row{margin:12px 0 5px;font-size:15px}
+.rail{background:#dae4ef;border-radius:4px;overflow:hidden;height:11px}
+.rail span{background:var(--blue)}
+#noteText{margin-top:22px}
+label{display:flex;gap:8px;align-items:center;font-size:15px;margin:0 0 19px;color:var(--slate)}
+input{accent-color:var(--blue);width:18px;height:18px;margin:0}
+#timing .row{margin:13px 0 4px}
+#timing .rail{height:14px}
+#timing .rail span{background:#6586ad}
+#timing div:last-child .rail span{background:var(--mint)}
+#timing .row span{color:var(--slate)}
+#timing b{white-space:nowrap}
+#scale{margin:14px 0;text-align:right}
+#sqlNote,#noteCaption{margin-top:4px}
+.source{padding:20px 0 36px;border-top:1px solid var(--line);line-height:1.9}
+.source a{color:var(--blue);font-weight:700;white-space:nowrap}
+noscript{display:block;background:var(--sand);padding:24px}
+@media(max-width:840px){
+  .chapter{grid-template-columns:1fr;gap:18px}
+  .lead{max-width:none}
+  .choices{margin:16px 0}
+  .grid:not(.paper) i{height:11px}
+  section{padding:25px 0 34px}
+  h2{margin:9px 0 11px}
+}
+@media(max-width:540px){
+  body{font-size:16px}
+  .wrap{width:calc(100% - 32px)}
+  nav{gap:14px}
+  nav a{font-size:14px}
+  .mark{font-size:18px;gap:6px}
+  .mark svg{width:22px}
+  .intro{padding:23px 0 22px}
+  .intro .line{align-items:start;flex-wrap:wrap;gap:4px}
+  .intro p,.lead{font-size:15px}
+  .kicker,.date{font-size:13px}
+  button{min-width:56px;padding:10px 12px;font-size:15px}
+  figure{padding:17px 14px}
+  .grid:not(.paper){gap:2px;grid-template-columns:repeat(25,1fr)}
+  .grid:not(.paper) i{height:7px}
+  .grid.paper{gap:4px;grid-template-columns:repeat(15,1fr)}
+  .legend{gap:7px 12px;font-size:14px}
+  .legend span{gap:5px}
+  .legend i{width:10px;height:10px}
+  .hint{display:none}
+  .row{font-size:14px}
+  figure .line{gap:8px;margin-bottom:15px}
+}
+@media(max-width:365px){
+  .wrap{width:calc(100% - 24px)}
+  .mark svg{display:none}
+  nav{gap:10px}
+  nav a{font-size:13px}
+  button{padding:9px 10px;min-width:52px}
+  .legend{font-size:13px}
+  figure{padding:14px 10px}
+  .legend i{width:8px;height:9px}
+}
+@media print{
+  @page{size:A4 landscape;margin:12mm 14mm}
+  body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  header,.intro,.source,summary::after,.hint{display:none}
+  section{break-before:page;padding:24px 0 0}
+  section:first-of-type{break-before:auto}
+  .wrap{width:100%}
+  .chapter{grid-template-columns: .95fr 1.2fr;gap:32px}
+  #papers .answer p{font-size:15px;line-height:1.55}
+  #papers .answer{margin-top:12px}
+  #papers .paper-filter select{appearance:none;border:0;min-height:0;padding:0}
+}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="wrap">
+  <a href="#top" class="mark" aria-label="PaperTrail 返回顶部">
+    <svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true" fill="none" stroke-width="2">
+      <path d="M2 6V30H21" stroke="#7bd4bb"/>
+      <path d="M7 2H19L26 9V25H7Z M18 2V10H26 M11 14H21 M11 19H18" stroke="#fff"/>
+    </svg>PaperTrail
+  </a>
+  <nav aria-label="数据追问"><a href="#papers">论文检索</a><a href="#notes">手记</a><a href="#sql">后端</a></nav>
+</div>
+</header>
+<noscript>请在支持 JavaScript 的浏览器中打开本机文件。也可直接阅读同目录的 PaperTrail项目.md。</noscript>
+<main class="wrap">
+  <div class="intro">
+    <div class="line"><span class="kicker">AGENT 开发　/　PYTHON 后端</span><span class="date">离线练习 · 2026.12.28</span></div>
+    <h1>把三个项目数字讲清楚</h1>
+    <p>先说出你的判断，再切换图中的条件。每题末尾有一段可以对照的口述。</p>
+  </div>
+  <section id="papers">
+    <div class="chapter">
+      <div>
+        <span class="kicker"><span class="num">01</span>　单篇论文取证 · QASPER</span>
+        <h2>多命中 40 道题，<br>多数论文都受益了吗？</h2>
+        <p class="lead">每题从同一篇论文里取最多 5 段原文，命中至少一段官方证据就记一次。试着拿掉提升最大的论文，再换个统计单位。</p>
+        <label class="paper-filter" for="paperSubset">论文范围
+          <select id="paperSubset">
+            <option value="all">全部有可评分题的论文</option>
+            <option value="one">每篇只有 1 道可评分题</option>
+            <option value="many">每篇至少有 2 道可评分题</option>
+            <option value="rest">去掉净增至少 2 题的论文</option>
+          </select>
+        </label>
+        <div class="choices" role="group" aria-label="统计单位" id="unit">
+          <button type="button" data-value="question" aria-pressed="true">按问题</button>
+          <button type="button" data-value="paper" aria-pressed="false">按论文</button>
+        </div>
+        <div aria-live="polite">
+          <strong class="metric" id="rate"></strong>
+          <p class="statement" id="meaning"></p>
+        </div>
+      </div>
+      <figure>
+        <div class="line"><h3 id="paperTitle"></h3><small id="paperUnit"></small></div>
+        <div class="grid" id="tiles" aria-hidden="true"></div>
+        <div class="legend" id="paperLegend"></div>
+        <figcaption id="paperCaption"></figcaption>
+      </figure>
+    </div>
+    <details class="answer">
+      <summary>对照口述 <span class="hint">解释分母，再讲收益与退步</span></summary>
+      <p>全部 501 道有证据题中，75 道新增命中，35 道失去全部命中。148 篇里 48 篇净增、22 篇净减。每篇等权平均从 52.70% 升到 59.73%。按题统计，逐次去掉任意一篇，提升仍在 <span id="sensitivity"></span> 个百分点之间。12 篇贡献了 28 题净增量，单题的 17 篇合计少命中 1 题。这些是同批样本的事后分析。模型能否读懂原段、正确回答还得另测。</p>
+    </details>
+  </section>
+  <section id="notes">
+    <div class="chapter">
+      <div>
+        <span class="kicker"><span class="num">02</span>　项目记忆 · 本机 BGE 排序</span>
+        <h2>前 3 条能覆盖 152 题，<br>直接全发给模型行吗？</h2>
+        <p class="lead">把同一次候选排序截到不同位置。156 道已见合成正例里，有 20 道需要两条记录才能覆盖全部条件。这里模拟查看条数，未发送手记。</p>
+        <div class="choices" role="group" aria-label="最多查看的候选数" id="depth">
+          <button type="button" data-value="1" aria-pressed="false">前 1 条</button>
+          <button type="button" data-value="2" aria-pressed="false">前 2 条</button>
+          <button type="button" data-value="3" aria-pressed="true">前 3 条</button>
+          <button type="button" data-value="6" aria-pressed="false">全部</button>
+        </div>
+        <div aria-live="polite">
+          <strong class="metric" id="covered"></strong>
+          <p class="statement" id="noteCaption"></p>
+        </div>
+      </div>
+      <figure>
+        <div class="line"><h3>候选集合与目标的关系</h3><small>按题分组</small></div>
+        <div class="stacked" id="stack" aria-hidden="true"></div>
+        <div class="legend three" id="noteLegend"></div>
+        <div id="coverage"></div>
+        <figcaption id="noteText"></figcaption>
+      </figure>
+    </div>
+    <details class="answer">
+      <summary>对照口述 <span class="hint">区分找到、选对、授权和采纳</span></summary>
+      <p>看前三条能选齐 152 道，但候选刚好等于目标的只有 71 道。有 81 道找齐的同时也带进了别的记录。第三条补齐了两道需要双记录的问题，也多出 50 条非目标手记。所以终端允许先在本机看全文，再选编号、预览、确认。选中的记录更正后，旧预览失效，需重新选择并确认。真人选得准不准，模型会不会重犯，还要单独测。</p>
+    </details>
+  </section>
+  <section id="sql">
+    <div class="chapter">
+      <div>
+        <span class="kicker"><span class="num">03</span>　SQLite · 本机关键词检索</span>
+        <h2>检索快了二十多倍，<br>到底省掉了哪一步？</h2>
+        <p class="lead">同一合成库预热后，固定一条能命中 100 篇文献全部 2,000 段的查询。切换指定的论文范围，比较四种校验策略，每种各测 24 次。</p>
+        <div class="choices" role="group" id="size" aria-label="指定的论文数量">
+          <button type="button" data-value="1" aria-pressed="false">1 篇</button>
+          <button type="button" data-value="20" aria-pressed="false">20 篇</button>
+          <button type="button" data-value="100" aria-pressed="true">100 篇</button>
+        </div>
+        <div aria-live="polite">
+          <strong class="metric" id="saving"></strong>
+          <p class="statement" id="sqlNote"></p>
+        </div>
+      </div>
+      <figure>
+        <div class="line"><h3>单次检索耗时中位数</h3><small>每种 24 次 · 毫秒</small></div>
+        <label><input type="checkbox" id="zoom">隐藏逐篇查目录，放大其余三组</label>
+        <div id="timing"></div>
+        <div id="scale" class="sourceLabel"><small></small></div>
+        <figcaption id="sqlCaption"></figcaption>
+      </figure>
+    </div>
+    <details class="answer">
+      <summary>对照口述 <span class="hint">先消除重复，再比较更强的基线</span></summary>
+      <p>第一组模拟逐 ID 重读整份目录，每次还要统计每篇的片段数。指定 100 篇时，改为一次读目录，检索中位数就从 208.42 降到 11.07 毫秒。当前只核对所选主键，数据库返回一个计数，用了 9.72 毫秒。把全库 ID 一次读回也只要 9.50 毫秒，两者在这组小库上没有稳定的快慢关系。没有测试模型、网络或整轮回答的提速。</p>
+    </details>
+  </section>
+</main>
+<footer class="wrap source">
+  <div class="line"><strong>PaperTrail　/　数据与边界</strong><a href="#top">回到开头 ↑</a></div>
+  检索采用 12 月 27 日的固定保留组结果。手记和计时采用 12 月 28 日的本地对照。分组记录见仓库中的《求职指标分解_20261228.json》。切换条件只重算页面内的匿名统计，不会调用模型、读取个人项目或发起网络请求。
+</footer>
+<script type="application/json" id="counts">{"papers":[[0,0,0,1,6],[0,0,0,2,4],[0,0,0,3,2],[0,0,1,0,2],[0,0,1,1,1],[0,0,1,4,1],[0,1,0,0,1],[0,1,0,1,3],[0,1,0,2,2],[0,1,0,3,2],[0,2,0,1,1],[0,2,1,3,1],[0,3,0,1,1],[1,0,0,0,8],[1,0,0,1,12],[1,0,0,2,5],[1,0,0,3,4],[1,0,1,1,3],[1,0,1,2,1],[1,0,2,3,1],[1,1,0,0,3],[1,1,0,1,6],[1,1,0,2,2],[1,1,1,0,1],[1,1,1,1,2],[1,1,1,2,1],[1,1,1,3,2],[1,2,0,0,2],[1,3,0,0,1],[2,0,0,0,3],[2,0,0,1,6],[2,0,0,2,3],[2,0,0,3,1],[2,0,1,0,4],[2,0,1,1,1],[2,0,1,2,1],[2,0,2,1,1],[2,1,0,0,3],[2,1,0,1,3],[2,1,0,2,1],[2,1,0,3,1],[2,1,1,0,1],[2,1,1,2,1],[2,2,0,0,2],[2,2,1,0,1],[2,3,0,2,1],[3,0,0,0,3],[3,0,0,1,6],[3,0,0,2,3],[3,0,1,0,3],[3,0,1,1,1],[3,1,0,0,3],[3,1,0,1,2],[3,1,2,4,1],[3,2,0,0,2],[3,2,0,1,1],[4,0,0,0,2],[4,0,0,1,1],[4,0,1,1,1],[4,1,0,0,1],[4,3,0,1,1],[5,0,0,0,1],[5,1,0,1,1]],"notes":[["v4",1,0,[],2],["v4",1,1,[1],24],["v4",1,2,[1],1],["v4",1,2,[2],1],["v4",1,3,[1],2],["v4",1,3,[2],1],["v4",1,4,[2],1],["v4",2,2,[1,2],2],["v4",2,3,[2,3],1],["v4",2,4,[1,2],1],["v5",1,1,[],2],["v5",1,1,[1],26],["v5",1,2,[1],26],["v5",1,3,[1],7],["v5",1,4,[1],2],["v5",1,4,[2],1],["v5",2,2,[1,2],5],["v5",2,3,[1,2],1],["v5",2,4,[1,2],2],["v6",1,1,[1],14],["v6",1,2,[1],1],["v6",1,3,[1],3],["v6",1,4,[1],1],["v6",1,5,[1],2],["v6",1,6,[1],19],["v6",2,3,[1,2],1],["v6",2,5,[1,2],1],["v6",2,6,[1,2],5],["v6",2,6,[1,3],1]],"cost":{"1":{"ms":[8.7853,8.3887,6.7867,7.0951],"wins":11},"20":{"ms":[49.2186,9.1354,7.5013,7.8667],"wins":11},"100":{"ms":[208.4195,11.0701,9.4953,9.7241],"wins":14}}}</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("counts").textContent);
+const el=id=>document.getElementById(id);
+function element(type,css="",value=""){
+  const node=document.createElement(type);
+  node.className=css;
+  node.textContent=value;
+  return node;
+}
+function metric(id,before,link,after){
+  el(id).replaceChildren(String(before), element("em","",link), String(after));
+}
+function controls(id,draw){
+  const group=el(id);
+  function select(button){
+    group.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+    draw(button.dataset.value);
+  }
+  group.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>select(b)));
+  select(group.querySelector('[aria-pressed="true"]'));
+}
+function key(label,css,count){
+  const item=element("span");
+  item.append(element("i",css),label,element("b","",count));
+  return item;
+}
+function removalRange(){
+  let questions=0,change=0;
+  for(const [both,gain,loss,miss,freq] of data.papers){
+    questions+=(both+gain+loss+miss)*freq;
+    change+=(gain-loss)*freq;
+  }
+  // 相同分组中的每篇都会给出同一个结果。一次只去掉一篇。
+  const diffs=data.papers.map(([both,gain,loss,miss])=>
+    100*(change-gain+loss)/(questions-both-gain-loss-miss));
+  return Math.min(...diffs).toFixed(2)+" 至 "+Math.max(...diffs).toFixed(2);
+}
+function tileChart(mode){
+  const paper=mode==="paper";
+  const subset=el("paperSubset").value;
+  const counts=[0,0,0,0];
+  let units=0,old=0,now=0,paperCount=0,questions=0;
+  for(const [both,gain,loss,miss,freq] of data.papers){
+    const n=both+gain+loss+miss;
+    if((subset==="one"&&n!==1)||(subset==="many"&&n===1)||(subset==="rest"&&gain-loss>=2))continue;
+    paperCount+=freq;
+    questions+=n*freq;
+    if(paper){
+      units+=freq;
+      const index=gain>loss?0:gain<loss?1:gain===0?2:3;
+      counts[index]+=freq;
+    }else{
+      units+=n*freq;
+      [gain,loss,both,miss].forEach((value,i)=>counts[i]+=value*freq);
+    }
+    old+=(both+loss)*freq/(paper?n:1);
+    now+=(both+gain)*freq/(paper?n:1);
+  }
+  const names=paper?["净增","净减","逐题持平","得失相抵"]:["新增命中","失去命中","都命中","都没命中"];
+  const styles=["plus","minus","common","blank"];
+  const tiles=el("tiles"),legend=el("paperLegend");
+  tiles.classList.toggle("paper",paper);
+  tiles.classList.toggle("compact",units<30);
+  tiles.replaceChildren();
+  legend.replaceChildren();
+  counts.forEach((n,i)=>{
+    for(let j=0;j<n;j++)tiles.append(element("i",styles[i]));
+    legend.append(key(names[i],styles[i],n));
+  });
+  metric("rate",(old/units*100).toFixed(2)+"%","→",(now/units*100).toFixed(2)+"%");
+  const scope=paperCount+" 篇论文，"+questions+" 道可评分题。";
+  el("meaning").textContent=scope+(paper?"先算每篇的命中率，再按篇等权平均。":"BM25 命中 "+old+" 道，新方案命中 "+now+" 道。");
+  el("paperTitle").textContent=paper?"每篇论文的净变化":"同一道题的命中变化";
+  el("paperUnit").textContent=paper?"每格 1 篇 · 共 "+units+" 篇":"每格 1 题 · 共 "+units+" 题";
+  const captions={
+    all:paper?"150 篇中有 2 篇没有可评分题。持平的 78 篇中，70 篇逐题是否命中都没变，另有 8 篇得失相抵。":
+      "保留组共有 546 问。其中 45 问没有标注证据，未进入这项统计。色块按结果分组，位置不代表排名。",
+    one:"每篇只有一题，两种统计方式相同。这里新增命中 1 题、失去命中 2 题。样本太少，不能据此选择排序策略。",
+    many:"同一篇里的问题可能相关。按篇统计时，有两道题和有十道题的论文各占一票。",
+    rest:"去掉的 12 篇贡献了 28 题净增量。其余 136 篇合计仍净增 12 题。按结果筛选只能用于复盘。"
+  };
+  el("paperCaption").textContent=captions[subset];
+}
+function bar(title,info,width){
+  const wrap=element("div"),head=element("div","row"),rail=element("div","rail");
+  const fill=element("span");
+  fill.style.width=(100*width)+"%";
+  rail.append(fill);
+  head.append(element("span","",title),element("b","",info));
+  wrap.append(head,rail);
+  return wrap;
+}
+function notes(depth){
+  let total=0,covered=0,exact=0,extra=0,shown=0,single=0,multi=0,one=0,two=0;
+  for(const [,needed,size,positions,freq] of data.notes){
+    const len=Math.min(Number(depth),size);
+    const hits=positions.filter(p=>p<=len).length;
+    total+=freq;
+    if(needed===1)single+=freq;else multi+=freq;
+    if(hits===needed){
+      covered+=freq;
+      if(len===needed)exact+=freq;
+      if(needed===1)one+=freq;else two+=freq;
+    }
+    shown+=freq*len;
+    extra+=freq*(len-hits);
+  }
+  metric("covered",covered,"/ ",total);
+  el("noteCaption").textContent="有机会选齐的题数。共展示 "+shown+" 条，其中 "+extra+" 条不在目标集合内。";
+  el("stack").replaceChildren();
+  el("noteLegend").replaceChildren();
+  [exact,covered-exact,total-covered].forEach((count,i)=>{
+    const part=element("span",["plus","common","minus"][i]);
+    part.style.width=(100*count/total)+"%";
+    el("stack").append(part);
+    el("noteLegend").append(key(["恰好匹配","找齐但多带","仍有遗漏"][i],["plus","common","minus"][i],count));
+  });
+  el("coverage").replaceChildren(
+    bar("单目标可选齐",one+" / "+single,one/single),
+    bar("双目标可选齐",two+" / "+multi,two/multi)
+  );
+  el("noteText").textContent={
+    1:"只看首条，无法凑齐任意一组双目标。另有 2 道单目标题完全没有返回候选。",
+    2:"再看第二条，新增 22 道可选齐的问题，其中 18 道需要两条记录。",
+    3:"比前两条多补齐 2 道双目标题，也多出 50 条非目标记录。仅 71 题的候选恰好等于目标集合。",
+    6:"相对前三条，多展示了 89 条记录，没有补齐更多问题。单次预览仍只允许选择最多 3 条。"
+  }[depth];
+}
+let scope;
+function timing(size){
+  scope=size;
+  const zoom=el("zoom").checked;
+  const {ms,wins}=data.cost[size];
+  const all=["逐篇查目录","目录查一次","取全库 ID","核对指定 ID"];
+  const first=zoom?1:0;
+  const top=Math.ceil(Math.max(...ms.slice(first)));
+  el("timing").replaceChildren();
+  for(let i=first;i<ms.length;i++){
+    el("timing").append(bar(all[i],ms[i].toFixed(2)+" ms",ms[i]/top));
+  }
+  el("scale").firstElementChild.textContent="横轴范围 0 至 "+top+" 毫秒";
+  metric("saving",ms[first].toFixed(2),"→",ms[3].toFixed(2)+" ms");
+  el("sqlNote").textContent=(zoom?"目录查一次":"逐篇查目录")+"与核对指定 ID 的对照。校验阶段分别执行 "+(zoom?1:size)+" 次和 1 次查询。";
+  el("sqlCaption").textContent="同轮配对的 24 组中，核对指定 ID 有 "+wins+" 组快于读取全库 ID。图中比较的是每种方法各自的中位数。";
+}
+el("sensitivity").textContent=removalRange();
+controls("unit",tileChart);
+el("paperSubset").addEventListener("change",()=>tileChart(el("unit").querySelector('[aria-pressed="true"]').dataset.value));
+controls("depth",notes);
+controls("size",timing);
+el("zoom").addEventListener("change",()=>timing(scope));
+let opened=[];
+window.addEventListener("beforeprint",()=>{
+  opened=Array.from(document.querySelectorAll("details:not([open])"));
+  opened.forEach(node=>node.open=true);
+});
+window.addEventListener("afterprint",()=>opened.forEach(node=>node.open=false));
+</script>
+</body>
+</html>

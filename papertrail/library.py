@@ -1,58 +1,51 @@
-"""论文解析、SQLite 来源记录、FTS5 与 Qdrant 检索。"""
+"""论文解析、SQLite 来源记录、FTS5 与 Qdrant 检索门面。"""
 
 from __future__ import annotations
 
 import hashlib
 import json
-import re
 import sqlite3
 import threading
-import uuid
+import time
 from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from pypdf import PdfReader
-from qdrant_client import QdrantClient, models
+from openai import APIConnectionError, APIStatusError
+from qdrant_client import QdrantClient
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 from papertrail.config import Settings
-from papertrail.embeddings import Embedder, create_embedder, normalized_vectors
+from papertrail.embeddings import Embedder, create_embedder
+from papertrail.indexing import (
+    SCHEMA,
+    clean_paper_title,
+    format_passage_location,
+    lexical_tokens,
+    parse_pdf_document,
+    parse_text_document,
+    reciprocal_rank_fusion,
+    reciprocal_rank_fusion_scores,
+)
+from papertrail.library_vectors import (
+    build_keyword_query,
+    build_qdrant_client,
+    ensure_cached_embeddings,
+    fill_passage_hashes,
+    get_or_embed_query,
+    paper_scope_filter,
+    vector_coverage,
+    vector_revision,
+)
+from papertrail.pdf_visual import find_figures, render_page
+from papertrail.storage import open_sqlite
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS papers (
-    paper_id TEXT PRIMARY KEY, title TEXT NOT NULL, filename TEXT NOT NULL,
-    page_count INTEGER NOT NULL, parser_version TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS passages (
-    chunk_id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(paper_id),
-    page INTEGER NOT NULL, text TEXT NOT NULL
-);
-CREATE VIRTUAL TABLE IF NOT EXISTS passages_fts USING fts5(chunk_id UNINDEXED, tokens);
-CREATE TABLE IF NOT EXISTS embedding_cache (
-    profile TEXT NOT NULL, text_hash TEXT NOT NULL, vector TEXT NOT NULL,
-    PRIMARY KEY(profile, text_hash)
-);
-"""
-
-
-def lexical_tokens(text: str) -> list[str]:
-    """产生英文词与中文二元词，供 FTS5 索引及查询共用。"""
-    tokens = re.findall(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", text.lower())
-    for sequence in re.findall(r"[\u4e00-\u9fff]+", text):
-        tokens.extend(
-            sequence[index : index + 2] for index in range(max(1, len(sequence) - 1))
-        )
-    return tokens
-
-
-def reciprocal_rank_fusion(rankings: list[list[str]], limit: int) -> list[str]:
-    r"""使用 :math:`s(d)=\sum_r(60+rank_r(d))^{-1}` 融合排名。"""
-    scores: dict[str, float] = {}
-    for ranking in rankings:
-        for rank, chunk_id in enumerate(dict.fromkeys(ranking), start=1):
-            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (60 + rank)
-    return sorted(scores, key=lambda key: (-scores[key], key))[:limit]
+__all__ = [
+    "SCHEMA",
+    "PaperLibrary",
+    "lexical_tokens",
+    "reciprocal_rank_fusion",
+]
 
 
 class PaperLibrary:
@@ -66,6 +59,7 @@ class PaperLibrary:
         self.database = self.root / "library.sqlite3"
         self.embedder = embedder
         self.vector_client: QdrantClient | None = None
+        self._vector_stamp = ""
         self.lock = threading.RLock()
         self.collection = "papers_" + settings.embedding_profile
         with closing(self._connect()) as connection:
@@ -73,20 +67,30 @@ class PaperLibrary:
             if version not in (0, 1):
                 raise ValueError("论文库版本不受支持，请保留原库后升级应用。")
             connection.executescript(SCHEMA)
-            connection.execute("PRAGMA user_version=1")
+            connection.execute("BEGIN IMMEDIATE")
+            if version != 1:
+                connection.execute("PRAGMA user_version=1")
+            if not connection.execute(
+                "SELECT 1 FROM passage_hashes LIMIT 1"
+            ).fetchone():
+                connection.execute(
+                    "INSERT INTO passage_hashes(chunk_id,paper_id) "
+                    # 向量同分时插入顺序影响名次，旧库必须沿用原片段顺序。
+                    "SELECT chunk_id,paper_id FROM passages ORDER BY rowid"
+                )
+            fill_passage_hashes(connection)
             connection.commit()
 
     def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.database, timeout=15)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys=ON")
-        return connection
+        return open_sqlite(self.database, foreign_keys=True)
 
     def close(self) -> None:
         """释放 Qdrant 的进程锁与文件句柄。"""
-        if self.vector_client is not None:
-            self.vector_client.close()
-            self.vector_client = None
+        with self.lock:
+            if self.vector_client is not None:
+                self.vector_client.close()
+                self.vector_client = None
+                self._vector_stamp = ""
 
     def list_papers(self) -> list[dict[str, Any]]:
         """列出已持久化论文和可检索片段数量。"""
@@ -100,28 +104,62 @@ class PaperLibrary:
 
     def get_paper(self, paper_id: str) -> dict[str, Any]:
         """按内容哈希读取论文元数据。"""
-        for paper in self.list_papers():
-            if paper["paper_id"] == paper_id:
-                return paper
-        raise ValueError("未找到该 paper_id。")
+        return self._papers_by_id([paper_id])[0]
+
+    def _papers_by_id(self, paper_ids: list[str]) -> list[dict[str, Any]]:
+        """批量查询元数据和片段数，保持请求顺序并拒绝不存在的论文。"""
+        records: dict[str, dict[str, Any]] = {}
+        with closing(self._connect()) as connection:
+            for start in range(0, len(paper_ids), 500):
+                batch = paper_ids[start : start + 500]
+                marks = ",".join("?" for _ in batch)
+                rows = connection.execute(
+                    "SELECT p.*, (SELECT COUNT(*) FROM passages c "
+                    "WHERE c.paper_id=p.paper_id) AS chunk_count FROM papers p "
+                    f"WHERE p.paper_id IN ({marks})",
+                    batch,
+                )
+                records.update((row["paper_id"], dict(row)) for row in rows)
+        if any(key not in records for key in paper_ids):
+            raise ValueError("未找到该 paper_id。")
+        return [records[key] for key in paper_ids]
+
+    def _validate_scope(self, paper_ids: list[str]) -> None:
+        """仅查主键，避免为每个 ID 重复统计整个文献库。"""
+        if len(paper_ids) > 500:
+            raise ValueError("单次知识库最多包含 500 份资料。")
+        if paper_ids:
+            marks = ",".join("?" for _ in paper_ids)
+            with closing(self._connect()) as connection:
+                count = connection.execute(
+                    f"SELECT COUNT(*) FROM papers WHERE paper_id IN ({marks})",
+                    paper_ids,
+                ).fetchone()[0]
+            if count != len(set(paper_ids)):
+                raise ValueError("未找到该 paper_id。")
+
+    def _read_passages(self, ids: list[str]) -> list[dict[str, Any]]:
+        """按命中顺序批量读取证据，保留页码与行号。"""
+        if not ids:
+            return []
+        marks = ",".join("?" for _ in ids)
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                "SELECT c.*, p.title FROM passages c JOIN papers p USING(paper_id) "
+                f"WHERE c.chunk_id IN ({marks})",
+                ids,
+            )
+            records = {
+                row["chunk_id"]: format_passage_location(dict(row)) for row in rows
+            }
+        try:
+            return [records[key] for key in ids]
+        except KeyError as error:
+            raise ValueError("未找到该 chunk_id。") from error
 
     def read_passage(self, chunk_id: str) -> dict[str, Any]:
         """读取一个片段，保留论文标题和 PDF 物理页码。"""
-        with closing(self._connect()) as connection:
-            row = connection.execute(
-                "SELECT c.*, p.title FROM passages c JOIN papers p USING(paper_id) "
-                "WHERE c.chunk_id=?",
-                (chunk_id,),
-            ).fetchone()
-        if row is None:
-            raise ValueError("未找到该 chunk_id。")
-        passage = dict(row)
-        if ":l" in chunk_id:
-            bounds = re.search(r":l(\d+)-(\d+):", chunk_id)
-            passage.update(page=None, source_type="text", evidence_level="fulltext")
-            if bounds:
-                passage["location"] = f"第 {int(bounds[1])}–{int(bounds[2])} 行"
-        return passage
+        return self._read_passages([chunk_id])[0]
 
     def read_paper(
         self, paper_id: str, start: int = 0, limit: int = 5, page: int | None = None
@@ -137,9 +175,115 @@ class PaperLibrary:
                 (paper_id, page or 0, limit + 1, start),
             ).fetchall()
         return {
-            "matches": [self.read_passage(row[0]) for row in rows[:limit]],
+            "matches": self._read_passages([row[0] for row in rows[:limit]]),
             "next_start": start + limit if len(rows) > limit else None,
             "page_filter": page,
+        }
+
+    def read_full_papers(self, paper_ids: list[str]) -> dict[str, Any]:
+        """读取指定论文全部已入库文字片段，保留页码和证据 ID。"""
+        if not paper_ids:
+            raise ValueError("请指定至少一篇论文。")
+        identifiers = list(dict.fromkeys(paper_ids))
+        papers = self._papers_by_id(identifiers)
+        matches: list[dict[str, Any]] = []
+        with closing(self._connect()) as connection:
+            for paper in papers:
+                rows = connection.execute(
+                    "SELECT c.*, p.title FROM passages c JOIN papers p USING(paper_id) "
+                    "WHERE c.paper_id=? ORDER BY c.page, c.chunk_id",
+                    (paper["paper_id"],),
+                ).fetchall()
+                matches.extend(format_passage_location(dict(row)) for row in rows)
+        available_pages: dict[str, set[int | None]] = {}
+        for item in matches:
+            available_pages.setdefault(item["paper_id"], set()).add(item["page"])
+        missing_pages = {
+            paper["paper_id"]: [
+                page
+                for page in range(1, paper["page_count"] + 1)
+                if page not in available_pages.get(paper["paper_id"], set())
+            ]
+            for paper in papers
+            if paper["page_count"]
+        }
+        return {
+            "papers": papers,
+            "matches": matches,
+            "complete_ingested_text": True,
+            "pages_without_text": missing_pages,
+        }
+
+    def list_figures(self, paper_id: str) -> dict[str, Any]:
+        """基于已入库页文本列出候选图号和图注。"""
+        paper = self.get_paper(paper_id)
+        if not paper["filename"].lower().endswith(".pdf"):
+            raise ValueError("该资料不是 PDF。")
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                "SELECT page, text FROM passages WHERE paper_id=? "
+                "ORDER BY page, chunk_id",
+                (paper_id,),
+            ).fetchall()
+        pages: dict[int, list[str]] = {}
+        for row in rows:
+            pages.setdefault(row["page"], []).append(row["text"])
+        figures = []
+        seen = set()
+        for page, chunks in pages.items():
+            for figure in find_figures("\n".join(chunks), page):
+                key = (page, figure["figure"].lower())
+                if key not in seen:
+                    seen.add(key)
+                    figures.append({"paper_id": paper_id, **figure})
+        return {
+            "paper_id": paper_id,
+            "figures": figures,
+            "page_count": paper["page_count"],
+        }
+
+    def view_pdf_page(
+        self, paper_id: str, page: int, region: list[float] | None = None
+    ) -> dict[str, Any]:
+        """渲染论文页面或归一化矩形区域，保留可引用来源。"""
+        paper = self.get_paper(paper_id)
+        if not paper["filename"].lower().endswith(".pdf"):
+            raise ValueError("该资料不是 PDF。")
+        image = render_page(self.root / "papers" / paper["filename"], page)
+        if region is not None:
+            if len(region) != 4 or not all(0 <= n <= 1 for n in region):
+                raise ValueError("region 需为 0–1 范围内的 [左, 上, 右, 下]。")
+            left, top, right, bottom = region
+            if left >= right or top >= bottom:
+                raise ValueError("region 的右下角须在左上角之后。")
+            box = (
+                int(left * image.width),
+                int(top * image.height),
+                int(right * image.width),
+                int(bottom * image.height),
+            )
+            if box[0] == box[2] or box[1] == box[3]:
+                raise ValueError("region 太小，无法渲染。")
+            image = image.crop(box)
+        cache = self.root / "page_images"
+        cache.mkdir(exist_ok=True)
+        identity = hashlib.sha256(
+            json.dumps([paper_id, page, region]).encode()
+        ).hexdigest()
+        target = cache / f"{identity}.png"
+        image.save(target, format="PNG")
+        evidence_id = f"{paper_id}:page-image:{page}:{identity[:12]}"
+        return {
+            "passage": {
+                "chunk_id": evidence_id,
+                "paper_id": paper_id,
+                "title": paper["title"],
+                "page": page,
+                "text": "",
+                "evidence_level": "page_image",
+                "image_file": target.name,
+                "region": region,
+            }
         }
 
     def read_neighbors(
@@ -160,11 +304,57 @@ class PaperLibrary:
             ]
         index = ids.index(chunk_id)
         return {
-            "matches": [
-                self.read_passage(identifier)
-                for identifier in ids[max(0, index - before) : index + after + 1]
-            ]
+            "matches": self._read_passages(
+                ids[max(0, index - before) : index + after + 1]
+            )
         }
+
+    def _contains(self, paper_id: str) -> bool:
+        """按主键判断是否已入库，不读取整份目录。"""
+        with closing(self._connect()) as connection:
+            return (
+                connection.execute(
+                    "SELECT 1 FROM papers WHERE paper_id=?", (paper_id,)
+                ).fetchone()
+                is not None
+            )
+
+    def _has_embedding_backend(self) -> bool:
+        return bool(self.settings.embedding_enabled or self.embedder)
+
+    def _store_document(
+        self,
+        paper_id: str,
+        title: str,
+        filename: str,
+        page_count: int,
+        parser_version: str,
+        content: bytes,
+        passages: list[dict[str, Any]],
+        use_embeddings: bool,
+    ) -> None:
+        if use_embeddings:
+            self._ensure_embeddings([item["text"] for item in passages])
+        destination = self.root / "papers" / filename
+        destination.write_bytes(content)
+        with closing(self._connect()) as connection, connection:
+            connection.execute(
+                "INSERT INTO papers VALUES (?, ?, ?, ?, ?)",
+                (paper_id, title, filename, page_count, parser_version),
+            )
+            connection.executemany(
+                "INSERT INTO passages VALUES (:chunk_id, :paper_id, :page, :text)",
+                passages,
+            )
+            fill_passage_hashes(connection)
+            connection.executemany(
+                "INSERT INTO passages_fts VALUES (?, ?)",
+                [
+                    (item["chunk_id"], " ".join(lexical_tokens(item["text"])))
+                    for item in passages
+                ],
+            )
+        self.close()
 
     def ingest(
         self,
@@ -200,10 +390,9 @@ class PaperLibrary:
             raise ValueError("第一版限制单篇 PDF 不超过 100 MiB。")
         content = path.read_bytes()
         paper_id = hashlib.sha256(content).hexdigest()
-        existing = {paper["paper_id"] for paper in self.list_papers()}
-        if paper_id in existing:
+        if self._contains(paper_id):
             if title is not None:
-                clean_title = re.sub(r"\s+", " ", title).strip()[:300]
+                clean_title = clean_paper_title(title, "")
                 if not clean_title:
                     raise ValueError("论文标题不能为空。")
                 with closing(self._connect()) as connection, connection:
@@ -211,76 +400,36 @@ class PaperLibrary:
                         "UPDATE papers SET title=? WHERE paper_id=?",
                         (clean_title, paper_id),
                     )
-            if not keyword_only and (self.settings.embedding_enabled or self.embedder):
-                embedded = self.embed_pending(paper_id)
-            else:
-                embedded = 0
+            embedded = (
+                self.embed_pending(paper_id)
+                if not keyword_only and self._has_embedding_backend()
+                else 0
+            )
             return {
                 "paper_id": paper_id,
                 "status": "already_indexed",
                 "processed_chunks": embedded,
             }
-        reader = PdfReader(path)
-        if reader.is_encrypted:
-            raise ValueError("不支持加密 PDF，请先提供可正常读取的版本。")
-        if len(reader.pages) > 500:
-            raise ValueError("第一版限制单篇 PDF 不超过 500 页。")
-        metadata = reader.metadata
-        title = title or (str(metadata.title) if metadata and metadata.title else None)
-        title = title or fallback_title or path.stem
-        title = re.sub(r"\s+", " ", title).strip()[:300] or path.stem
-        splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1800,
-            chunk_overlap=200,
-            separators=["\n\n", "\n", ". ", "。", " ", ""],
+        parsed = parse_pdf_document(path, paper_id, title, fallback_title)
+        use_embeddings = not keyword_only and self._has_embedding_backend()
+        self._store_document(
+            paper_id,
+            parsed["title"],
+            f"{paper_id}.pdf",
+            parsed["page_count"],
+            parsed["parser_version"],
+            content,
+            parsed["passages"],
+            use_embeddings,
         )
-        passages: list[dict[str, Any]] = []
-        empty_pages: list[int] = []
-        for page_number, page in enumerate(reader.pages, start=1):
-            text = (page.extract_text() or "").replace("\x00", " ").strip()
-            if not text:
-                empty_pages.append(page_number)
-            for ordinal, chunk in enumerate(splitter.split_text(text)):
-                passages.append(
-                    {
-                        "chunk_id": f"{paper_id}:p{page_number:04d}:c{ordinal:04d}",
-                        "paper_id": paper_id,
-                        "page": page_number,
-                        "text": chunk,
-                    }
-                )
-        if not passages:
-            raise ValueError("未提取到文本，可能是扫描件；第一版不执行本地 OCR。")
-        use_embeddings = not keyword_only and bool(
-            self.settings.embedding_enabled or self.embedder
-        )
-        if use_embeddings:
-            self._ensure_embeddings([passage["text"] for passage in passages])
-        destination = self.root / "papers" / f"{paper_id}.pdf"
-        destination.write_bytes(content)
-        with closing(self._connect()) as connection, connection:
-            connection.execute(
-                "INSERT INTO papers VALUES (?, ?, ?, ?, ?)",
-                (paper_id, title, destination.name, len(reader.pages), "pypdf-page-v1"),
-            )
-            connection.executemany(
-                "INSERT INTO passages VALUES (:chunk_id, :paper_id, :page, :text)",
-                passages,
-            )
-            connection.executemany(
-                "INSERT INTO passages_fts VALUES (?, ?)",
-                [
-                    (item["chunk_id"], " ".join(lexical_tokens(item["text"])))
-                    for item in passages
-                ],
-            )
-        self.close()
         return {
             "paper_id": paper_id,
-            "title": title,
+            "title": parsed["title"],
             "status": "indexed",
-            "chunk_count": len(passages),
-            "empty_pages": empty_pages,
+            "chunk_count": len(parsed["passages"]),
+            "empty_pages": parsed["empty_pages"],
+            "ocr_pages": parsed["ocr_pages"],
+            "ocr_empty_pages": parsed["ocr_empty_pages"],
             "retrieval": "hybrid_ready" if use_embeddings else "keyword_only",
         }
 
@@ -296,11 +445,10 @@ class PaperLibrary:
             raise ValueError("文本文件不存在或超过 5 MiB。")
         content = path.read_bytes()
         identifier = hashlib.sha256(content).hexdigest()
-        if any(p["paper_id"] == identifier for p in self.list_papers()):
+        if self._contains(identifier):
             count = (
                 self.embed_pending(identifier)
-                if not keyword_only
-                and (self.settings.embedding_enabled or self.embedder)
+                if not keyword_only and self._has_embedding_backend()
                 else 0
             )
             return {
@@ -308,93 +456,29 @@ class PaperLibrary:
                 "status": "already_indexed",
                 "processed_chunks": count,
             }
-        try:
-            text = content.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            text = content.decode("gb18030")
-        if "\x00" in text or not text.strip():
-            raise ValueError("文本为空或包含不支持的二进制内容。")
-        lines = text.splitlines()
-        splitter = RecursiveCharacterTextSplitter(chunk_size=1800, chunk_overlap=200)
-        passages = []
-        for start in range(0, len(lines), 40):
-            end = min(start + 40, len(lines))
-            for ordinal, part in enumerate(
-                splitter.split_text("\n".join(lines[start:end]))
-            ):
-                passages.append(
-                    {
-                        "chunk_id": (
-                            f"{identifier}:l{start + 1:06d}-{end:06d}:c{ordinal:04d}"
-                        ),
-                        "paper_id": identifier,
-                        "page": 0,
-                        "text": part,
-                    }
-                )
-        use_embeddings = not keyword_only and bool(
-            self.settings.embedding_enabled or self.embedder
+        parsed = parse_text_document(path, content, identifier, title, fallback_title)
+        use_embeddings = not keyword_only and self._has_embedding_backend()
+        self._store_document(
+            identifier,
+            parsed["title"],
+            f"{identifier}{path.suffix.lower()}",
+            0,
+            parsed["parser_version"],
+            content,
+            parsed["passages"],
+            use_embeddings,
         )
-        if use_embeddings:
-            self._ensure_embeddings([item["text"] for item in passages])
-        name = f"{identifier}{path.suffix.lower()}"
-        (self.root / "papers" / name).write_bytes(content)
-        clean_title = (title or fallback_title or path.stem).strip()[:300]
-        with closing(self._connect()) as connection, connection:
-            connection.execute(
-                "INSERT INTO papers VALUES (?, ?, ?, 0, 'text-lines-v1')",
-                (identifier, clean_title, name),
-            )
-            connection.executemany(
-                "INSERT INTO passages VALUES (:chunk_id, :paper_id, :page, :text)",
-                passages,
-            )
-            connection.executemany(
-                "INSERT INTO passages_fts VALUES (?, ?)",
-                [
-                    (item["chunk_id"], " ".join(lexical_tokens(item["text"])))
-                    for item in passages
-                ],
-            )
-        self.close()
         return {
             "paper_id": identifier,
-            "title": clean_title,
+            "title": parsed["title"],
             "status": "indexed",
-            "chunk_count": len(passages),
+            "chunk_count": len(parsed["passages"]),
         }
 
     def _ensure_embeddings(self, texts: list[str]) -> None:
         if self.embedder is None:
             self.embedder = create_embedder(self.settings)
-        unique = {hashlib.sha256(text.encode()).hexdigest(): text for text in texts}
-        with closing(self._connect()) as connection:
-            cached = {
-                row[0]
-                for row in connection.execute(
-                    "SELECT text_hash FROM embedding_cache WHERE profile=?",
-                    (self.settings.embedding_profile,),
-                )
-            }
-        missing = [(key, text) for key, text in unique.items() if key not in cached]
-        for start in range(0, len(missing), 10):
-            batch = missing[start : start + 10]
-            vectors = self.embedder.embed_documents([text for _, text in batch])
-            if len(vectors) != len(batch):
-                raise ValueError("Embedding 返回数量与请求不一致。")
-            values = normalized_vectors(vectors, self.settings.embedding_dimensions)
-            with closing(self._connect()) as connection, connection:
-                connection.executemany(
-                    "INSERT OR REPLACE INTO embedding_cache VALUES (?, ?, ?)",
-                    [
-                        (
-                            self.settings.embedding_profile,
-                            key,
-                            json.dumps(vector.tolist()),
-                        )
-                        for (key, _), vector in zip(batch, values)
-                    ],
-                )
+        ensure_cached_embeddings(self._connect, self.settings, self.embedder, texts)
 
     def embed_pending(self, paper_id: str | None = None) -> int:
         """为已有文本补建当前模型的云端向量，不混用旧模型缓存。"""
@@ -411,53 +495,17 @@ class PaperLibrary:
 
     def _vectors(self) -> QdrantClient:
         if self.vector_client is not None:
-            return self.vector_client
-        # MCP 将同步检索放入工作线程；所有向量库访问均在 self.lock 内串行。
-        client = QdrantClient(
-            path=str(self.root / "qdrant"),
-            force_disable_check_same_thread=True,
-        )
-        try:
-            # SQLite 是事实来源；每次打开从缓存重建派生索引，避免跨库半写入。
-            if client.collection_exists(self.collection):
-                client.delete_collection(self.collection)
-            client.create_collection(
-                self.collection,
-                vectors_config=models.VectorParams(
-                    size=self.settings.embedding_dimensions,
-                    distance=models.Distance.COSINE,
-                ),
-            )
             with closing(self._connect()) as connection:
-                rows = connection.execute("SELECT * FROM passages").fetchall()
-                cache = {
-                    row[0]: row[1]
-                    for row in connection.execute(
-                        "SELECT text_hash, vector FROM embedding_cache WHERE profile=?",
-                        (self.settings.embedding_profile,),
-                    )
-                }
-            points = []
-            for row in rows:
-                key = hashlib.sha256(row["text"].encode()).hexdigest()
-                if key in cache:
-                    points.append(
-                        models.PointStruct(
-                            id=str(uuid.uuid5(uuid.NAMESPACE_URL, row["chunk_id"])),
-                            vector=json.loads(cache[key]),
-                            payload={
-                                "chunk_id": row["chunk_id"],
-                                "paper_id": row["paper_id"],
-                            },
-                        )
-                    )
-            for start in range(0, len(points), 128):
-                client.upsert(self.collection, points[start : start + 128])
-        except BaseException:
-            client.close()
-            raise
-        self.vector_client = client
-        return client
+                if self._vector_stamp == vector_revision(connection):
+                    return self.vector_client
+            self.close()
+        self.vector_client, self._vector_stamp = build_qdrant_client(
+            self._connect,
+            self.root / "qdrant",
+            self.collection,
+            self.settings,
+        )
+        return self.vector_client
 
     def search(
         self,
@@ -466,37 +514,59 @@ class PaperLibrary:
         top_k: int = 5,
         mode: str = "auto",
     ) -> dict[str, Any]:
-        """执行关键词、云端向量或 RRF 混合检索。
-
-        Parameters
-        ----------
-        query : str
-            问题或检索词。
-        paper_ids : list[str] | None
-            可选的论文范围，空列表表示不检索任何论文。
-        top_k : int
-            返回数量，范围为 1 到 8。
-        mode : str
-            auto、keyword、dense 或 hybrid；auto 在未配向量接口时明确降级。
+        """自动模式遇到向量传输故障时保留范围并降级，显式模式仍上报故障。
 
         Returns
         -------
-        dict
-            实际检索模式、结果及配置限制说明。
+        dict[str, Any]
+            检索结果与分阶段耗时；降级原因不包含服务响应或凭据。
         """
+        started = time.perf_counter()
+        try:
+            result = self._search(query, paper_ids, top_k, mode)
+        except (
+            OSError,
+            TimeoutError,
+            APIConnectionError,
+            APIStatusError,
+            ResponseHandlingException,
+            UnexpectedResponse,
+        ) as error:
+            if mode != "auto":
+                raise
+            result = self._search(query, paper_ids, top_k, "keyword")
+            result["notice"] = "向量服务暂不可用，已在相同资料范围内降级为关键词检索。"
+            result["diagnostics"].update(
+                requested_mode=mode,
+                fallback={
+                    "from": "hybrid",
+                    "to": "keyword",
+                    "error_type": type(error).__name__,
+                },
+            )
+        result.setdefault("diagnostics", {})["total_seconds"] = (
+            time.perf_counter() - started
+        )
+        return result
+
+    def _search(
+        self,
+        query: str,
+        paper_ids: list[str] | None = None,
+        top_k: int = 5,
+        mode: str = "auto",
+    ) -> dict[str, Any]:
+        """执行关键词、云端向量或 RRF 混合检索。"""
         if not query.strip() or len(query) > 2000:
             raise ValueError("检索问题必须为 1 到 2000 个字符。")
         if mode not in {"auto", "keyword", "dense", "hybrid"} or not 1 <= top_k <= 8:
             raise ValueError("检索模式或 top_k 不合法。")
-        available = bool(self.settings.embedding_enabled or self.embedder)
+        available = self._has_embedding_backend()
         actual_mode = ("hybrid" if available else "keyword") if mode == "auto" else mode
         if actual_mode in {"dense", "hybrid"} and not available:
             raise ValueError("云端 Embedding 未配置，不能使用向量或混合检索。")
         if paper_ids is not None:
-            if len(paper_ids) > 500:
-                raise ValueError("单次知识库最多包含 500 份资料。")
-            for paper_id in paper_ids:
-                self.get_paper(paper_id)
+            self._validate_scope(paper_ids)
         if paper_ids == []:
             return {"mode": actual_mode, "matches": [], "notice": "没有选定论文。"}
         rankings: list[list[str]] = []
@@ -513,25 +583,12 @@ class PaperLibrary:
         if mode == "auto" and not available:
             notices.append("未配置云端 Embedding，当前为关键词检索。")
         if actual_mode in {"dense", "hybrid"}:
-            with closing(self._connect()) as connection:
-                rows = connection.execute(
-                    "SELECT paper_id, text FROM passages"
-                ).fetchall()
-                cached = {
-                    row[0]
-                    for row in connection.execute(
-                        "SELECT text_hash FROM embedding_cache WHERE profile=?",
-                        (self.settings.embedding_profile,),
-                    )
-                }
-            selected = [
-                row for row in rows if paper_ids is None or row["paper_id"] in paper_ids
-            ]
-            covered = sum(
-                hashlib.sha256(row["text"].encode()).hexdigest() in cached
-                for row in selected
+            selected_count, covered = vector_coverage(
+                self._connect, self.settings, paper_ids
             )
-            diagnostics.update(selected_chunks=len(selected), vectorized_chunks=covered)
+            diagnostics.update(
+                selected_chunks=selected_count, vectorized_chunks=covered
+            )
             if not covered:
                 if mode != "auto":
                     raise ValueError("所选论文没有当前模型的向量，请先运行 embed。")
@@ -540,69 +597,28 @@ class PaperLibrary:
                     "所选论文没有当前模型的向量，当前使用关键词检索；"
                     "可运行 embed 补建。"
                 )
-            elif covered < len(selected):
+            elif covered < selected_count:
                 notices.append("部分片段尚无当前模型向量，向量检索只覆盖已向量化片段。")
         tokens = list(dict.fromkeys(lexical_tokens(query)))[:40]
-        if actual_mode != "dense" and tokens:
-            expression = " OR ".join('"' + token + '"' for token in tokens)
-            parameters: list[Any] = [expression]
-            scope = ""
-            if paper_ids:
-                scope = " AND c.paper_id IN (" + ",".join("?" for _ in paper_ids) + ")"
-                parameters.extend(paper_ids)
-            parameters.append(top_k * 3)
-            with closing(self._connect()) as connection:
-                rows = connection.execute(
-                    "SELECT f.chunk_id, bm25(passages_fts) AS score "
-                    "FROM passages_fts f "
-                    "JOIN passages c USING(chunk_id) "
-                    "WHERE passages_fts MATCH ?"
-                    + scope
-                    + " ORDER BY bm25(passages_fts) LIMIT ?",
-                    parameters,
-                ).fetchall()
-            rankings.append([row[0] for row in rows])
-            diagnostics["keyword_candidates"] = [
-                {"chunk_id": row[0], "rank": rank, "bm25": row[1]}
-                for rank, row in enumerate(rows, 1)
-            ]
+        if actual_mode != "dense":
+            keyword_query = build_keyword_query(tokens, paper_ids, top_k)
+            if keyword_query is not None:
+                keyword_started = time.perf_counter()
+                sql, parameters = keyword_query
+                with closing(self._connect()) as connection:
+                    rows = connection.execute(sql, parameters).fetchall()
+                rankings.append([row[0] for row in rows])
+                diagnostics["keyword_candidates"] = [
+                    {"chunk_id": row[0], "rank": rank, "bm25": row[1]}
+                    for rank, row in enumerate(rows, 1)
+                ]
+                diagnostics["keyword_seconds"] = time.perf_counter() - keyword_started
         if actual_mode in {"dense", "hybrid"}:
+            dense_started = time.perf_counter()
             if self.embedder is None:
                 self.embedder = create_embedder(self.settings)
-            query_hash = hashlib.sha256(query.encode()).hexdigest()
-            with closing(self._connect()) as connection:
-                cached_query = connection.execute(
-                    "SELECT vector FROM embedding_cache "
-                    "WHERE profile=? AND text_hash=?",
-                    (self.settings.embedding_profile, query_hash),
-                ).fetchone()
-            if cached_query:
-                vector = json.loads(cached_query[0])
-            else:
-                vector = normalized_vectors(
-                    [self.embedder.embed_query(query)],
-                    self.settings.embedding_dimensions,
-                )[0].tolist()
-                with closing(self._connect()) as connection, connection:
-                    connection.execute(
-                        "INSERT OR REPLACE INTO embedding_cache VALUES (?, ?, ?)",
-                        (
-                            self.settings.embedding_profile,
-                            query_hash,
-                            json.dumps(vector),
-                        ),
-                    )
-            query_filter = (
-                # 缓存观测写在查询完成后，不改变检索语义。
-                None
-                if paper_ids is None
-                else models.Filter(
-                    must=[
-                        models.FieldCondition(
-                            key="paper_id", match=models.MatchAny(any=paper_ids)
-                        )
-                    ]
-                )
+            vector, cache_hit = get_or_embed_query(
+                self._connect, self.settings, self.embedder, query
             )
             with self.lock:
                 hits = (
@@ -610,7 +626,7 @@ class PaperLibrary:
                     .query_points(
                         self.collection,
                         query=vector,
-                        query_filter=query_filter,
+                        query_filter=paper_scope_filter(paper_ids),
                         limit=top_k * 3,
                         score_threshold=0.2,
                     )
@@ -619,28 +635,31 @@ class PaperLibrary:
             rankings.append(
                 [str(hit.payload["chunk_id"]) for hit in hits if hit.payload]
             )
-            diagnostics["query_embedding_cache_hit"] = cached_query is not None
+            diagnostics["query_embedding_cache_hit"] = cache_hit
             diagnostics["dense_candidates"] = [
                 {"chunk_id": hit.payload["chunk_id"], "rank": rank, "cosine": hit.score}
                 for rank, hit in enumerate(hits, 1)
                 if hit.payload
             ]
-        ids = reciprocal_rank_fusion(rankings, top_k)
-        scores: dict[str, float] = {}
-        for ranking in rankings:
-            for rank, identifier in enumerate(dict.fromkeys(ranking), 1):
-                scores[identifier] = scores.get(identifier, 0.0) + 1.0 / (60 + rank)
+            diagnostics["dense_seconds"] = time.perf_counter() - dense_started
+        fusion_started = time.perf_counter()
+        scores = reciprocal_rank_fusion_scores(rankings)
+        ordered = sorted(scores, key=lambda key: (-scores[key], key))
+        ids = ordered[:top_k]
         diagnostics["fused_candidates"] = [
             {
                 "chunk_id": identifier,
                 "rrf_score": scores[identifier],
                 "selected": identifier in ids,
             }
-            for identifier in sorted(scores, key=lambda item: (-scores[item], item))
+            for identifier in ordered
         ]
+        diagnostics["fusion_seconds"] = time.perf_counter() - fusion_started
+        diagnostics["original_query"] = query
+        diagnostics["keyword_query_tokens"] = tokens
         return {
             "mode": actual_mode,
-            "matches": [self.read_passage(chunk_id) for chunk_id in ids],
+            "matches": self._read_passages(ids),
             "notice": " ".join(notices),
             "diagnostics": diagnostics,
         }

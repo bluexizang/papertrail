@@ -1,0 +1,30 @@
+{
+  "status": "OK",
+  "tasks": 120,
+  "corpus_files": 100,
+  "question_types": {
+    "extractive": 38,
+    "abstractive": 38,
+    "boolean": 19,
+    "unanswerable": 25
+  },
+  "question_splits": {
+    "test": 86,
+    "dev": 34
+  },
+  "evidence_associations_checked": 158,
+  "scope": "source text anchors and data hashes; no semantic/human review; no API calls",
+  "dataset_version": "papertrail-qasper-anchors-v1",
+  "labels_sha256": "4a0d28343f0f4afe19de29bc91d84f62a52f9db40c5c018e7fa77caa94e2e30f",
+  "manifest_sha256": "03f4917241da7f553ff4707e59b8d1358c07620df677059ee9b29a013f7fb52c",
+  "source_dev_sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+  "paper_splits": {
+    "dev": 30,
+    "test": 70,
+    "overlap": 0
+  },
+  "gold_claims_nonempty": 0,
+  "difficulty_values": [
+    "unrated"
+  ]
+}

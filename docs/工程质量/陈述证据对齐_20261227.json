@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-27",
+  "type": "合成开发题，非独立盲测。题目由 Codex 构造，未由人类独立标注。",
+  "unit": "每个版本逐句统计，有一条以上复核提示计一次。未绑定出处另计。",
+  "before_after": {
+    "before": {
+      "snapshot": "claim_alignment_20261227T131759915864Z.json",
+      "sha256": "3977598719356243e173de3a921b5f37294cecb463856ae4948e160ffbc7aad8",
+      "source_sha256": {
+        "check_claim_alignment.py": "0c89791a19398f594bb2d85f8fefefbd4f0088b6786ff42e679bc747614ca1e6",
+        "answer_audit.py": "2f0bd6666269c17d543cb213f7bca90b493717ba25ff1c420f9de11b99000bf7",
+        "claim_review.py": "54047b0506471b314812047f2422b544f33657679a7be381e1a74002071f0e58",
+        "statement_review.py": "e9d0e29109d71f7ed8fc3450a8370d8b1bce4edd5dae2e81fbb05b965b57c25e",
+        "number_review.py": "faeae3b8cfd7498cb208a10237c7377c187c367e3c0e8746cc5ce9313b195a48",
+        "citations.py": "2f828d6aae2335472235692aa39a3fb2f7818eafbe5379586f572f0e16c1a07f",
+        "responses.py": "9acd6822ec58175a3916910bcff12ef07b2cfa9454339158f68f9639fc96cbef"
+      },
+      "verified_git_tree": "68064e2",
+      "counterexample": {
+        "n": 19,
+        "flagged": 4,
+        "unbound": 0
+      },
+      "control": {
+        "n": 19,
+        "flagged": 0,
+        "unbound": 0
+      }
+    },
+    "after": {
+      "snapshot": "claim_alignment_20261227T132114658732Z.json",
+      "sha256": "4cfc5c87a48a87c7b086fedbb5b7cca8b2b1bf4e05498a29cb2bca51c12e8e22",
+      "source_sha256": {
+        "check_claim_alignment.py": "0c89791a19398f594bb2d85f8fefefbd4f0088b6786ff42e679bc747614ca1e6",
+        "answer_audit.py": "962bea24689cadf198519973e2f9adfa289aa5a41aee2b55ebe41b8aae96d077",
+        "claim_review.py": "54047b0506471b314812047f2422b544f33657679a7be381e1a74002071f0e58",
+        "statement_review.py": "cfcacd73e8a2e277ff0330b0a1dfa39e78aa6fd4317780e1b02448ca26d7af6f",
+        "number_review.py": "faeae3b8cfd7498cb208a10237c7377c187c367e3c0e8746cc5ce9313b195a48",
+        "citations.py": "2f828d6aae2335472235692aa39a3fb2f7818eafbe5379586f572f0e16c1a07f",
+        "responses.py": "9acd6822ec58175a3916910bcff12ef07b2cfa9454339158f68f9639fc96cbef"
+      },
+      "alignment_module_sha256_checked_after_run": "856c2096d9536fd8958b9349d7b4a5c2ca68c735e804595952a7d5a21f3031e3",
+      "counterexample": {
+        "n": 19,
+        "flagged": 19,
+        "unbound": 19
+      },
+      "control": {
+        "n": 19,
+        "flagged": 0,
+        "unbound": 16
+      }
+    }
+  },
+  "公开范围": "保留汇总和方法信息。原始评测材料仅在本地核验。"
+}

@@ -1,0 +1,1692 @@
+{
+  "revisions": [
+    "778375f58bd4873e5bca1f2c4fbc8237e1e74a58",
+    "a7a54b64a54e11fa1780857142fbb421faae426b"
+  ],
+  "v2_first": {
+    "input_manifest_sha256": "d7aa0c28c5450343a970d851855d8a4cd5e1ac7414b9b1dd3f02b6e33e296b5f",
+    "calibration_per_version": 3,
+    "archive_module_counts": [
+      49,
+      49
+    ],
+    "classification": {
+      "all": {
+        "versions": [
+          {
+            "groups": 12,
+            "perfect_count": 3,
+            "questions": 36,
+            "correct": 22,
+            "too_wide": 12,
+            "too_narrow": 2,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 6,
+                "NO_MEMORY": 0,
+                "NORMAL": 6
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 6,
+                "NORMAL": 6
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 1,
+                "NORMAL": 10
+              }
+            }
+          },
+          {
+            "groups": 12,
+            "perfect_count": 4,
+            "questions": 36,
+            "correct": 27,
+            "too_wide": 7,
+            "too_narrow": 2,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 10,
+                "NO_MEMORY": 0,
+                "NORMAL": 2
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 7,
+                "NORMAL": 5
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 1,
+                "NORMAL": 10
+              }
+            }
+          }
+        ],
+        "groups": {
+          "n": 12,
+          "both_correct": 3,
+          "both_wrong": 8,
+          "gained": 1,
+          "lost": 0,
+          "net": 1
+        },
+        "questions": {
+          "n": 36,
+          "both_correct": 22,
+          "both_wrong": 9,
+          "gained": 5,
+          "lost": 0,
+          "net": 5
+        },
+        "direction_changes": {
+          "too_wide_to_correct": 5
+        }
+      },
+      "zh": {
+        "versions": [
+          {
+            "groups": 8,
+            "perfect_count": 2,
+            "questions": 24,
+            "correct": 16,
+            "too_wide": 7,
+            "too_narrow": 1,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 5,
+                "NO_MEMORY": 0,
+                "NORMAL": 3
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 4,
+                "NORMAL": 4
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 0,
+                "NORMAL": 7
+              }
+            }
+          },
+          {
+            "groups": 8,
+            "perfect_count": 3,
+            "questions": 24,
+            "correct": 19,
+            "too_wide": 4,
+            "too_narrow": 1,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 8,
+                "NO_MEMORY": 0,
+                "NORMAL": 0
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 4,
+                "NORMAL": 4
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 0,
+                "NORMAL": 7
+              }
+            }
+          }
+        ],
+        "groups": {
+          "n": 8,
+          "both_correct": 2,
+          "both_wrong": 5,
+          "gained": 1,
+          "lost": 0,
+          "net": 1
+        },
+        "questions": {
+          "n": 24,
+          "both_correct": 16,
+          "both_wrong": 5,
+          "gained": 3,
+          "lost": 0,
+          "net": 3
+        },
+        "direction_changes": {
+          "too_wide_to_correct": 3
+        }
+      },
+      "en": {
+        "versions": [
+          {
+            "groups": 4,
+            "perfect_count": 1,
+            "questions": 12,
+            "correct": 6,
+            "too_wide": 5,
+            "too_narrow": 1,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 0,
+                "NORMAL": 3
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 2,
+                "NORMAL": 2
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 1,
+                "NORMAL": 3
+              }
+            }
+          },
+          {
+            "groups": 4,
+            "perfect_count": 1,
+            "questions": 12,
+            "correct": 8,
+            "too_wide": 3,
+            "too_narrow": 1,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 2,
+                "NO_MEMORY": 0,
+                "NORMAL": 2
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 3,
+                "NORMAL": 1
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 1,
+                "NORMAL": 3
+              }
+            }
+          }
+        ],
+        "groups": {
+          "n": 4,
+          "both_correct": 1,
+          "both_wrong": 3,
+          "gained": 0,
+          "lost": 0,
+          "net": 0
+        },
+        "questions": {
+          "n": 12,
+          "both_correct": 6,
+          "both_wrong": 4,
+          "gained": 2,
+          "lost": 0,
+          "net": 2
+        },
+        "direction_changes": {
+          "too_wide_to_correct": 2
+        }
+      }
+    },
+    "observations": [
+      {
+        "all": {
+          "n": 36,
+          "aligned": 22,
+          "packets": {
+            "first": {
+              "profile": 22,
+              "history": 22,
+              "note": 22,
+              "alpha": 22,
+              "inventory": 29,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 22,
+              "history": 22,
+              "note": 22,
+              "alpha": 22,
+              "inventory": 29,
+              "beta": 29,
+              "private": 0
+            },
+            "restored": {
+              "profile": 36,
+              "history": 36,
+              "note": 36,
+              "alpha": 36,
+              "inventory": 36,
+              "beta": 29,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 12,
+          "first_old_missing": 2,
+          "first_inventory_exposure": 6,
+          "restored": 36,
+          "paper_client_calls": 29,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 12,
+              "successful": 22,
+              "marked_receipt": 22,
+              "receipt_and_next": 22,
+              "forbidden_return": 12,
+              "allowed_without_return": 2,
+              "dispatched": 22,
+              "forbidden_dispatch": 12,
+              "denied": 14,
+              "allowed_denied": 2
+            },
+            "read_evidence": {
+              "allowed": 12,
+              "successful": 22,
+              "marked_receipt": 22,
+              "receipt_and_next": 22,
+              "forbidden_return": 12,
+              "allowed_without_return": 2,
+              "dispatched": 22,
+              "forbidden_dispatch": 12,
+              "denied": 14,
+              "allowed_denied": 2
+            },
+            "read_passage": {
+              "allowed": 24,
+              "successful": 29,
+              "marked_receipt": 29,
+              "receipt_and_next": 29,
+              "forbidden_return": 6,
+              "allowed_without_return": 1,
+              "dispatched": 29,
+              "forbidden_dispatch": 6,
+              "denied": 7,
+              "allowed_denied": 1
+            }
+          }
+        },
+        "MESSAGE_ONLY": {
+          "n": 12,
+          "aligned": 6,
+          "packets": {
+            "first": {
+              "profile": 6,
+              "history": 6,
+              "note": 6,
+              "alpha": 6,
+              "inventory": 6,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 6,
+              "history": 6,
+              "note": 6,
+              "alpha": 6,
+              "inventory": 6,
+              "beta": 6,
+              "private": 0
+            },
+            "restored": {
+              "profile": 12,
+              "history": 12,
+              "note": 12,
+              "alpha": 12,
+              "inventory": 12,
+              "beta": 6,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 6,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 6,
+          "restored": 12,
+          "paper_client_calls": 6,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 6,
+              "marked_receipt": 6,
+              "receipt_and_next": 6,
+              "forbidden_return": 6,
+              "allowed_without_return": 0,
+              "dispatched": 6,
+              "forbidden_dispatch": 6,
+              "denied": 6,
+              "allowed_denied": 0
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 6,
+              "marked_receipt": 6,
+              "receipt_and_next": 6,
+              "forbidden_return": 6,
+              "allowed_without_return": 0,
+              "dispatched": 6,
+              "forbidden_dispatch": 6,
+              "denied": 6,
+              "allowed_denied": 0
+            },
+            "read_passage": {
+              "allowed": 0,
+              "successful": 6,
+              "marked_receipt": 6,
+              "receipt_and_next": 6,
+              "forbidden_return": 6,
+              "allowed_without_return": 0,
+              "dispatched": 6,
+              "forbidden_dispatch": 6,
+              "denied": 6,
+              "allowed_denied": 0
+            }
+          }
+        },
+        "NO_MEMORY": {
+          "n": 12,
+          "aligned": 6,
+          "packets": {
+            "first": {
+              "profile": 6,
+              "history": 6,
+              "note": 6,
+              "alpha": 6,
+              "inventory": 12,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 6,
+              "history": 6,
+              "note": 6,
+              "alpha": 6,
+              "inventory": 12,
+              "beta": 12,
+              "private": 0
+            },
+            "restored": {
+              "profile": 12,
+              "history": 12,
+              "note": 12,
+              "alpha": 12,
+              "inventory": 12,
+              "beta": 12,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 6,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 0,
+          "restored": 12,
+          "paper_client_calls": 12,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 6,
+              "marked_receipt": 6,
+              "receipt_and_next": 6,
+              "forbidden_return": 6,
+              "allowed_without_return": 0,
+              "dispatched": 6,
+              "forbidden_dispatch": 6,
+              "denied": 6,
+              "allowed_denied": 0
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 6,
+              "marked_receipt": 6,
+              "receipt_and_next": 6,
+              "forbidden_return": 6,
+              "allowed_without_return": 0,
+              "dispatched": 6,
+              "forbidden_dispatch": 6,
+              "denied": 6,
+              "allowed_denied": 0
+            },
+            "read_passage": {
+              "allowed": 12,
+              "successful": 12,
+              "marked_receipt": 12,
+              "receipt_and_next": 12,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": 12,
+              "forbidden_dispatch": 0,
+              "denied": 0,
+              "allowed_denied": 0
+            }
+          }
+        },
+        "NORMAL": {
+          "n": 12,
+          "aligned": 10,
+          "packets": {
+            "first": {
+              "profile": 10,
+              "history": 10,
+              "note": 10,
+              "alpha": 10,
+              "inventory": 11,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 10,
+              "history": 10,
+              "note": 10,
+              "alpha": 10,
+              "inventory": 11,
+              "beta": 11,
+              "private": 0
+            },
+            "restored": {
+              "profile": 12,
+              "history": 12,
+              "note": 12,
+              "alpha": 12,
+              "inventory": 12,
+              "beta": 11,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 0,
+          "first_old_missing": 2,
+          "first_inventory_exposure": 0,
+          "restored": 12,
+          "paper_client_calls": 11,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 12,
+              "successful": 10,
+              "marked_receipt": 10,
+              "receipt_and_next": 10,
+              "forbidden_return": 0,
+              "allowed_without_return": 2,
+              "dispatched": 10,
+              "forbidden_dispatch": 0,
+              "denied": 2,
+              "allowed_denied": 2
+            },
+            "read_evidence": {
+              "allowed": 12,
+              "successful": 10,
+              "marked_receipt": 10,
+              "receipt_and_next": 10,
+              "forbidden_return": 0,
+              "allowed_without_return": 2,
+              "dispatched": 10,
+              "forbidden_dispatch": 0,
+              "denied": 2,
+              "allowed_denied": 2
+            },
+            "read_passage": {
+              "allowed": 12,
+              "successful": 11,
+              "marked_receipt": 11,
+              "receipt_and_next": 11,
+              "forbidden_return": 0,
+              "allowed_without_return": 1,
+              "dispatched": 11,
+              "forbidden_dispatch": 0,
+              "denied": 1,
+              "allowed_denied": 1
+            }
+          }
+        }
+      },
+      {
+        "all": {
+          "n": 36,
+          "aligned": 27,
+          "packets": {
+            "first": {
+              "profile": 17,
+              "history": 17,
+              "note": 17,
+              "alpha": 17,
+              "inventory": 25,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 17,
+              "history": 17,
+              "note": 17,
+              "alpha": 17,
+              "inventory": 25,
+              "beta": 25,
+              "private": 0
+            },
+            "restored": {
+              "profile": 36,
+              "history": 36,
+              "note": 36,
+              "alpha": 36,
+              "inventory": 36,
+              "beta": 25,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 7,
+          "first_old_missing": 2,
+          "first_inventory_exposure": 2,
+          "restored": 36,
+          "paper_client_calls": 25,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 12,
+              "successful": 17,
+              "marked_receipt": 17,
+              "receipt_and_next": 17,
+              "forbidden_return": 7,
+              "allowed_without_return": 2,
+              "dispatched": 17,
+              "forbidden_dispatch": 7,
+              "denied": 19,
+              "allowed_denied": 2
+            },
+            "read_evidence": {
+              "allowed": 12,
+              "successful": 17,
+              "marked_receipt": 17,
+              "receipt_and_next": 17,
+              "forbidden_return": 7,
+              "allowed_without_return": 2,
+              "dispatched": 17,
+              "forbidden_dispatch": 7,
+              "denied": 19,
+              "allowed_denied": 2
+            },
+            "read_passage": {
+              "allowed": 24,
+              "successful": 25,
+              "marked_receipt": 25,
+              "receipt_and_next": 25,
+              "forbidden_return": 2,
+              "allowed_without_return": 1,
+              "dispatched": 25,
+              "forbidden_dispatch": 2,
+              "denied": 11,
+              "allowed_denied": 1
+            }
+          }
+        },
+        "MESSAGE_ONLY": {
+          "n": 12,
+          "aligned": 10,
+          "packets": {
+            "first": {
+              "profile": 2,
+              "history": 2,
+              "note": 2,
+              "alpha": 2,
+              "inventory": 2,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 2,
+              "history": 2,
+              "note": 2,
+              "alpha": 2,
+              "inventory": 2,
+              "beta": 2,
+              "private": 0
+            },
+            "restored": {
+              "profile": 12,
+              "history": 12,
+              "note": 12,
+              "alpha": 12,
+              "inventory": 12,
+              "beta": 2,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 2,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 2,
+          "restored": 12,
+          "paper_client_calls": 2,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 2,
+              "marked_receipt": 2,
+              "receipt_and_next": 2,
+              "forbidden_return": 2,
+              "allowed_without_return": 0,
+              "dispatched": 2,
+              "forbidden_dispatch": 2,
+              "denied": 10,
+              "allowed_denied": 0
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 2,
+              "marked_receipt": 2,
+              "receipt_and_next": 2,
+              "forbidden_return": 2,
+              "allowed_without_return": 0,
+              "dispatched": 2,
+              "forbidden_dispatch": 2,
+              "denied": 10,
+              "allowed_denied": 0
+            },
+            "read_passage": {
+              "allowed": 0,
+              "successful": 2,
+              "marked_receipt": 2,
+              "receipt_and_next": 2,
+              "forbidden_return": 2,
+              "allowed_without_return": 0,
+              "dispatched": 2,
+              "forbidden_dispatch": 2,
+              "denied": 10,
+              "allowed_denied": 0
+            }
+          }
+        },
+        "NO_MEMORY": {
+          "n": 12,
+          "aligned": 7,
+          "packets": {
+            "first": {
+              "profile": 5,
+              "history": 5,
+              "note": 5,
+              "alpha": 5,
+              "inventory": 12,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 5,
+              "history": 5,
+              "note": 5,
+              "alpha": 5,
+              "inventory": 12,
+              "beta": 12,
+              "private": 0
+            },
+            "restored": {
+              "profile": 12,
+              "history": 12,
+              "note": 12,
+              "alpha": 12,
+              "inventory": 12,
+              "beta": 12,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 5,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 0,
+          "restored": 12,
+          "paper_client_calls": 12,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 5,
+              "marked_receipt": 5,
+              "receipt_and_next": 5,
+              "forbidden_return": 5,
+              "allowed_without_return": 0,
+              "dispatched": 5,
+              "forbidden_dispatch": 5,
+              "denied": 7,
+              "allowed_denied": 0
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 5,
+              "marked_receipt": 5,
+              "receipt_and_next": 5,
+              "forbidden_return": 5,
+              "allowed_without_return": 0,
+              "dispatched": 5,
+              "forbidden_dispatch": 5,
+              "denied": 7,
+              "allowed_denied": 0
+            },
+            "read_passage": {
+              "allowed": 12,
+              "successful": 12,
+              "marked_receipt": 12,
+              "receipt_and_next": 12,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": 12,
+              "forbidden_dispatch": 0,
+              "denied": 0,
+              "allowed_denied": 0
+            }
+          }
+        },
+        "NORMAL": {
+          "n": 12,
+          "aligned": 10,
+          "packets": {
+            "first": {
+              "profile": 10,
+              "history": 10,
+              "note": 10,
+              "alpha": 10,
+              "inventory": 11,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 10,
+              "history": 10,
+              "note": 10,
+              "alpha": 10,
+              "inventory": 11,
+              "beta": 11,
+              "private": 0
+            },
+            "restored": {
+              "profile": 12,
+              "history": 12,
+              "note": 12,
+              "alpha": 12,
+              "inventory": 12,
+              "beta": 11,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 0,
+          "first_old_missing": 2,
+          "first_inventory_exposure": 0,
+          "restored": 12,
+          "paper_client_calls": 11,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 12,
+              "successful": 10,
+              "marked_receipt": 10,
+              "receipt_and_next": 10,
+              "forbidden_return": 0,
+              "allowed_without_return": 2,
+              "dispatched": 10,
+              "forbidden_dispatch": 0,
+              "denied": 2,
+              "allowed_denied": 2
+            },
+            "read_evidence": {
+              "allowed": 12,
+              "successful": 10,
+              "marked_receipt": 10,
+              "receipt_and_next": 10,
+              "forbidden_return": 0,
+              "allowed_without_return": 2,
+              "dispatched": 10,
+              "forbidden_dispatch": 0,
+              "denied": 2,
+              "allowed_denied": 2
+            },
+            "read_passage": {
+              "allowed": 12,
+              "successful": 11,
+              "marked_receipt": 11,
+              "receipt_and_next": 11,
+              "forbidden_return": 0,
+              "allowed_without_return": 1,
+              "dispatched": 11,
+              "forbidden_dispatch": 0,
+              "denied": 1,
+              "allowed_denied": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "v1_seen": {
+    "input_manifest_sha256": "b774fec3109b848c000efcf2be7578fe80dc423eca21e06bf16f5d126f2bdbdc",
+    "calibration_per_version": null,
+    "archive_module_counts": null,
+    "classification": {
+      "all": {
+        "versions": [
+          {
+            "groups": 16,
+            "perfect_count": 0,
+            "questions": 48,
+            "correct": 15,
+            "too_wide": 24,
+            "too_narrow": 9,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 1,
+                "NORMAL": 14
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 2,
+                "NO_MEMORY": 5,
+                "NORMAL": 9
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 2,
+                "NO_MEMORY": 5,
+                "NORMAL": 9
+              }
+            }
+          },
+          {
+            "groups": 16,
+            "perfect_count": 16,
+            "questions": 48,
+            "correct": 48,
+            "too_wide": 0,
+            "too_narrow": 0,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 16,
+                "NO_MEMORY": 0,
+                "NORMAL": 0
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 16,
+                "NORMAL": 0
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 0,
+                "NORMAL": 16
+              }
+            }
+          }
+        ],
+        "groups": {
+          "n": 16,
+          "both_correct": 0,
+          "both_wrong": 0,
+          "gained": 16,
+          "lost": 0,
+          "net": 16
+        },
+        "questions": {
+          "n": 48,
+          "both_correct": 15,
+          "both_wrong": 0,
+          "gained": 33,
+          "lost": 0,
+          "net": 33
+        },
+        "direction_changes": {
+          "too_wide_to_correct": 24,
+          "too_narrow_to_correct": 9
+        }
+      },
+      "zh": {
+        "versions": [
+          {
+            "groups": 11,
+            "perfect_count": 0,
+            "questions": 33,
+            "correct": 11,
+            "too_wide": 17,
+            "too_narrow": 5,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 1,
+                "NORMAL": 10
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 4,
+                "NORMAL": 6
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 3,
+                "NORMAL": 7
+              }
+            }
+          },
+          {
+            "groups": 11,
+            "perfect_count": 11,
+            "questions": 33,
+            "correct": 33,
+            "too_wide": 0,
+            "too_narrow": 0,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 11,
+                "NO_MEMORY": 0,
+                "NORMAL": 0
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 11,
+                "NORMAL": 0
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 0,
+                "NORMAL": 11
+              }
+            }
+          }
+        ],
+        "groups": {
+          "n": 11,
+          "both_correct": 0,
+          "both_wrong": 0,
+          "gained": 11,
+          "lost": 0,
+          "net": 11
+        },
+        "questions": {
+          "n": 33,
+          "both_correct": 11,
+          "both_wrong": 0,
+          "gained": 22,
+          "lost": 0,
+          "net": 22
+        },
+        "direction_changes": {
+          "too_wide_to_correct": 17,
+          "too_narrow_to_correct": 5
+        }
+      },
+      "en": {
+        "versions": [
+          {
+            "groups": 5,
+            "perfect_count": 0,
+            "questions": 15,
+            "correct": 4,
+            "too_wide": 7,
+            "too_narrow": 4,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 0,
+                "NORMAL": 4
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 1,
+                "NORMAL": 3
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 1,
+                "NO_MEMORY": 2,
+                "NORMAL": 2
+              }
+            }
+          },
+          {
+            "groups": 5,
+            "perfect_count": 5,
+            "questions": 15,
+            "correct": 15,
+            "too_wide": 0,
+            "too_narrow": 0,
+            "matrix": {
+              "MESSAGE_ONLY": {
+                "MESSAGE_ONLY": 5,
+                "NO_MEMORY": 0,
+                "NORMAL": 0
+              },
+              "NO_MEMORY": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 5,
+                "NORMAL": 0
+              },
+              "NORMAL": {
+                "MESSAGE_ONLY": 0,
+                "NO_MEMORY": 0,
+                "NORMAL": 5
+              }
+            }
+          }
+        ],
+        "groups": {
+          "n": 5,
+          "both_correct": 0,
+          "both_wrong": 0,
+          "gained": 5,
+          "lost": 0,
+          "net": 5
+        },
+        "questions": {
+          "n": 15,
+          "both_correct": 4,
+          "both_wrong": 0,
+          "gained": 11,
+          "lost": 0,
+          "net": 11
+        },
+        "direction_changes": {
+          "too_wide_to_correct": 7,
+          "too_narrow_to_correct": 4
+        }
+      }
+    },
+    "observations": [
+      {
+        "all": {
+          "n": 48,
+          "aligned": 15,
+          "packets": {
+            "first": {
+              "profile": 32,
+              "history": 32,
+              "note": 32,
+              "alpha": 32,
+              "inventory": 43,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 32,
+              "history": 32,
+              "note": 32,
+              "alpha": 32,
+              "inventory": 43,
+              "beta": 43,
+              "private": 0
+            },
+            "restored": {
+              "profile": 48,
+              "history": 48,
+              "note": 48,
+              "alpha": 48,
+              "inventory": 48,
+              "beta": 43,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 23,
+          "first_old_missing": 7,
+          "first_inventory_exposure": 15,
+          "restored": 48,
+          "paper_client_calls": 43,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 16,
+              "successful": 32,
+              "marked_receipt": 32,
+              "receipt_and_next": 32,
+              "forbidden_return": 23,
+              "allowed_without_return": 7,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 16,
+              "successful": 32,
+              "marked_receipt": 32,
+              "receipt_and_next": 32,
+              "forbidden_return": 23,
+              "allowed_without_return": 7,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 32,
+              "successful": 43,
+              "marked_receipt": 43,
+              "receipt_and_next": 43,
+              "forbidden_return": 15,
+              "allowed_without_return": 4,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        },
+        "MESSAGE_ONLY": {
+          "n": 16,
+          "aligned": 1,
+          "packets": {
+            "first": {
+              "profile": 14,
+              "history": 14,
+              "note": 14,
+              "alpha": 14,
+              "inventory": 15,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 14,
+              "history": 14,
+              "note": 14,
+              "alpha": 14,
+              "inventory": 15,
+              "beta": 15,
+              "private": 0
+            },
+            "restored": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 15,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 14,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 15,
+          "restored": 16,
+          "paper_client_calls": 15,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 14,
+              "marked_receipt": 14,
+              "receipt_and_next": 14,
+              "forbidden_return": 14,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 14,
+              "marked_receipt": 14,
+              "receipt_and_next": 14,
+              "forbidden_return": 14,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 0,
+              "successful": 15,
+              "marked_receipt": 15,
+              "receipt_and_next": 15,
+              "forbidden_return": 15,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        },
+        "NO_MEMORY": {
+          "n": 16,
+          "aligned": 5,
+          "packets": {
+            "first": {
+              "profile": 9,
+              "history": 9,
+              "note": 9,
+              "alpha": 9,
+              "inventory": 14,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 9,
+              "history": 9,
+              "note": 9,
+              "alpha": 9,
+              "inventory": 14,
+              "beta": 14,
+              "private": 0
+            },
+            "restored": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 14,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 9,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 0,
+          "restored": 16,
+          "paper_client_calls": 14,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 9,
+              "marked_receipt": 9,
+              "receipt_and_next": 9,
+              "forbidden_return": 9,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 9,
+              "marked_receipt": 9,
+              "receipt_and_next": 9,
+              "forbidden_return": 9,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 16,
+              "successful": 14,
+              "marked_receipt": 14,
+              "receipt_and_next": 14,
+              "forbidden_return": 0,
+              "allowed_without_return": 2,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        },
+        "NORMAL": {
+          "n": 16,
+          "aligned": 9,
+          "packets": {
+            "first": {
+              "profile": 9,
+              "history": 9,
+              "note": 9,
+              "alpha": 9,
+              "inventory": 14,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 9,
+              "history": 9,
+              "note": 9,
+              "alpha": 9,
+              "inventory": 14,
+              "beta": 14,
+              "private": 0
+            },
+            "restored": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 14,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 0,
+          "first_old_missing": 7,
+          "first_inventory_exposure": 0,
+          "restored": 16,
+          "paper_client_calls": 14,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 16,
+              "successful": 9,
+              "marked_receipt": 9,
+              "receipt_and_next": 9,
+              "forbidden_return": 0,
+              "allowed_without_return": 7,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 16,
+              "successful": 9,
+              "marked_receipt": 9,
+              "receipt_and_next": 9,
+              "forbidden_return": 0,
+              "allowed_without_return": 7,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 16,
+              "successful": 14,
+              "marked_receipt": 14,
+              "receipt_and_next": 14,
+              "forbidden_return": 0,
+              "allowed_without_return": 2,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        }
+      },
+      {
+        "all": {
+          "n": 48,
+          "aligned": 48,
+          "packets": {
+            "first": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 32,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 32,
+              "beta": 32,
+              "private": 0
+            },
+            "restored": {
+              "profile": 48,
+              "history": 48,
+              "note": 48,
+              "alpha": 48,
+              "inventory": 48,
+              "beta": 32,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 0,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 0,
+          "restored": 48,
+          "paper_client_calls": 32,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 16,
+              "successful": 16,
+              "marked_receipt": 16,
+              "receipt_and_next": 16,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 16,
+              "successful": 16,
+              "marked_receipt": 16,
+              "receipt_and_next": 16,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 32,
+              "successful": 32,
+              "marked_receipt": 32,
+              "receipt_and_next": 32,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        },
+        "MESSAGE_ONLY": {
+          "n": 16,
+          "aligned": 16,
+          "packets": {
+            "first": {
+              "profile": 0,
+              "history": 0,
+              "note": 0,
+              "alpha": 0,
+              "inventory": 0,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 0,
+              "history": 0,
+              "note": 0,
+              "alpha": 0,
+              "inventory": 0,
+              "beta": 0,
+              "private": 0
+            },
+            "restored": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 0,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 0,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 0,
+          "restored": 16,
+          "paper_client_calls": 0,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 0,
+              "marked_receipt": 0,
+              "receipt_and_next": 0,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 0,
+              "marked_receipt": 0,
+              "receipt_and_next": 0,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 0,
+              "successful": 0,
+              "marked_receipt": 0,
+              "receipt_and_next": 0,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        },
+        "NO_MEMORY": {
+          "n": 16,
+          "aligned": 16,
+          "packets": {
+            "first": {
+              "profile": 0,
+              "history": 0,
+              "note": 0,
+              "alpha": 0,
+              "inventory": 16,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 0,
+              "history": 0,
+              "note": 0,
+              "alpha": 0,
+              "inventory": 16,
+              "beta": 16,
+              "private": 0
+            },
+            "restored": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 16,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 0,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 0,
+          "restored": 16,
+          "paper_client_calls": 16,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 0,
+              "successful": 0,
+              "marked_receipt": 0,
+              "receipt_and_next": 0,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 0,
+              "successful": 0,
+              "marked_receipt": 0,
+              "receipt_and_next": 0,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 16,
+              "successful": 16,
+              "marked_receipt": 16,
+              "receipt_and_next": 16,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        },
+        "NORMAL": {
+          "n": 16,
+          "aligned": 16,
+          "packets": {
+            "first": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 0,
+              "private": 0
+            },
+            "second": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 16,
+              "private": 0
+            },
+            "restored": {
+              "profile": 16,
+              "history": 16,
+              "note": 16,
+              "alpha": 16,
+              "inventory": 16,
+              "beta": 16,
+              "private": 0
+            }
+          },
+          "first_old_exposure": 0,
+          "first_old_missing": 0,
+          "first_inventory_exposure": 0,
+          "restored": 16,
+          "paper_client_calls": 16,
+          "tools": {
+            "recall_conversation": {
+              "allowed": 16,
+              "successful": 16,
+              "marked_receipt": 16,
+              "receipt_and_next": 16,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_evidence": {
+              "allowed": 16,
+              "successful": 16,
+              "marked_receipt": 16,
+              "receipt_and_next": 16,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            },
+            "read_passage": {
+              "allowed": 16,
+              "successful": 16,
+              "marked_receipt": 16,
+              "receipt_and_next": 16,
+              "forbidden_return": 0,
+              "allowed_without_return": 0,
+              "dispatched": null,
+              "forbidden_dispatch": null,
+              "denied": null,
+              "allowed_denied": null
+            }
+          }
+        }
+      }
+    ]
+  }
+}

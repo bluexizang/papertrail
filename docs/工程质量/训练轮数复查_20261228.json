@@ -1,0 +1,98 @@
+{
+  "revisions": {
+    "ecb6dfa": {
+      "commit": "ecb6dfa3e5c31d6b573dc57dbca23dd46f5874ba",
+      "extractor_blob": "371389a5a2aa108be3aaef87fbb94877c6a6a4a1",
+      "same_scores_as_saved_ecb6dfa": true
+    },
+    "1e75d8a": {
+      "commit": "1e75d8a3fd66fb4466ad4edee2892e56bc12c742",
+      "extractor_blob": "358d619209fbdd82619dcf604c10693762824746",
+      "same_scores_as_saved_ecb6dfa": true
+    },
+    "HEAD": {
+      "commit": "8dc3dca50e491dcc6efec70247b1b41cf80cbf55",
+      "extractor_blob": "358d619209fbdd82619dcf604c10693762824746",
+      "same_scores_as_saved_ecb6dfa": true
+    }
+  },
+  "baseline_report": "公开论文训练轮数_20261227.json#ecb6dfa",
+  "current": {
+    "fixture_sha256_lf": "e78c4f3fa7e1f295855e0ab8db9618cffa2f88c002daba1e8875d552c829ec52",
+    "source_sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+    "papers": 59,
+    "anchors": 96,
+    "categories": {
+      "fixed": 16,
+      "early_stopping": 14,
+      "approximate_or_convergence": 4,
+      "multiple": 11,
+      "schedule": 3,
+      "unclear": 2,
+      "range_or_max": 3,
+      "pretraining_only": 2,
+      "subtask_only": 4
+    },
+    "statuses": {
+      "found": 18,
+      "missing": 34,
+      "conflict": 7
+    },
+    "asserted": 18,
+    "fixed": 16,
+    "exact": 13,
+    "anchored": 13,
+    "anchored_precision": 0.7222222222222222,
+    "anchored_recall": 0.8125,
+    "unsupported_assertions": {
+      "early_stopping": 1,
+      "multiple": 2,
+      "unclear": 1,
+      "pretraining_only": 1
+    }
+  },
+  "caption_probe": {
+    "pipe_paragraph_mentions": [],
+    "papers_checked": 59,
+    "epoch_cells_changed_when_captions_removed": 0,
+    "epoch_mentions_count": 6
+  },
+  "after_epoch_patch": {
+    "scope": "same cohort after inspecting failures; no unseen validation",
+    "extractor_sha256_lf": "0a0146eba1a3235a0460730b41a1e44254b1b976b0d718c48ff68801da9fcb34",
+    "scores": {
+      "fixture_sha256_lf": "e78c4f3fa7e1f295855e0ab8db9618cffa2f88c002daba1e8875d552c829ec52",
+      "source_sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+      "papers": 59,
+      "anchors": 96,
+      "categories": {
+        "fixed": 16,
+        "early_stopping": 14,
+        "approximate_or_convergence": 4,
+        "multiple": 11,
+        "schedule": 3,
+        "unclear": 2,
+        "range_or_max": 3,
+        "pretraining_only": 2,
+        "subtask_only": 4
+      },
+      "statuses": {
+        "found": 18,
+        "missing": 34,
+        "conflict": 7
+      },
+      "asserted": 18,
+      "fixed": 16,
+      "exact": 15,
+      "anchored": 15,
+      "anchored_precision": 0.8333333333333334,
+      "anchored_recall": 0.9375,
+      "unsupported_assertions": {
+        "multiple": 2,
+        "pretraining_only": 1
+      }
+    },
+    "changed_count": 4
+  },
+  "公开范围": "保留汇总和方法信息。原始评测材料仅在本地核验。"
+}

@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PaperTrail · Agent 开发与后端设计面试图解</title>
+<style>
+:root{--ink:#162c34;--muted:#50636a;--line:#d7e0df;--green:#006956;--mint:#dcf3e8;--blue:#265990;--ice:#e8f0fb;--red:#a13c2c;--peach:#fae8df;--paper:#f6f7f3;--gold:#ffce76;--mono:Consolas,"SFMono-Regular","Microsoft YaHei",monospace;--font:"Microsoft YaHei","Noto Sans SC","PingFang SC",sans-serif}
+*{box-sizing:border-box}html{scroll-padding-top:92px}body{margin:0;color:var(--ink);font:16px/1.8 var(--font);background:var(--paper);overflow-wrap:anywhere}button,a,select,input{font:inherit}a{color:var(--green);text-underline-offset:3px}button,a.action{cursor:pointer;color:inherit;border:1px solid #bdcec9;background:#fff;padding:7px 15px;border-radius:7px;line-height:1.5;font-size:14px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:5px;justify-content:center}button:hover,a.action:hover{border-color:var(--green);color:var(--green)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f3a52b;outline-offset:3px}button:disabled{cursor:default;opacity:.45}
+button[aria-pressed=true],button.accent,.action.accent{background:var(--green);color:white;border-color:var(--green)}.inline{display:flex;align-items:center;flex-wrap:wrap;gap:8px}p{margin:0 0 12px}p:last-child{margin-bottom:0}h1,h2,h3,h4{line-height:1.35;margin:0;letter-spacing:-.025em;text-wrap:balance}h1{font-size:clamp(32px,3.7vw,56px);font-weight:750}h2{font-size:clamp(25px,2.7vw,39px);margin-bottom:11px}h3{font-size:21px;margin:0 0 10px}h4{font-size:17px;margin:0 0 5px}small,.muted,figcaption,.caption{color:var(--muted);font-size:14px;line-height:1.65}.caption{margin-top:10px}.mono,code,.kicker,.count{font-family:var(--mono);font-variant-numeric:tabular-nums}code{font-size:.94em;color:#125467;background:#edf3f4;border-radius:4px;padding:1px 4px;word-break:break-word}.kicker{display:block;font-size:13px;letter-spacing:1.5px;color:var(--green);font-weight:700;margin:0 0 10px}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}
+#app>header{height:66px;position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1380px)/2))}.brand{font:bold 23px/1 Bahnschrift,Arial,sans-serif;letter-spacing:-.8px;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}.brand svg{width:32px;height:32px}.brand i{font:500 13px var(--font);letter-spacing:.5px;color:var(--muted);border-left:1px solid var(--line);padding-left:14px;margin-left:5px}
+.frame{max-width:1424px;margin:auto;padding:30px 24px 75px;display:grid;grid-template-columns:216px minmax(0,1fr);gap:clamp(24px,3.6vw,64px)}
+aside{position:sticky;top:86px;height:fit-content;max-height:calc(100vh - 105px);overflow:auto;padding:0 5px 8px 0}nav a{display:flex;align-items:center;color:var(--muted);gap:12px;font-size:15px;text-decoration:none;border-radius:6px;padding:8px 10px;margin:2px 0;line-height:1.5}nav a b{font:14px var(--mono);color:#6b8184}nav a.active{color:var(--green);font-weight:700;background:#dcefe7;box-shadow:inset 3px 0 var(--green)}nav a:hover{color:var(--green);background:#e7eeeb}nav a.active b{color:var(--green)}.navtitle{display:block;margin:17px 9px 7px;font:bold 12px var(--mono);letter-spacing:1.25px;color:#587074}.navtitle:first-child{margin-top:7px}.progress{height:6px;border-radius:3px;background:#dce4df;margin:9px 0;overflow:hidden}.progress i{height:100%;display:block;background:var(--green)}#progress{margin:22px 10px 0;padding-top:13px;border-top:1px solid var(--line)}#progress small{font-size:13px}.mobile{display:none}
+main{min-width:0}main:focus{outline:none}.intro{padding:4px 0 19px}.intro p{font-size:17px;color:var(--muted);max-width:54em}.sheet{background:white;padding:clamp(18px,2.25vw,34px);border:1px solid var(--line);border-radius:14px;margin-bottom:20px;min-width:0}.sheet>*+h3{margin-top:23px}.line{border-top:1px solid var(--line);margin:18px 0}.two,.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.two>.sheet,.three>.sheet{margin-bottom:0}.band{padding:16px 19px;border-left:4px solid var(--green);background:#edf7f2;border-radius:0 8px 8px 0;margin:16px 0 0}.band.warn{background:#fff0e9;border-color:var(--red)}.band.sky{background:var(--ice);border-color:var(--blue)}.band strong{display:block;margin-bottom:4px}.tag{display:inline-block;background:var(--mint);padding:3px 9px;color:var(--green);border-radius:5px;font-size:13px;line-height:1.5;font-weight:650}.tag.r{color:var(--red);background:var(--peach)}.tag.b{color:var(--blue);background:var(--ice)}
+.hero{padding:clamp(25px,3vw,43px);border-radius:16px;background:#10383b;color:#fff;margin-bottom:18px;display:grid;grid-template-columns:1fr .93fr;align-items:center;gap:18px}.hero .kicker{color:#9ae0c6}.hero h1 span{color:#a2e7cb}.hero p{color:#d1e7e2;max-width:32em;margin:18px 0;font-size:16px}.hero a.action{border:none;background:#b5f0d4;color:#10383b;padding:11px 18px}.hero a.alt{color:#e0f4ed;background:transparent;border:1px solid #6b9996}.hero svg{width:100%;height:auto;display:block}
+.route{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:18px;align-items:center;padding:17px 0;border-top:1px solid var(--line)}.route .count{font-size:24px;color:var(--green);line-height:1.25;font-weight:700}.route p{color:var(--muted);font-size:15px}.routeTitle{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+figure{margin:12px 0 0}svg.diagram{width:100%;display:block;height:auto}svg text{font-family:var(--font)}svg .mon{font-family:var(--mono)}.steps{display:flex;gap:8px;margin:12px 0;align-items:stretch}.steps>*{min-width:0;flex:1}.steps>span{background:#edf5f1;padding:14px 10px;border-radius:8px;text-align:center;display:flex;flex-direction:column;justify-content:center}.steps>span:nth-of-type(even){background:var(--ice)}.steps>i{flex:none;display:grid;place-items:center;font:normal 20px var(--mono);color:#658481}.steps small{font-size:13px}.stepTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}.stepTitle>*{margin:0}.ref{font-size:13px;padding-top:13px;margin:18px 0 0;color:var(--muted);border-top:1px solid var(--line)}.ref a{margin-right:12px;display:inline-block}details{background:#fff;border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}summary{cursor:pointer;padding:13px 17px;font-weight:600}details>.more{padding:0 17px 16px}details[open] summary{color:var(--green)}pre{margin:10px 0 0;background:#142f36;color:#e1f1ef;font:14px/1.65 var(--mono);padding:17px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}pre i{font-style:normal;color:#9dc5c1;user-select:none}.nextprev{display:flex;justify-content:space-between;flex-wrap:wrap;gap:9px;margin-top:25px;padding-top:20px;border-top:1px solid var(--line)}.nextprev a{font-weight:600;text-decoration:none}.tbl{overflow-x:auto;margin-top:12px}table{width:100%;border-collapse:collapse;text-align:left;line-height:1.65;font-size:15px}td,th{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#43595c;background:#edf2f0;font-size:14px;font-weight:700}tr:last-child td{border-bottom:0}td:first-child{font-weight:650}tbody tr.selected{background:var(--mint)}.hcol{white-space:nowrap}
+ .trace{display:grid;grid-template-columns:minmax(250px,.9fr) 1.45fr;gap:22px;align-items:start}.track{display:grid;grid-template-columns:1fr;gap:4px}.track button{padding:7px 10px;justify-content:flex-start;gap:12px;font-weight:500;border-color:transparent;background:transparent;text-align:left}.track button[aria-pressed=true]{color:white;background:var(--green)}.track button em{font:13px var(--mono);font-style:normal;min-width:20px}.track .bad{color:var(--red);background:#fff0e9}.track .bad[aria-pressed=true]{background:var(--red)}.track button small{margin-left:auto;font:13px var(--mono);color:inherit}.live{padding:20px;background:#f2f6f4;border:1px solid var(--line);border-radius:12px}.live h3{margin:10px 0 8px;font-size:24px}.live .inline{margin-top:15px}.state{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:14px 0}.state div{display:flex;flex-direction:column;border-top:1px solid #cedcda;padding-top:5px}.state b{font:600 16px/1.5 var(--mono)}.changed{color:var(--green);background:#d8f0e4;padding-left:4px}.measure{display:grid;grid-template-columns:100px 1fr 80px;gap:14px;margin:13px 0;align-items:center;font-size:15px}.measure>span{background:#e6eeec;display:block;height:19px;border-radius:3px;overflow:hidden;position:relative}.measure>span i{height:100%;display:block;background:var(--green)}.measure b:last-child{text-align:right;font:600 16px var(--mono)}.measure.wide{grid-template-columns:148px 1fr 70px}.measure>span.limit::before{content:"";width:2px;height:100%;background:#142f36;position:absolute;left:62.5%;top:0}.switches{margin:12px 0 18px}.quiz label{display:block;border:1px solid var(--line);padding:11px 13px;border-radius:7px;margin:9px 0;cursor:pointer}.quiz label:has(input:checked){background:#e5f4ea;border-color:var(--green)}input[type=radio]{accent-color:var(--green);margin:0 9px 0 0}.quiz fieldset{min-width:0;padding:0;border:0;margin:0}.quiz legend{font-size:20px;font-weight:700;margin-bottom:9px}.deckQ{font-size:clamp(23px,2.4vw,34px);margin:25px 0;max-width:27em}.deckNums{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:16px 0}.deckNums button{justify-content:center;position:relative}.deckNums .marked:after{content:"✓";font-weight:bold;margin-left:4px}.quote{font-size:18px;line-height:1.85;border-left:3px solid #519981;padding:4px 0 4px 18px;margin:16px 0}.sourcegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.sourcegrid a{display:block;text-decoration:none;background:#eaf3ee;padding:14px;border-radius:7px}.sourcegrid a span{display:block;font-size:13px;color:var(--muted)}.stamp{font:700 13px var(--mono);letter-spacing:1px}.hide{display:none!important}#book{display:none}
+@media(max-width:1120px){.frame{grid-template-columns:182px minmax(0,1fr);gap:20px}.hero{grid-template-columns:1fr .95fr;padding:26px}.hero h1{font-size:36px}nav a{font-size:14px;gap:7px}.trace{grid-template-columns:235px 1fr;gap:12px}.track button{font-size:13px;gap:6px;padding:7px}.track button small{font-size:12px}.three{gap:12px}.hero .inline a{padding:9px 12px}.steps{gap:5px}.steps>span{padding:10px 5px}}
+@media(max-width:945px){.frame{display:block;max-width:880px;padding:18px 20px 55px}.mobile{display:inline-block}aside{display:none}#app>header{height:61px;padding:0 18px}.brand i{display:none}#mobileNav{max-width:41vw;padding:7px;background:#f0f5f2;color:var(--green);border:1px solid #c2d0cb;border-radius:5px;font-size:15px}.hero{padding:30px}.brand{font-size:20px}.hero svg{max-height:310px}.trace{grid-template-columns:250px 1fr}}
+@media(max-width:720px){.hero{grid-template-columns:1fr;gap:18px}.hero h1{font-size:35px}.hero svg{max-width:420px;margin:auto}.two,.three,.sourcegrid{grid-template-columns:1fr;gap:13px}.sheet{padding:17px;margin-bottom:15px}.trace{display:flex;flex-direction:column}.track{width:100%;grid-template-columns:repeat(6,1fr)}.track button{min-height:41px;border:1px solid var(--line);justify-content:center}.track button em{font-size:15px;text-align:center}.track button span,.track button small{display:none}.live{width:100%;padding:15px}.live h3{font-size:21px}.brand i,.hideSmall{display:none!important}.route{grid-template-columns:68px 1fr;gap:10px}.route .count{font-size:18px}.route a{grid-column:2;justify-self:start}.steps{flex-direction:column;gap:2px}.steps>i{transform:rotate(90deg)}.steps>span{padding:9px}.frame{padding:14px 12px 40px}#app>header{padding:0 12px}.brand svg{width:26px;height:26px}.brand{font-size:18px;gap:5px}.inline{gap:6px}.headerActions{gap:6px}.headerActions button,.headerActions a{font-size:13px;padding:7px}.measure,.measure.wide{grid-template-columns:82px 1fr 53px;gap:9px;font-size:13px}.measure b:last-child{font-size:14px}td,th{padding:9px 6px;font-size:14px}.tbl table{min-width:470px}.deckNums button{padding:8px 1px}.diagram.overview{display:none}.forPhone{display:block!important}.intro p{font-size:16px}.intro{padding-bottom:15px}.quote{font-size:16px}.sheet>*+h3{margin-top:16px}button,a.action{min-height:40px}}
+@media(max-width:390px){.brand svg{display:none}.frame{padding:10px 9px 32px}.hero{padding:22px}.hero h1{font-size:31px}.sheet{padding:14px}.headerActions a{font-size:12px;padding:5px}#mobileNav{max-width:39vw;font-size:14px}.brand{font-size:17px}}
+@page{size:A4 portrait;margin:0}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff;font:10.5pt/1.68 "Microsoft YaHei","Noto Sans SC",sans-serif}#app,.screen{display:none!important}#book{display:block}section.page{position:relative;width:210mm;height:296.7mm;padding:14mm 16mm 15mm;break-after:page;background:#fff;page-break-inside:avoid}section.page:last-child{break-after:auto}section.page .phead,section.page .pfoot{display:flex;justify-content:space-between;align-items:center;font-size:9pt;color:var(--muted)}.phead{padding-bottom:3mm;border-bottom:1px solid var(--line);margin-bottom:7mm}.pfoot{position:absolute;bottom:10mm;left:16mm;right:16mm;padding-top:3mm;border-top:1px solid var(--line)}.phead strong{font:700 14pt Bahnschrift,Arial;color:var(--green)}.pfoot b{font:700 12pt var(--mono);color:var(--green)}.page h1{font-size:30pt}.page h2{font-size:22pt;margin:0 0 3mm}.page h3{font-size:14pt;margin:5mm 0 2mm}.page h4{font-size:11.5pt}.page .lead{font-size:11.5pt;margin-bottom:4mm;color:var(--muted)}.page p{margin-bottom:2mm}.page .hero{padding:8mm;grid-template-columns:1.06fr .94fr;margin-bottom:6mm}.page .hero p{font-size:10pt}.page .hero h1{font-size:23pt}.page .sheet{padding:5mm;margin-bottom:4mm;break-inside:avoid;border-radius:3mm}.page .two,.page .three{gap:4mm}.page .kicker{font-size:9pt;letter-spacing:1.1px;margin:0 0 2mm}.page .band{margin:3mm 0 0;padding:3mm 4mm}.page .caption,.page small,.page figcaption{font-size:9.5pt}.page table{font-size:10pt;line-height:1.55}.page th,.page td{font-size:10pt;padding:2mm 2.5mm}.page .tbl{overflow:visible;margin-top:2mm}.page .steps{gap:1mm;margin:3mm 0}.page .steps>span{padding:3mm 1.3mm}.page .steps small{font-size:8.8pt}.page pre{font-size:9.3pt;padding:4mm;line-height:1.55}.page .quote{font-size:11pt;margin:3mm 0}.page .measure{margin:2.1mm 0;font-size:10pt}.page .measure>span{height:12px}.page .measure b:last-child{font-size:10pt}.page .measure.wide{grid-template-columns:130px 1fr 65px}.page .ref{font-size:9pt;margin-top:4mm;padding-top:3mm}.page .route{padding:3mm 0;gap:3mm;grid-template-columns:25mm 1fr}.page .route p{font-size:10pt}.page .route .count{font-size:15pt}.page .tag{font-size:9pt}.page .stamp{font-size:9pt}.page .qa{border-top:1px solid var(--line);padding:3.5mm 0}.page .qa:first-child{border:0}.page .qa h3{margin:0 0 2mm;font-size:13pt}.page .qa p{margin-bottom:1.3mm}.page .line{margin:3mm 0}.page a{color:inherit;text-decoration:none}}
+@media print{
+ .page:is(:nth-child(2),:nth-child(3),:nth-child(9),:nth-child(10)) :is(td,th){padding:1.4mm 2mm}
+ .page:nth-child(2) .overview{width:94%;margin:0 auto}
+ .page:nth-child(9) tr td:first-child{white-space:nowrap}
+ .page:nth-child(9) table{line-height:1.45}
+ .page:nth-child(9) .band{padding:2.5mm 3.5mm}
+ .page:nth-child(10) .tbl:first-of-type td:first-child{width:100px}
+ .page:nth-child(10) h3{margin-top:3mm}
+ .page:nth-child(19) td:last-child, .page th, .page td:first-child{white-space:nowrap}
+ .page:nth-child(6) .tbl:first-of-type td:first-child{white-space:normal}
+ .page:nth-child(10) .band{margin-top:2.4mm;padding:2.5mm 3mm}
+ .page .ref .symbol{white-space:nowrap;display:inline-block}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header><a href="#start" class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 3h22l10 10v20H2Z" fill="#006956"/><path d="M24 3v10h10" fill="#96dabd"/><path d="M9 11h9M9 18h18M9 25h12" fill="none" stroke="white" stroke-width="2.6"/></svg>PaperTrail<i>求职学习手册</i></a>
+<select class="mobile" id="mobileNav" aria-label="跳转到章节"></select>
+<div class="inline headerActions"><button class="hideSmall" id="printBtn">打印全册</button><a class="action accent" href="PaperTrail面试图解.pdf" target="_blank">PDF 版</a></div></header>
+<div class="frame"><aside><nav id="nav" aria-label="学习目录"></nav><div id="progress"></div></aside><main id="main"></main></div>
+</div>
+<div id="book" aria-label="打印版"></div>
+<script id="evidence" type="application/json">{
+ "flow": {
+  "question": "合成实验 Cobalt 训练了多少轮？请引用原文。",
+  "source": "Cobalt was trained for 12 epochs.",
+  "script": "脚本模型，合成 TXT，本机 MCP stdio",
+  "nodes": [
+   "dispatch",
+   "model",
+   "dispatch",
+   "tools",
+   "dispatch",
+   "model",
+   "dispatch",
+   "tools",
+   "dispatch",
+   "model",
+   "dispatch",
+   "tools",
+   "dispatch",
+   "verify",
+   "model",
+   "dispatch",
+   "tools",
+   "dispatch",
+   "verify"
+  ],
+  "steps": [
+   {
+    "step": 1,
+    "node": "model",
+    "action": "search_passages",
+    "detail": "提议检索 Cobalt，mode=keyword，top_k=1。",
+    "source": "脚本模型的 AIMessage",
+    "state": {
+     "model_rounds": 1,
+     "search_calls": 0,
+     "tool_calls": 0,
+     "messages": 2,
+     "evidence": 0,
+     "draft": false,
+     "status": "running",
+     "verification": null,
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 0,
+     "requests": 1,
+     "usage_unknown": 1,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 2,
+    "node": "tools",
+    "action": "search_passages",
+    "detail": "本地关键词检索限制在 P1，命中 C1 并归档一段证据。",
+    "source": "本机 MCP 返回的结构化数据",
+    "state": {
+     "model_rounds": 1,
+     "search_calls": 1,
+     "tool_calls": 1,
+     "messages": 3,
+     "evidence": 1,
+     "draft": false,
+     "status": "running",
+     "verification": null,
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 1,
+     "usage_unknown": 1,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 3,
+    "node": "model",
+    "action": "read_passage",
+    "detail": "读取上次命中的 chunk_id，提议回读 C1。",
+    "source": "脚本模型的 AIMessage",
+    "state": {
+     "model_rounds": 2,
+     "search_calls": 1,
+     "tool_calls": 1,
+     "messages": 4,
+     "evidence": 1,
+     "draft": false,
+     "status": "running",
+     "verification": null,
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 2,
+     "usage_unknown": 2,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 4,
+    "node": "tools",
+    "action": "read_passage",
+    "detail": "按 C1 回读整段。同一编号更新证据，没有多出第二段。",
+    "source": "本机 MCP 返回的结构化数据",
+    "state": {
+     "model_rounds": 2,
+     "search_calls": 1,
+     "tool_calls": 2,
+     "messages": 5,
+     "evidence": 1,
+     "draft": false,
+     "status": "running",
+     "verification": null,
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 2,
+     "usage_unknown": 2,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 5,
+    "node": "model",
+    "action": "respond",
+    "detail": "提交事实与摘录，引用 C1。 Cobalt was trained for 21 epochs.",
+    "source": "脚本模型的 AIMessage",
+    "state": {
+     "model_rounds": 3,
+     "search_calls": 1,
+     "tool_calls": 2,
+     "messages": 6,
+     "evidence": 1,
+     "draft": false,
+     "status": "running",
+     "verification": null,
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 3,
+     "usage_unknown": 3,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 6,
+    "node": "tools",
+    "action": "respond",
+    "detail": "暂存完整草稿，等待校验。此时不发 respond 工具回执。",
+    "source": "ToolExecutor 内部动作",
+    "state": {
+     "model_rounds": 3,
+     "search_calls": 1,
+     "tool_calls": 3,
+     "messages": 6,
+     "evidence": 1,
+     "draft": true,
+     "status": "running",
+     "verification": null,
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 3,
+     "usage_unknown": 3,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 7,
+    "node": "verify",
+    "action": "needs_revision",
+    "detail": "引文中的 21 与原文不符。写回 quote_mismatch，清空草稿，返回模型。",
+    "source": "verify_node、answer.verified 和会话快照",
+    "state": {
+     "model_rounds": 3,
+     "search_calls": 1,
+     "tool_calls": 3,
+     "messages": 7,
+     "evidence": 1,
+     "draft": false,
+     "status": "running",
+     "verification": "needs_revision",
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 3,
+     "usage_unknown": 3,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 8,
+    "node": "model",
+    "action": "respond",
+    "detail": "提交事实与摘录，引用 C1。 Cobalt was trained for 12 epochs.",
+    "source": "脚本模型的 AIMessage",
+    "state": {
+     "model_rounds": 4,
+     "search_calls": 1,
+     "tool_calls": 3,
+     "messages": 8,
+     "evidence": 1,
+     "draft": false,
+     "status": "running",
+     "verification": "needs_revision",
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 4,
+     "usage_unknown": 4,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 9,
+    "node": "tools",
+    "action": "respond",
+    "detail": "暂存完整草稿，等待校验。此时不发 respond 工具回执。",
+    "source": "ToolExecutor 内部动作",
+    "state": {
+     "model_rounds": 4,
+     "search_calls": 1,
+     "tool_calls": 4,
+     "messages": 8,
+     "evidence": 1,
+     "draft": true,
+     "status": "running",
+     "verification": "needs_revision",
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 4,
+     "usage_unknown": 4,
+     "verified_facts": 0
+    }
+   },
+   {
+    "step": 10,
+    "node": "verify",
+    "action": "delivered",
+    "detail": "引文匹配。写回 delivered，结果变为 cited，会话进入 ready。",
+    "source": "verify_node、answer.verified 和会话快照",
+    "state": {
+     "model_rounds": 4,
+     "search_calls": 1,
+     "tool_calls": 4,
+     "messages": 9,
+     "evidence": 1,
+     "draft": false,
+     "status": "ready",
+     "verification": "delivered",
+     "lease": true,
+     "turn_status": "running",
+     "answer_saved": false,
+     "archived_evidence": 1,
+     "requests": 4,
+     "usage_unknown": 4,
+     "verified_facts": 0
+    }
+   }
+  ],
+  "result": {
+   "text": "Cobalt 训练了 12 轮。",
+   "quote": "Cobalt was trained for 12 epochs.",
+   "status": "cited",
+   "feedback": "quote_mismatch",
+   "verification": [
+    "needs_revision",
+    "delivered"
+   ]
+  },
+  "database": {
+   "initial": {
+    "model_rounds": 0,
+    "search_calls": 0,
+    "tool_calls": 0,
+    "messages": 1,
+    "evidence": 0,
+    "draft": false,
+    "status": "running",
+    "verification": null,
+    "lease": true,
+    "turn_status": "running",
+    "answer_saved": false,
+    "archived_evidence": 0,
+    "requests": 0,
+    "usage_unknown": 0,
+    "verified_facts": 0
+   },
+   "paper_count": 1,
+   "chunks": 1,
+   "checkpoints": 21,
+   "durability": "sync",
+   "final": {
+    "model_rounds": 4,
+    "search_calls": 1,
+    "tool_calls": 4,
+    "messages": 9,
+    "evidence": 1,
+    "draft": false,
+    "status": "ready",
+    "verification": "delivered",
+    "lease": false,
+    "turn_status": "ready",
+    "answer_saved": true,
+    "archived_evidence": 1,
+    "requests": 4,
+    "usage_unknown": 4,
+    "verified_facts": 1
+   }
+  },
+  "transport": "stdio",
+  "mcp_calls": [
+   "search_passages",
+   "read_passage"
+  ],
+  "model_api_calls": 0
+ },
+ "before": {
+  "source": "Cobalt was trained for 12 epochs.",
+  "scope": [
+   "P1"
+  ],
+  "cases": [
+   {
+    "id": "correct",
+    "label": "正确对照",
+    "note": "事实与摘录均为 12 轮。",
+    "supported": true,
+    "claim": "Cobalt 训练了 12 轮。",
+    "quote": "Cobalt was trained for 12 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": true,
+     "verify": true
+    },
+    "status": "cited",
+    "reason": null,
+    "delivered": true
+   },
+   {
+    "id": "quote_changed",
+    "label": "篡改摘录",
+    "note": "保留正确结论，只把摘录写成 21 轮。",
+    "supported": true,
+    "claim": "Cobalt 训练了 12 轮。",
+    "quote": "Cobalt was trained for 21 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": false,
+     "verify": false
+    },
+    "status": "needs_revision",
+    "reason": "quote_mismatch",
+    "delivered": false
+   },
+   {
+    "id": "fact_changed",
+    "label": "写错数字",
+    "note": "摘录仍为 12 轮，只把结论写成 21 轮。",
+    "supported": false,
+    "claim": "Cobalt 训练了 21 轮。",
+    "quote": "Cobalt was trained for 12 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": true,
+     "verify": true
+    },
+    "status": "cited",
+    "reason": null,
+    "delivered": true
+   },
+   {
+    "id": "condition_changed",
+    "label": "偷换条件",
+    "note": "原文明示未使用湿润子集，结论却声称用过。",
+    "supported": false,
+    "claim": "Cobalt 在湿润子集上训练了 12 轮。",
+    "quote": "On the dry subset, Cobalt was trained for 12 epochs. The wet subset was not used.",
+    "passage": "On the dry subset, Cobalt was trained for 12 epochs. The wet subset was not used.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": true,
+     "verify": true
+    },
+    "status": "cited",
+    "reason": null,
+    "delivered": true
+   },
+   {
+    "id": "outside_scope",
+    "label": "来源越权",
+    "note": "只授权 P1，额外模拟工作证据内已有同文的本地 P2。",
+    "supported": true,
+    "claim": "Cobalt 训练了 12 轮。",
+    "quote": "Cobalt was trained for 12 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P2",
+    "captured": false,
+    "injected": true,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": false,
+     "verify": false
+    },
+    "status": "needs_revision",
+    "reason": "outside_scope",
+    "delivered": false,
+    "normal": {
+     "captured": false,
+     "reason": "unknown_evidence",
+     "status": "needs_revision",
+     "delivered": false
+    }
+   }
+  ],
+  "summary": {
+   "total": 5,
+   "delivered": 3,
+   "unsupported_delivered": 2
+  },
+  "script": "scripts/check_interview_claims.py"
+ },
+ "after": {
+  "source": "Cobalt was trained for 12 epochs.",
+  "scope": [
+   "P1"
+  ],
+  "cases": [
+   {
+    "id": "correct",
+    "label": "正确对照",
+    "note": "事实与摘录均为 12 轮。",
+    "supported": true,
+    "claim": "Cobalt 训练了 12 轮。",
+    "quote": "Cobalt was trained for 12 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": true,
+     "verify": true
+    },
+    "status": "cited",
+    "reason": null,
+    "delivered": true
+   },
+   {
+    "id": "quote_changed",
+    "label": "篡改摘录",
+    "note": "保留正确结论，只把摘录写成 21 轮。",
+    "supported": true,
+    "claim": "Cobalt 训练了 12 轮。",
+    "quote": "Cobalt was trained for 21 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": false,
+     "verify": false
+    },
+    "status": "needs_revision",
+    "reason": "quote_mismatch",
+    "delivered": false
+   },
+   {
+    "id": "fact_changed",
+    "label": "写错数字",
+    "note": "摘录仍为 12 轮，只把结论写成 21 轮。",
+    "supported": false,
+    "claim": "Cobalt 训练了 21 轮。",
+    "quote": "Cobalt was trained for 12 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": false,
+     "verify": false
+    },
+    "status": "needs_revision",
+    "reason": "training_epochs_conflict",
+    "delivered": false
+   },
+   {
+    "id": "condition_changed",
+    "label": "偷换条件",
+    "note": "原文明示未使用湿润子集，结论却声称用过。",
+    "supported": false,
+    "claim": "Cobalt 在湿润子集上训练了 12 轮。",
+    "quote": "On the dry subset, Cobalt was trained for 12 epochs. The wet subset was not used.",
+    "passage": "On the dry subset, Cobalt was trained for 12 epochs. The wet subset was not used.",
+    "paper_id": "P1",
+    "captured": true,
+    "injected": false,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": false,
+     "verify": false
+    },
+    "status": "needs_revision",
+    "reason": "excluded_subset_conflict",
+    "delivered": false
+   },
+   {
+    "id": "outside_scope",
+    "label": "来源越权",
+    "note": "只授权 P1，额外模拟工作证据内已有同文的本地 P2。",
+    "supported": true,
+    "claim": "Cobalt 训练了 12 轮。",
+    "quote": "Cobalt was trained for 12 epochs.",
+    "passage": "Cobalt was trained for 12 epochs.",
+    "paper_id": "P2",
+    "captured": false,
+    "injected": true,
+    "layers": {
+     "prepare": true,
+     "staged": true,
+     "citation": false,
+     "verify": false
+    },
+    "status": "needs_revision",
+    "reason": "outside_scope",
+    "delivered": false,
+    "normal": {
+     "captured": false,
+     "reason": "unknown_evidence",
+     "status": "needs_revision",
+     "delivered": false
+    }
+   }
+  ],
+  "summary": {
+   "total": 5,
+   "delivered": 1,
+   "unsupported_delivered": 0
+  },
+  "script": "scripts/check_interview_claims.py"
+ },
+ "b0": {
+  "comparison_base": "ccbcfe968352649fad1adc94803205aed45b6f55",
+  "lease": {
+   "events": [
+    {
+     "second": 0,
+     "actor": "A",
+     "action": "acquire_and_save",
+     "result": "accepted"
+    },
+    {
+     "second": 299,
+     "actor": "B",
+     "action": "acquire_shared",
+     "result": "busy"
+    },
+    {
+     "second": 299,
+     "actor": "B",
+     "action": "save_other",
+     "result": "accepted"
+    },
+    {
+     "second": 300,
+     "actor": "B",
+     "action": "take_over_and_save",
+     "result": "accepted"
+    },
+    {
+     "second": 300,
+     "actor": "A",
+     "action": "late_save",
+     "result": "rejected"
+    }
+   ],
+   "final_writer": "B",
+   "stale_archive_rows": 0,
+   "expired_owner_can_renew": true
+  },
+  "budget": {
+   "snapshots": [
+    {
+     "stage": "reserved",
+     "r1_status": "reserved",
+     "turn_used": 400,
+     "session_used": 400,
+     "held_tokens": 400,
+     "unconfirmed_requests": 1
+    },
+    {
+     "stage": "unknown",
+     "r1_status": "unknown",
+     "turn_used": 400,
+     "session_used": 400,
+     "held_tokens": 400,
+     "unconfirmed_requests": 1
+    },
+    {
+     "stage": "at_turn_limit",
+     "r1_status": "unknown",
+     "turn_used": 500,
+     "session_used": 500,
+     "held_tokens": 500,
+     "unconfirmed_requests": 2
+    },
+    {
+     "stage": "second_settled",
+     "r1_status": "unknown",
+     "turn_used": 460,
+     "session_used": 460,
+     "held_tokens": 400,
+     "unconfirmed_requests": 1
+    },
+    {
+     "stage": "late_usage",
+     "r1_status": "settled",
+     "turn_used": 310,
+     "session_used": 310,
+     "held_tokens": 0,
+     "unconfirmed_requests": 0
+    }
+   ],
+   "blocked_turn": "turn_tokens",
+   "blocked_session": "session_tokens",
+   "request_rows": [
+    {
+     "id": "r1",
+     "reserved": 400,
+     "status": "settled",
+     "total_tokens": 250
+    },
+    {
+     "id": "r2",
+     "reserved": 100,
+     "status": "settled",
+     "total_tokens": 60
+    }
+   ]
+  },
+  "same_owner_race": {
+   "limit": 100,
+   "per_request": 80,
+   "accepted": 2,
+   "session_used": 160,
+   "over_limit": true
+  }
+ },
+ "b1": {
+  "comparison_base": "ccbcfe968352649fad1adc94803205aed45b6f55",
+  "baseline_snapshot": "9b8007542bad6cf0d988e01d894bde0bbee527f8",
+  "lease": {
+   "events": [
+    {
+     "second": 0,
+     "actor": "A",
+     "action": "acquire_and_save",
+     "result": "accepted"
+    },
+    {
+     "second": 299,
+     "actor": "B",
+     "action": "acquire_shared",
+     "result": "busy"
+    },
+    {
+     "second": 299,
+     "actor": "B",
+     "action": "save_other",
+     "result": "accepted"
+    },
+    {
+     "second": 300,
+     "actor": "B",
+     "action": "take_over_and_save",
+     "result": "accepted"
+    },
+    {
+     "second": 300,
+     "actor": "A",
+     "action": "late_save",
+     "result": "rejected"
+    }
+   ],
+   "final_writer": "B",
+   "stale_archive_rows": 0,
+   "expired_owner_can_renew": true
+  },
+  "budget": {
+   "snapshots": [
+    {
+     "stage": "reserved",
+     "r1_status": "reserved",
+     "turn_used": 400,
+     "session_used": 400,
+     "held_tokens": 400,
+     "unconfirmed_requests": 1
+    },
+    {
+     "stage": "unknown",
+     "r1_status": "unknown",
+     "turn_used": 400,
+     "session_used": 400,
+     "held_tokens": 400,
+     "unconfirmed_requests": 1
+    },
+    {
+     "stage": "at_turn_limit",
+     "r1_status": "unknown",
+     "turn_used": 500,
+     "session_used": 500,
+     "held_tokens": 500,
+     "unconfirmed_requests": 2
+    },
+    {
+     "stage": "second_settled",
+     "r1_status": "unknown",
+     "turn_used": 460,
+     "session_used": 460,
+     "held_tokens": 400,
+     "unconfirmed_requests": 1
+    },
+    {
+     "stage": "late_usage",
+     "r1_status": "settled",
+     "turn_used": 310,
+     "session_used": 310,
+     "held_tokens": 0,
+     "unconfirmed_requests": 0
+    }
+   ],
+   "blocked_turn": "turn_tokens",
+   "blocked_session": "session_tokens",
+   "request_rows": [
+    {
+     "id": "r1",
+     "reserved": 400,
+     "status": "settled",
+     "total_tokens": 250
+    },
+    {
+     "id": "r2",
+     "reserved": 100,
+     "status": "settled",
+     "total_tokens": 60
+    }
+   ]
+  },
+  "same_owner_race": {
+   "limit": 100,
+   "per_request": 80,
+   "accepted": 1,
+   "rejected_by": "turn_tokens",
+   "seen_by_rejected": 80,
+   "session_used": 80,
+   "over_limit": false
+  },
+  "takeover_race": {
+   "old_owner": "rejected",
+   "stale_held_tokens": 0,
+   "new_owner": "accepted",
+   "session_used": 80
+  }
+ },
+ "oral": [
+  {
+   "track": "Agent",
+   "question": "PaperTrail 帮研究者解决什么问题？",
+   "answer": "拿两篇论文比精度时，我先问两个数字能不能放在一起比。PaperTrail 能把论文按数据集、验证集和测试集整理成对照表，保留数值对应的原文。同一条件出现两个不同值时标出冲突，留给研究者复核。",
+   "pitfall": "把测试集和验证集混在一起，挑最高值下结论。",
+   "followup": "同一篇里出现百分之九十一和百分之九十二，你会怎么查？",
+   "hint": "先看数据集、划分和方法，再看两个摘录各自的上下文。",
+   "source": "papertrail/project_matrix_auto.py",
+   "symbol": "extract_fields"
+  },
+  {
+   "track": "Agent",
+   "question": "既然能提取字段，为什么还要用 Agent？",
+   "answer": "只查固定字段，用规则就够了。难的是追问两篇论文能否公平比较。比如结果表只写了精度，训练时有没有用目标域标签要去方法段查。模型可以根据已读到的内容决定接下来读哪里，找不到就把条件写成待核实。",
+   "pitfall": "把每次检索都包装成自主决策。",
+   "followup": "如果原文只说用了目标域图像，能认定有监督吗？",
+   "hint": "区分接触图像和使用标签，继续核对训练目标与实验协议。",
+   "source": "papertrail/graph.py",
+   "symbol": "build_research_graph"
+  },
+  {
+   "track": "Agent",
+   "question": "模型还要继续查，程序怎么知道下一步做什么？",
+   "answer": "模型提出工具请求，图根据状态路由。整图实跑里，脚本先查再读，第一次提交把原文的 12 轮改成了 21 轮。工具节点暂存草稿，校验节点返回摘录不匹配。脚本根据回执改回 12 轮，第二次通过。这个例子验证了反馈路径，模型自主纠错率还得另测。",
+   "pitfall": "把每一步都说成由模型自由决定。",
+   "followup": "修订前额度刚好耗尽，恢复时还看得到什么？",
+   "hint": "区分校验中断留下的 answer_draft 和校验失败写入 verification 的草稿与反馈。追加预算后核对轮次编号。",
+   "source": "papertrail/graph.py",
+   "symbol": "verify_node"
+  },
+  {
+   "track": "Agent",
+   "question": "读了几十段原文，怎么避免历史把窗口撑满？",
+   "answer": "可以把早期工具返回的长正文压短，保留来源编号，让模型知道先前读过哪段。后面要逐字引用时，再按编号回读并核对原文。压缩也有代价，像“仅用于验证”这样的限定词可能消失，所以还要检查关键条件能否恢复。",
+   "pitfall": "把编号可见当成全文仍然可见。",
+   "followup": "如何判断压缩后遗漏了重要信息？",
+   "hint": "固定同一段历史，对比压缩前后关键摘录的可见性，再检查回读结果。",
+   "source": "papertrail/context.py",
+   "symbol": "build_context"
+  },
+  {
+   "track": "Agent",
+   "question": "能回到原文，引用通过校验就说明回答正确吗？",
+   "answer": "不能。摘录存在只说明能回到原文。单条完整引文中，两个划分各有明确分数时，互换分数可以被拦下。若原文只有验证集 91%，正文写测试集 91%，实测仍会交付。审计会提示补证，测试集分数仍然未知。",
+   "pitfall": "用合成错配样例声称系统能判断任意结论是否成立。",
+   "followup": "同段写了两个模型的训练轮数，把第二个模型的数字套给第一个呢？",
+   "hint": "Nova 训练 12 轮，Luna 训练 21 轮。写成 Nova 训练 21 轮，旧版放行，新版退回。7 个明确错配样例都被拦住，7 个正确对照都能交付。",
+   "source": "papertrail/fact_conflicts.py",
+   "symbol": "detect_fact_conflict"
+  },
+  {
+   "track": "Agent",
+   "question": "怎么验证模型真的用对了给它的材料？",
+   "answer": "可以分开记录依据是否展示、来源是否答对、答案是否答对。一次本地模型的新主题短答试验里，十一题格式全合格，九题档案码正确，答案和档案码同时正确的只有三题。这个结果只反映这组短答，完整工具流程还要另测。",
+   "pitfall": "把短答试点外推成整个 Agent 的准确率。",
+   "followup": "七道错题能直接归因于检索遗漏吗？",
+   "hint": "十道应有当前依据的题都展示了目标原文，其中七道答错。还要查选值和干扰项。",
+   "source": "papertrail/project_memory.py",
+   "symbol": "note_prompt"
+  },
+  {
+   "track": "后端",
+   "question": "一次论文研究要跑很久，后台任务碰到重启怎么办？",
+   "answer": "启动时把仍在排队的任务重新入队，把原先运行中的任务标为中断。重试前要区分是否已经开始。已开始的研究任务需要核对会话和原轮次，找不到匹配的未完成轮次就停下核查。即使同一会话有别的检查点，也不能借它续跑。",
+   "pitfall": "把重新入队、恢复同一轮和重新发起外部请求混为一谈。",
+   "followup": "为什么不把运行中的任务也直接重放？",
+   "hint": "原请求可能已经发出。核对任务执行记录、轮次和回执，缺记录时保留不确定性。",
+   "source": "papertrail/jobs.py",
+   "symbol": "JobManager"
+  },
+  {
+   "track": "后端",
+   "question": "旧任务卡住，新任务已经接管，旧任务回来还能覆盖结果吗？",
+   "answer": "保存时要再检查会话归谁。临时库实验里，第二个执行者在第两百九十九秒还拿不到同一会话，到第三百秒接管成功。原执行者随后保存被拒绝，连迟到消息的归档也没有留下。另一个会话在等待期间照常写入。",
+   "pitfall": "只在任务开始时检查一次执行权。",
+   "followup": "时间一到，旧执行者就一定失效吗？",
+   "hint": "到期后无人接管，旧持有人可保存已收到的结果，但不会续租，也不能再预留或派发。换人后连旧结果也不能写入。",
+   "source": "papertrail/sessions.py",
+   "symbol": "SessionStore"
+  },
+  {
+   "track": "后端",
+   "question": "同一会话只由一个执行者负责，还能并行读论文吗？",
+   "answer": "先挑出连续、独立的本地只读请求，遇到写入、重复或预算边界就停。组批先检查额度。真正派发时，每个子任务分别核验执行权和授权，登记本次调用和适用的搜索次数。读取可乱序完成，回执按原提议顺序处理。",
+   "pitfall": "把只读白名单扩展成所有工具都能并行。",
+   "followup": "读甲、写笔记、读乙，能把两次读取合批吗？",
+   "hint": "写入隔开了两个读取，不能越过中间操作组批。",
+   "source": "papertrail/graph.py",
+   "symbol": "_read_batch"
+  },
+  {
+   "track": "后端",
+   "question": "两段并行读取，第一段断线，第二段已经成功，怎么恢复？",
+   "answer": "按调用编号核对已保存的回执。甲断线无回执，乙成功，即使甲排在前面，也要保存乙。节点先保存结果再发布完成通知，通知被取消也不用重读乙。恢复原轮时核验权限和预算，只补甲。若甲已有明确的工具错误回执，就交给模型重新规划。",
+   "pitfall": "只保存连续成功的前缀，丢掉后面的成功结果。",
+   "followup": "如果成功回执还没落盘，进程就退出了呢？",
+   "hint": "本地只能看到回执缺失。涉及外部写入时，还需要对端支持幂等或查单。",
+   "source": "papertrail/graph.py",
+   "symbol": "_parallel_reads"
+  },
+  {
+   "track": "后端",
+   "question": "模型请求发出后断线，预算该扣多少？",
+   "answer": "已派发后断线且没有完整用量回执，按未知保留预估值。确认尚未派发才撤销预留。实验中按原编号把 400 结算为 250，另一笔已结算 60，重开后总占用 310。完整用量已入账时，即使工具参数解析失败也不丢失结算。",
+   "pitfall": "把缺少用量回执当成零消耗。",
+   "followup": "预留四百，实际用了两百五十，该如何核账？",
+   "hint": "单看这一笔，结算后占用减少一百五十，未确认请求数减一。",
+   "source": "papertrail/sessions.py",
+   "symbol": "settle_request"
+  },
+  {
+   "track": "后端",
+   "question": "有了会话执行权和预留记录，还可能超预算吗？",
+   "answer": "上限 100，两线程各申请 80，旧版都看到占用 0，共预留 160。修复后用 BEGIN IMMEDIATE 串行核对持有人、用量和两级限额，第二笔被拒。当前版本还查租约期限。派发前再拿写锁复核执行权和授权，提交后才调用模型。实际用量仍可能超过估算。",
+   "pitfall": "把受控竞争当成线上发生率，或说锁能限制模型的真实用量。",
+   "followup": "修复前后为什么要在不同位置同步两个线程？",
+   "hint": "旧版在读完余额后同步以复现过期读。新版在进入预留前同步，持有写锁后再等另一个写者会互相等待。还要重新开库核对占用。",
+   "source": "papertrail/sessions.py",
+   "symbol": "reserve_request"
+  }
+ ],
+ "transfer": {
+  "A": {
+   "正例": 36,
+   "正例完全正确": 4,
+   "负例": 24,
+   "误报": 5,
+   "实际完成语义推理次数": 0
+  },
+  "B": {
+   "正例": 36,
+   "正例完全正确": 10,
+   "负例": 24,
+   "误报": 6,
+   "实际完成语义推理次数": 14
+  },
+  "C": {
+   "正例": 36,
+   "正例完全正确": 4,
+   "负例": 24,
+   "误报": 5,
+   "实际完成语义推理次数": 0
+  },
+  "D": {
+   "正例": 36,
+   "正例完全正确": 21,
+   "负例": 24,
+   "误报": 7,
+   "实际完成语义推理次数": 27
+  }
+ },
+ "version": "7e1b26b",
+ "sources": {
+  "entry": {
+   "file": "runtime.py",
+   "symbol": "run_question",
+   "line": 34,
+   "start": 130,
+   "note": "执行权到手后，再检查恢复目标。",
+   "code": "    try:\n        previous = store.acquire(thread_id, owner)\n        acquired = True\n        resumable = bool(\n            previous and previous.get(\"status\") in {\"failed\", \"paused\", \"running\"}\n        )\n        if question is None and job_turn_id is not None and (\n            not resumable\n            or not previous\n            or previous.get(\"turn_id\") != job_turn_id\n        ):\n            raise ValueError(\n                \"找不到匹配的未完成轮次，已阻止重放。请先核对会话历史和请求状态。\"\n            )\n        if retry_unstarted and resumable:\n            raise ValueError(\"会话已有其他未完成轮次，请先恢复或处理原轮次。\")"
+  },
+  "route": {
+   "file": "graph.py",
+   "symbol": "route",
+   "line": 1223,
+   "start": 1224,
+   "note": "草稿优先送审，待执行工具和预算上限决定其余路径。",
+   "code": "        limits = state.get(\"limits\", default_limits(settings))\n        if state[\"status\"] in {\"paused\", \"failed\"}:\n            return END\n        if state.get(\"answer_draft\"):\n            return \"verify\"\n        pending = pending_calls(state)\n        if pending:\n            if state[\"status\"] == \"running\" and (\n                state[\"tool_calls\"] \u003e= limits[\"tools\"]\n                or (\n                    pending[0][\"name\"] in SEARCH_TOOLS\n                    and state[\"search_calls\"] \u003e= limits[\"searches\"]\n                )\n            ):\n                return \"pause\"\n            return \"tools\""
+  },
+  "client": {
+   "file": "mcp_client.py",
+   "symbol": "call",
+   "line": 34,
+   "start": 37,
+   "note": "请求跨进程，返回值还需要本地结构检查。",
+   "code": "            result = await asyncio.wait_for(\n                self.session.call_tool(name, arguments),\n                timeout=self.timeout,\n            )\n        except asyncio.TimeoutError as error:\n            raise ToolExecutionError(\n                f\"MCP工具{name}等待{self.timeout:g}秒超时。\"\n                \"请切换其他来源或网页工具，不要原样重试失败批次。\"\n            ) from error\n        if result.isError:\n            details = \" \".join(\n                block.text for block in result.content if block.type == \"text\"\n            )\n            raise ToolExecutionError(\n                f\"MCP工具{name}执行失败：{details[:400]}。\"\n                \"请根据错误更换参数或来源；来源不可用时改用其他文献服务、\""
+  },
+  "model": {
+   "file": "graph.py",
+   "symbol": "model_node",
+   "line": 428,
+   "start": 519,
+   "note": "查询一次模型之前，先把预计用量记到账本。",
+   "code": "        )\n        blocked = context.store.reserve_request(\n            context.session_id,\n            context.trace.data[\"run_id\"],\n            working,\n            request_id,\n            expected,\n        )\n        if blocked:\n            pause_for_budget(working, blocked[\"resource\"], blocked)\n            context.trace.record(\"budget.paused\", **blocked)\n            return working\n        dispatched = False\n        settled = False\n\n        def before_dispatch() -\u003e None:"
+  },
+  "verify": {
+   "file": "graph.py",
+   "symbol": "verify_node",
+   "line": 1099,
+   "start": 1135,
+   "note": "错误细节回给模型，草稿暂不交付。",
+   "code": "        }\n        if not valid:\n            feedback[\"message\"] = (\n                \"完整草稿未交付，正文未被删除。请按具体引用问题补查证据、修正摘录或调整措辞，\"\n                \"保留其余必要内容，再用 respond 提交完整答案。\"\n                \"不要将未核实事实移到 message 绕过校验。\"\n            )\n        working[\"verification\"] = {\n            **feedback,\n            \"draft\": staged[\"arguments\"],\n            \"tool_call_id\": staged[\"tool_call_id\"],\n        }\n        working[\"answer_draft\"] = None\n        working[\"result\"] = result if valid else {}\n        working[\"status\"] = \"ready\" if valid else \"running\"\n        messages = messages_from_dict(working[\"messages\"])"
+  },
+  "cite": {
+   "file": "citations.py",
+   "symbol": "validate_answer",
+   "line": 47,
+   "start": 100,
+   "note": "先查证据和范围，再核对摘录。",
+   "code": "            passage = evidence.get(citation.chunk_id)\n            if passage is None:\n                problem(\n                    \"unknown_evidence\",\n                    \"尚未取得此证据；请先调用检索或阅读工具，再使用真实 chunk_id。\",\n                    **details,\n                )\n                continue\n            if paper_ids is not None and passage[\"paper_id\"] not in paper_ids:\n                problem(\n                    \"outside_scope\",\n                    \"引用超出当前资料范围，请改用范围内来源。\",\n                    **details,\n                )\n                continue\n            quote = compact_text(citation.quote)"
+  },
+  "conflict": {
+   "file": "fact_conflicts.py",
+   "symbol": "detect_fact_conflict",
+   "line": 160,
+   "start": 184,
+   "note": "核对单段完整引文中的训练轮数、排除条件及准确率归属。缺少一侧分数时提示补证。",
+   "code": "        return None\n    original = \" \".join(passage.split())\n    if original != \" \".join(quotes[0].split()):\n        return None\n    statement = re.sub(r\"[。.]$\", \"\", \" \".join(text.split()))\n    sentence = re.sub(r\"[。.]$\", \"\", original)\n    claim = _parse(statement, _TRAINING + _USE)\n    if not claim:\n        return score_conflict(statement, sentence)\n    source = _parse(sentence, _TRAINING)\n    if not source and claim.count and (pair := statement_pair(sentence)):\n        first, second = (_parse(part, _TRAINING) for part in pair)\n        if first and second and first.name.casefold() != second.name.casefold():\n            own, other = (\n                (first, second) if first.name == claim.name else (second, first)\n            )"
+  },
+  "respond": {
+   "file": "responses.py",
+   "symbol": "render_response",
+   "line": 101,
+   "start": 112,
+   "note": "事实走引用校验，推断和假设另核依据编号。",
+   "code": "    )\n    checked = validate_answer(\n        AnswerDraft(claims=draft.facts, limitations=draft.limitations),\n        evidence,\n        allowed,\n    )\n    errors = checked[\"validation_errors\"]\n    if not errors and (conflict := _message_conflict(draft, evidence)):\n        errors.append(conflict)\n    if not any((draft.message.strip(), draft.facts, draft.analyses, draft.hypotheses)):\n        errors.append(\n            {\"path\": \"response\", \"reason\": \"empty_answer\", \"message\": \"回答不能为空。\"}\n        )\n    for kind in (\"analyses\", \"hypotheses\"):\n        for index, item in enumerate(getattr(draft, kind)):\n            for basis_index, identifier in enumerate(item.basis):"
+  },
+  "prepare": {
+   "file": "tools.py",
+   "symbol": "prepare",
+   "line": 188,
+   "start": 206,
+   "note": "工具参数进入执行层后仍然受本轮论文范围约束。",
+   "code": "            arguments[\"knowledge_base_id\"] = active_knowledge_base\n        selected = state[\"scope\"][\"paper_ids\"]\n        if name in {\"list_papers\", \"search_passages\", \"read_full_papers\"}:\n            requested = arguments.get(\"paper_ids\")\n            if (\n                selected is not None\n                and requested is not None\n                and not set(requested).issubset(selected)\n            ):\n                raise ValueError(\"请求的论文超出当前引用库。\")\n            arguments[\"paper_ids\"] = requested if requested is not None else selected\n        if name in {\n            \"read_paper\",\n            \"find_in_paper\",\n            \"get_paper\",\n            \"list_figures\","
+  },
+  "context": {
+   "file": "context.py",
+   "symbol": "build_context",
+   "line": 216,
+   "start": 416,
+   "note": "窗口里的可见消息和存储中的完整记录分开。",
+   "code": "\n    def pack(\n        messages: list[BaseMessage], memory: list[dict[str, Any]]\n    ) -\u003e list[BaseMessage]:\n        # 易变化的状态放在对话末尾，避免预算和证据变动截断前面的可复用前缀。\n        return [\n            SystemMessage(content=INSTRUCTIONS),\n            stable_message,\n            *messages,\n            dynamic_message(memory),\n        ]\n\n    raw_packed = pack(original, digest())\n    raw_serialized = [message.model_dump(mode=\"json\") for message in raw_packed]\n    raw_estimated_tokens = estimate_tokens(\n        {\"messages\": raw_serialized, \"tools\": tool_schemas or []}"
+  },
+  "rank": {
+   "file": "evidence_ranking.py",
+   "symbol": "rank",
+   "line": 109,
+   "start": 113,
+   "note": "单篇候选排序与整套问答成功率需要分别评估。",
+   "code": "        terms = _terms(query, self.variant)[:40]\n        scores: dict[int, float] = defaultdict(float)\n        for term in dict.fromkeys(terms):\n            for index, weight in self.postings.get(term, ()):\n                scores[index] += weight\n        if self.pairs:\n            pairs = set(zip(terms, terms[1:]))\n            quantitative = bool(_QUANT.search(query))\n            for i in scores:\n                scores[i] += 1.5 * len(pairs & self.pairs[i])\n                if self.variant == \"D\":\n                    scores[i] += 1.25 / math.sqrt(1 + i) + 0.65 * (\n                        quantitative and self.numeric[i]\n                    )\n        return [\n            self.ids[i] for i in sorted(scores, key=lambda i: (-scores[i], i))[:top_k]"
+  },
+  "matrix": {
+   "file": "project_matrix_auto.py",
+   "symbol": "extract_fields",
+   "line": 1136,
+   "start": 1136,
+   "note": "检查抽取入口的参数，把缺项与冲突分开。",
+   "code": "def extract_fields(\n    passages: list[dict[str, Any]], fields: list[str]\n) -\u003e dict[str, dict[str, Any]]:\n    \"\"\"逐列提取一篇论文的实验描述，保留可直接回查的原文位置。\n\n    Parameters\n    ----------\n    passages : list[dict[str, Any]]\n        同篇已授权原文片段，包含 paper_id、chunk_id、text 和可选页码等。\n    fields : list[str]\n        一列一个目标，支持训练轮数、目标标签、划分、OA、AA 或准确率。\n\n    Returns\n    -------\n    dict\n        原列名对应 kind、status、value 和 evidence。start、end 为原片段内"
+  },
+  "note": {
+   "file": "project_memory.py",
+   "symbol": "note_prompt",
+   "line": 233,
+   "start": 264,
+   "note": "把候选转为可预览内容，候选为空时不自动提醒。",
+   "code": "        raise ValueError(\"请在 /project recall 后输入问题，最多 8000 字符。\")\n    rows = _candidates(store, thread, query, key, automatic)\n    if not rows:\n        if automatic:\n            return \"\"\n        raise ValueError(\"没有匹配的有效手记，请换关键词或查看 /project status。\")\n    question = \"本次问题：\" + query\n    lines = [NOTE_HEADER]\n    for row in rows:\n        line = _note_line(row)\n        if len(\"\\n\".join([*lines, line, question])) \u003c= 8000:\n            lines.append(line)\n    if len(lines) == 1:\n        if automatic:\n            return \"\"\n        raise ValueError(\"手记和问题合计超过会话输入上限，请先缩短内容。\")"
+  },
+  "access": {
+   "file": "request_scope.py",
+   "symbol": "input_scope",
+   "line": 593,
+   "start": 605,
+   "note": "当轮限制优先，明确的终端命令可减少语言歧义。",
+   "code": "    \"\"\"\n    command, body = split_turn_command(question)\n    if command == \"/only\":\n        return InputScope.MESSAGE_ONLY\n    inferred = _inferred_scope(body)\n    if command and inferred is InputScope.NORMAL:\n        return InputScope.NO_MEMORY\n    return inferred"
+  },
+  "guard": {
+   "file": "project_visibility.py",
+   "symbol": "check_turn_access",
+   "line": 433,
+   "start": 433,
+   "note": "从已使用的版本重新检查发送与交付条件。",
+   "code": "def check_turn_access(data_dir: Path, thread: str, state: dict[str, Any]) -\u003e None:\n    \"\"\"在恢复、执行及交付边界只复核当前轮使用过的授权。\n\n    Parameters\n    ----------\n    data_dir, thread\n        可信会话所属的工作区与会话标识。\n    state\n        业务状态。核对当前人类请求、显式手记原文、版本标识和工具依赖，\n        不能因先前无关轮次的来源失效而永久阻止新问题。\n    \"\"\"\n    check_dependencies(data_dir, thread, sorted(_turn_sources(state)))"
+  },
+  "recall": {
+   "file": "project_recall.py",
+   "symbol": "_rank_notes",
+   "line": 436,
+   "start": 444,
+   "note": "自动提醒先检查本轮历史权限。显式挑选仍受项目与来源权限约束。",
+   "code": "    \"\"\"沿用原自动提醒规则，仅在显式挑选的词面检索中扩大候选窗口。\"\"\"\n    if automatic:\n        if input_scope(query) is not InputScope.NORMAL:\n            return []\n        task = _task_text(query)\n        if _CONTINUATION.fullmatch(task):\n            return []\n        creative = bool(\n            _TEXT_TASK.search(task)\n            or _FICTION_TASK.search(task)\n            or (\"\\ufffc\" in task and _PASSAGE_EDIT.search(task))\n        )\n        project_task = creative and bool(_PROJECT_CONTEXT.search(task))\n        query = instruction_text(query).casefold()\n        if (\n            _OTHER_TOPIC.search(query)"
+  },
+  "save": {
+   "file": "sessions.py",
+   "symbol": "save",
+   "line": 105,
+   "start": 190,
+   "note": "未被接管时仍可保存结果，过期租约不会延长。接管后旧身份写入回滚。",
+   "code": "                \"UPDATE sessions SET state=?, owner=?, lease_until=\"\n                \"CASE WHEN ? THEN 0 WHEN lease_until\u003e? THEN ? ELSE lease_until END \"\n                \"WHERE id=? AND owner=? AND (? OR lease_until\u003e?)\",\n                (\n                    payload,\n                    None if release else owner,\n                    release,\n                    now,\n                    now + 300,\n                    identifier,\n                    owner,\n                    dispatch_check is None,\n                    now,\n                ),\n            ).rowcount\n            if changed != 1:"
+  },
+  "dispatch": {
+   "file": "graph.py",
+   "symbol": "begin_dispatch",
+   "line": 140,
+   "start": 154,
+   "note": "先拿会话写锁，按需锁定项目和资料。计数提交即本地派发，随后释放来源锁。",
+   "code": "\n        def check_access() -\u003e None:\n            \"\"\"取得会话写锁后才申请来源锁，等待会话时仍能撤权。\"\"\"\n            guards.enter_context(\n                hold_dispatch_access(\n                    self.settings.data_dir, self.session_id, state, model_sources\n                )\n            )\n\n        model = model_sources is not None\n        counted = state.copy()\n        counted[\"model_rounds\"] += int(model)\n        counted[\"tool_calls\"] += int(not model)\n        counted[\"search_calls\"] += int(search)\n        # 会话派发计数提交为本地派发点。提交后即释放来源锁，不跨模型或工具调用。\n        with ExitStack() as guards:"
+  },
+  "lock": {
+   "file": "sessions.py",
+   "symbol": "save",
+   "line": 105,
+   "start": 134,
+   "note": "取得写锁后检查持有人、租约期限和本次依赖，失败时不提交派发次数。",
+   "code": "                connection.execute(\"BEGIN IMMEDIATE\")\n                self._check_execution(connection, identifier, owner)\n                dispatch_check()\n            for event in pending:\n                connection.execute(\n                    \"INSERT OR IGNORE INTO context_originals VALUES (?,?,?,?)\",\n                    (\n                        identifier,\n                        state[\"scope_id\"],\n                        event[\"target_id\"],\n                        event[\"original\"],\n                    ),\n                )\n                connection.execute(\n                    \"INSERT INTO context_events\"\n                    \"(session_id,scope,target_id,action,payload,created) \""
+  },
+  "unsent": {
+   "file": "graph.py",
+   "symbol": "model_node",
+   "line": 428,
+   "start": 562,
+   "note": "完整用量已记录时沿用结算。未派发可释放，否则用量不明时保留占用。",
+   "code": "                context.commit(working)\n            elif dispatched:\n                context.store.settle_request(request_id, None)\n            else:\n                context.store.release_unsent(request_id)\n            raise\n        if not settled:\n            context.store.settle_request(request_id, None)\n        # 请求失败没有可复用的派生内容。恢复时应按最新授权重新构造输入。\n        if sources:\n            _turn_metadata(working)[\"note_sources\"] = sources\n        context.commit(working)\n        if response.response_metadata.get(\"finish_reason\") == \"length\":\n            working[\"partial_response\"] = response.model_dump(mode=\"json\")\n            reason = (\n                \"模型回复被截断，可能达到输出或上下文上限；\""
+  },
+  "notify": {
+   "file": "graph.py",
+   "symbol": "step",
+   "line": 201,
+   "start": 211,
+   "note": "先保存节点结果，再发完成通知。中途流式增量另行发布。",
+   "code": "            self.commit(working)\n            for value in self._receipts:\n                await self._publish(value)\n        except BaseException as error:\n            self.trace.end(\"node\", span, node=name, status=\"error\", error=str(error))\n            raise\n        else:\n            self.trace.end(\"node\", span, node=name, status=\"ok\")\n        finally:\n            self._receipts.clear()"
+  },
+  "archive": {
+   "file": "session_archive.py",
+   "symbol": "verified_response_index",
+   "line": 56,
+   "start": 56,
+   "note": "可供将来回读的已交付结果需要单独建立索引。",
+   "code": "def verified_response_index(\n    messages: str | list[dict[str, Any]], status: str = \"ready\"\n) -\u003e list[dict[str, Any]]:\n    \"\"\"从已交付的响应工具调用中提取可回读的结论索引。\n\n    Parameters\n    ----------\n    messages : str | list[dict[str, Any]]\n        LangChain 序列化后的单轮消息。\n    status : str\n        轮次状态；只有已完成轮次允许进入历史索引。\n\n    Returns\n    -------\n    list[dict[str, Any]]\n        含原文摘要与 chunk_id 的索引，不代替原始回答或证据。"
+  },
+  "lease": {
+   "file": "sessions.py",
+   "symbol": "acquire",
+   "line": 82,
+   "start": 84,
+   "note": "短事务修改租约，执行模型时不长期占用数据库写锁。",
+   "code": "        with closing(self.connect()) as connection, connection:\n            connection.execute(\"BEGIN IMMEDIATE\")\n            row = connection.execute(\n                \"SELECT * FROM sessions WHERE id=?\", (identifier,)\n            ).fetchone()\n            if row and row[\"owner\"] and row[\"lease_until\"] \u003e time.time():\n                raise ValueError(\"该会话正在执行，请等待结束或取消当前任务。\")\n            state = json.loads(row[\"state\"]) if row else None\n            connection.execute(\n                \"INSERT INTO sessions VALUES (?, ?, ?, ?) ON CONFLICT(id) \"\n                \"DO UPDATE SET owner=excluded.owner, lease_until=excluded.lease_until\",\n                (\n                    identifier,\n                    json.dumps(state or {}, ensure_ascii=False),\n                    owner,\n                    time.time() + 300,"
+  },
+  "reserve": {
+   "file": "sessions.py",
+   "symbol": "reserve_request",
+   "line": 657,
+   "start": 667,
+   "note": "核对持有人和期限、计算占用、判限和预留共用连接与事务。",
+   "code": "            # 先取得写事务，后来的预留或接管必须等本次判断和插入一起提交。\n            connection.execute(\"BEGIN IMMEDIATE\")\n            self._check_execution(connection, identifier, owner)\n            budget = self._budget_snapshot(connection, identifier, state)\n            for resource in (\"turn\", \"session\"):\n                if budget[resource + \"_used\"] + expected \u003e budget[resource + \"_limit\"]:\n                    return {\n                        \"resource\": resource + \"_tokens\",\n                        \"needed\": expected,\n                        **budget,\n                    }\n            connection.execute(\n                \"INSERT INTO model_requests\"\n                \"(id,session_id,turn_id,reserved,status,created) VALUES(?,?,?,?,?,?)\",\n                (\n                    request_id,"
+  },
+  "settle": {
+   "file": "sessions.py",
+   "symbol": "settle_request",
+   "line": 692,
+   "start": 696,
+   "note": "未得到用量时保留预留，按请求编号核对后结算。",
+   "code": "                connection.execute(\n                    \"UPDATE model_requests SET status='unknown' \"\n                    \"WHERE id=? AND status='reserved'\",\n                    (request_id,),\n                )\n            else:\n                connection.execute(\n                    \"UPDATE model_requests SET status='settled',input_tokens=?,\"\n                    \"output_tokens=?,total_tokens=? WHERE id=?\",\n                    (\n                        usage.get(\"input_tokens\", 0),\n                        usage.get(\"output_tokens\", 0),\n                        usage.get(\"total_tokens\", 0),\n                        request_id,\n                    ),\n                )"
+  },
+  "batch": {
+   "file": "graph.py",
+   "symbol": "_read_batch",
+   "line": 706,
+   "start": 721,
+   "note": "只合批连续的本地只读请求，顺序屏障不可跳过。",
+   "code": "    batch = []\n    for call in pending[:width]:\n        name = call[\"name\"]\n        if name == \"search_passages\":\n            mode = call[\"args\"].get(\"mode\", \"auto\")\n            if mode != \"keyword\" and not (\n                mode == \"auto\" and not context.settings.embedding_enabled\n            ):\n                break\n        elif name not in {\n            \"read_passage\",\n            \"read_neighbors\",\n            \"get_paper\",\n            \"read_paper\",\n            \"find_in_paper\",\n            \"list_figures\","
+  },
+  "parallel": {
+   "file": "graph.py",
+   "symbol": "_parallel_reads",
+   "line": 753,
+   "start": 799,
+   "note": "并行拿结果，收集回执时检查每个调用。",
+   "code": "    try:\n        results = await asyncio.gather(*tasks, return_exceptions=True)\n    except asyncio.CancelledError as error:\n        failure = error\n        for task in tasks:\n            task.cancel()\n        results = await asyncio.gather(*tasks, return_exceptions=True)\n\n    guard = state.setdefault(\"execution_guard\", {})\n    remote_failed = False\n    events = []\n    for index, ((call, effective), result) in enumerate(zip(batch, results)):\n        name = call[\"name\"]\n        if index not in dispatched and isinstance(result, BaseException):\n            # 授权失败不得伪装成参数拒绝，否则模型会带着旧来源继续规划。\n            failure = failure or result"
+  },
+  "pending": {
+   "file": "graph.py",
+   "symbol": "pending_calls",
+   "line": 97,
+   "start": 109,
+   "note": "用工具回执 ID 对应原请求，识别还缺哪些动作。",
+   "code": "        return []\n    answered = {\n        message.tool_call_id\n        for message in messages[last_index + 1 :]\n        if isinstance(message, ToolMessage)\n    }\n    return [\n        call for call in messages[last_index].tool_calls if call[\"id\"] not in answered\n    ]"
+  },
+  "jobs": {
+   "file": "jobs.py",
+   "symbol": "start",
+   "line": 245,
+   "start": 249,
+   "note": "重启只重排未开始的任务，运行中的任务留下中断记录。",
+   "code": "        self.closing = False\n        for job in self.store.pending():\n            if job[\"status\"] == \"running\":\n                self._persist_status(\n                    job[\"id\"], \"interrupted\", error=\"应用重启，重试前请核对执行记录。\"\n                )\n            elif job[\"status\"] == \"queued\":\n                await self.queue.put(job[\"id\"])\n        self.worker = asyncio.create_task(self._work())"
+  },
+  "retry": {
+   "file": "jobs.py",
+   "symbol": "retry_once",
+   "line": 92,
+   "start": 94,
+   "note": "同一失败任务只允许一个直接后继。",
+   "code": "        with closing(self.connect()) as connection, connection:\n            connection.execute(\"BEGIN IMMEDIATE\")\n            existing = connection.execute(\n                \"SELECT job_id FROM job_attempts WHERE retry_of=?\", (identifier,)\n            ).fetchone()\n            if existing:\n                return existing[0], False\n            original = connection.execute(\n                \"SELECT j.kind,j.status,j.payload,a.started,a.resume_turn \"\n                \"FROM jobs j LEFT JOIN job_attempts a ON j.id=a.job_id WHERE j.id=?\",\n                (identifier,),\n            ).fetchone()\n            if not original:\n                raise ValueError(\"未找到该任务。\")\n            if original[\"status\"] not in {\"failed\", \"interrupted\", \"cancelled\"}:\n                raise ValueError(\"只有失败、中断或取消的任务可以重试。\")"
+  },
+  "role": {
+   "file": "review_agents.py",
+   "symbol": "_verify",
+   "line": 134,
+   "start": 134,
+   "note": "角色只能使用自己实际见过的候选，反查可独立失败。",
+   "code": "def _verify(state: Snapshot, role: str, proposed: list[Snapshot]) -\u003e list[Snapshot]:\n    \"\"\"只承认本角色实际读取且逐字匹配的原文，不推断支持或反驳。\"\"\"\n    items = [i for r in state[\"receipts\"] if r[\"role\"] == role for i in r[\"items\"]]\n    verified = []\n    for citation in proposed:\n        quote = compact_text(citation[\"quote\"])\n        match = next(\n            (\n                i\n                for i in items\n                if i[\"chunk_id\"] == citation[\"chunk_id\"]\n                and quote in compact_text(i[\"text\"])\n            ),\n            None,\n        )\n        if len(quote) \u003c 8 or not match:"
+  },
+  "reconcile": {
+   "file": "graph.py",
+   "symbol": "run_graph",
+   "line": 1275,
+   "start": 1327,
+   "note": "有图快照时从已提交会话重新对齐，没有时以会话状态启动。",
+   "code": "            check_turn_access(settings.data_dir, session_id, state)\n            snapshot = await graph.aget_state(config)\n            if snapshot.values:\n                await graph.aupdate_state(config, state, as_node=\"dispatch\")\n                initial = None\n                trace.record(\n                    \"graph.resumed\",\n                    previous_next=list(snapshot.next),\n                    checkpoint_thread_id=checkpoint_thread,\n                    reconciled_from=\"committed_session_observations\",\n                )\n        result = await graph.ainvoke(\n            initial, config, context=context, durability=\"sync\"\n        )\n        snapshot = await graph.aget_state(config)\n        trace.data[\"graph\"][\"checkpoint_id\"] = snapshot.config[\"configurable\"].get("
+  },
+  "stream": {
+   "file": "web.py",
+   "symbol": "events",
+   "line": 551,
+   "start": 560,
+   "note": "每次先看任务状态，再读取事件。已看到终态时，尾事件一定已经提交。",
+   "code": "            cursor = after\n            status = initial[\"status\"]\n            while not await request.is_disconnected():\n                # 终态和尾事件原子提交。先看状态，再读取该状态之前的全部事件。\n                for event in manager.store.events(identifier, cursor):\n                    cursor = event[\"sequence\"]\n                    encoded = json.dumps(event, ensure_ascii=False)\n                    yield f\"id: {cursor}\\ndata: {encoded}\\n\\n\"\n                if status in TERMINAL:\n                    yield \"event: done\\ndata: {}\\n\\n\"\n                    return\n                yield \": heartbeat\\n\\n\"\n                await asyncio.sleep(0.7)\n                status = manager.store.get(identifier)[\"status\"]\n\n        return StreamingResponse("
+  },
+  "persistence": {
+   "file": "jobs.py",
+   "symbol": "_persist_status",
+   "line": 308,
+   "start": 323,
+   "note": "领取不明时不执行，终态最多补写一次，不能重新执行外部动作。",
+   "code": "        # 领取可能已提交但调用方未收到确认，此时不能根据 running 推断执行权。\n        attempts = 1 if status == \"running\" else 2\n        for _ in range(attempts):\n            try:\n                return self.store.update(identifier, status, result=result, error=error)\n            except Exception as exc:\n                # SQLite 异常或结果序列化错误可能包含用户数据，仅记录类型。\n                _LOGGER.warning(\n                    \"任务 %s 写入 %s 异常 (%s)\", identifier, status, type(exc).__name__\n                )\n\n        if status == \"running\":\n            fallback = \"failed\"\n            message = \"领取任务时写入失败，本次未进入执行。请检查任务数据库。\"\n        elif status == \"completed\":\n            fallback = \"interrupted\""
+  },
+  "grant": {
+   "file": "terminal.py",
+   "symbol": "chat_loop",
+   "line": 287,
+   "start": 813,
+   "note": "只把额度更新时的原轮次交给自动恢复入口，取得租约后再次比对。",
+   "code": "                    if len(parts) == 4 and parts[1] in {\"add\", \"set\"}:\n                        state = store.adjust_budget(\n                            identifier,\n                            parts[2],\n                            int(parts[3]),\n                            replace_value=parts[1] == \"set\",\n                            defaults=default_limits(settings),\n                        )\n                        ui.budget(store, identifier, settings)\n                        if (\n                            state.get(\"status\") == \"paused\"\n                            and state.get(\"result\", {}).get(\"kind\") == \"paused\"\n                        ):\n                            turn = state.get(\"turn_id\")\n                            if not isinstance(turn, str) or not turn.strip():\n                                raise ValueError("
+  },
+  "capture": {
+   "file": "project_visibility.py",
+   "symbol": "capture_inputs",
+   "line": 364,
+   "start": 367,
+   "note": "复查可能影响当轮回答的手记和授权批次，不能据此判定模型采信了什么。",
+   "code": "    \"\"\"复核本轮并返回条目版本及授权批次摘要，不把原始问题写进项目库。\"\"\"\n    sources = _turn_sources(state)\n    check_dependencies(data_dir, thread, sorted(sources))\n    return _source_versions(sources)"
+  },
+  "freeze": {
+   "file": "projects.py",
+   "symbol": "save_snapshot",
+   "line": 536,
+   "start": 653,
+   "note": "首版快照、输入版本和授权标记随同一项目写事务提交。",
+   "code": "            db.execute(\n                \"INSERT INTO snapshot_access VALUES (?,?)\",\n                (item[\"id\"], json.dumps(grants)),\n            )\n            for entry, version in versions.items():\n                db.execute(\n                    \"\"\"INSERT INTO claim_links\n                       (project_id,target,target_v,source,source_v,relation,reason,review_seq)\n                       SELECT ?,?,1,?,?,'限定',?,coalesce(max(seq),0)\n                       FROM finding_reviews WHERE item_id=?\"\"\",\n                    (project_id, item[\"id\"], entry, version, CAPTURE_REASON, entry),\n                )\n            return item"
+  },
+  "pair": {
+   "file": "experiment_compare.py",
+   "symbol": "compare_runs",
+   "line": 58,
+   "start": 90,
+   "note": "按数据集、版本、划分和轮数分组，再对齐种子。两侧版本均未知时允许配对并警告。",
+   "code": "        versions[run.dataset, run.method].add(version)\n        key = (run.dataset, version, run.split, run.epochs)\n        by_seed = groups.setdefault(key, {})\n        by_seed.setdefault(run.seed, {}).setdefault(run.method, []).append(run)\n        splits[run.dataset, version, run.method].add(run.split)\n        epochs[run.dataset, version, run.split, run.method].add(run.epochs)\n    if present != set(methods):\n        raise ValueError(\"指定指标下缺少基线或候选记录，请检查名称及大小写。\")\n    mismatched = {\n        dataset\n        for dataset, method in list(versions)\n        if method == baseline\n        and (dataset, candidate) in versions\n        and versions[dataset, baseline] != versions[dataset, candidate]\n    }\n    results = []"
+  },
+  "repair": {
+   "file": "experiment_plan.py",
+   "symbol": "repair_plan",
+   "line": 72,
+   "start": 94,
+   "note": "只规划已有记录所缺的对照，按轮数计算预算，不执行训练。",
+   "code": "        raise ValueError(\"请指定两个不同的方法和非负轮数预算。\")\n    by_condition: dict[tuple[str, str, str, int], dict[int, dict[str, list[Run]]]] = {}\n    methods = (baseline, candidate)\n    found = set()\n    for run in runs:\n        if run.method not in methods or run.metric != metric:\n            continue\n        found.add(run.method)\n        key = (run.dataset, run.version_key, run.split, run.seed)\n        settings = by_condition.setdefault(key, {})\n        settings.setdefault(run.epochs, {}).setdefault(run.method, []).append(run)\n    if found != set(methods):\n        raise ValueError(\"指定指标下缺少基线或候选记录。\")\n    repairs = []\n    blocked = []\n    for (dataset, version, split, seed), settings in sorted(by_condition.items()):"
+  }
+ },
+ "changed": [],
+ "site": "https://papertrail-study-atlas.xiznagblue.chatgpt.site/",
+ "qr": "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"
+}</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), D=JSON.parse($('#evidence').textContent);
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const num=n=>String(n).padStart(2,'0');
+const table=(headers,rows)=>'<div class="tbl"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const steps=rows=>'<div class="steps">'+rows.map(([a,b])=>'<span><b>'+a+'</b><small>'+b+'</small></span>').join('<i aria-hidden="true">→</i>')+'</div>';
+const box=(t,p,kind='')=>'<div class="band '+kind+'"><strong>'+t+'</strong>'+p+'</div>';
+const pill=(t,k='')=>'<span class="tag '+k+'">'+t+'</span>';
+const btn=(s,k,v,on=false)=>'<button data-do="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+s+'</button>';
+const bars=(rows,max,wide=false,limit=false)=>rows.map(([n,v,c,l])=>'<div class="measure '+(wide?'wide':'')+'"><b>'+n+'</b><span class="'+(limit?'limit':'')+'"><i style="width:'+v*100/max+'%;background:var(--'+(c||'green')+')"></i></span><b>'+(l||v)+'</b></div>').join('');
+const refs=(...items)=>'<div class="ref">核对依据　'+items.map(([n,h])=>'<a href="'+h+'" target="_blank" rel="noopener">'+n+' ↗</a>').join('')+'</div>';
+const src=(...keys)=>keys.map(k=>{const s=D.sources[k];return '<details><summary>'+s.file+'　·　'+s.symbol+' <small> L'+s.line+'</small></summary><div class="more"><p>'+s.note+'</p><a href="../../papertrail/'+s.file+'" target="_blank" rel="noopener">打开本地源码 ↗</a><pre>'+s.code.split('\n').map((l,i)=>'<i>'+String(s.start+i).padStart(4)+'  </i>'+esc(l)).join('\n')+'</pre></div></details>'}).join('');
+const srcBar=(...keys)=>'<div class="ref">源码　'+keys.map(k=>'<span class="symbol">'+D.sources[k].file+' · '+D.sources[k].symbol+' L'+D.sources[k].line+'</span>').join('　')+'</div>';
+const topics=[
+['start','你怎么介绍项目','一页讲清 PaperTrail','面试开场'],
+['map','系统架构','沿着一次请求找模块','面试开场'],
+['trace','运行回放','为什么 21 轮被改回 12 轮？','Agent 开发'],
+['proof','引文与事实','摘录正确，结论也能错','Agent 开发'],
+['read','检索与上下文','模型到底看到了哪一段？','Agent 开发'],
+['memory','长期记忆','记住、纠正和允许使用','Agent 开发'],
+['db','状态与落库','为什么 ready 之后还要保存？','后端设计'],
+['budget','租约与预算','两个线程如何花掉 160？','后端设计'],
+['recovery','并行与恢复','有一个请求断了，重做哪一个？','后端设计'],
+['eval','模型与评测','证据找得更多，答案就更好吗？','实战复习'],
+['oral','限时口述','像面试一样讲给人听','实战复习'],
+['test','情景自测','你会如何处理这次故障？','实战复习'],
+['source','源码与复跑','回到源码，自己验证','实战复习']];
+const textMap=Object.fromEntries(topics.map(x=>[x[0],x]));
+function opener(id,sub){const row=textMap[id];return '<div class="intro"><div class="kicker">PAPERTRAIL　/　'+row[3]+'　/　'+num(topics.indexOf(row))+'</div><h2>'+row[2]+'</h2><p>'+sub+'</p></div>'}
+const coverPic=`<svg viewBox="0 0 440 298" role="img" aria-label="论文中的原文为 12 轮，错误引文 21 被退回，修订为 12 后交付">
+<defs><pattern id="points" width="17" height="17" patternUnits="userSpaceOnUse"><circle r="1" fill="#75adab" opacity=".38" cx="2" cy="2"/></pattern></defs>
+<rect width="440" height="298" fill="url(#points)" rx="14"/><g transform="rotate(-7 118 145)"><rect x="26" y="32" width="192" height="238" rx="7" fill="#6ba59a"/><rect x="36" y="23" width="192" height="238" rx="7" fill="#e4f1e8"/><path d="M53 50h115M53 60h84" stroke="#174647" stroke-width="5"/><g fill="none" stroke="#93b8ae" stroke-width="3"><path d="M53 89h70m-70 10h70m-70 10h53m-53 12h71m-71 10h55m89-48v45h-56"/><path d="M53 213h150M53 224h114M53 235h91"/></g><path d="M142 119l16-16 13 6 19-19" stroke="#087259" stroke-width="4" fill="none"/><rect x="51" y="149" width="161" height="42" rx="3" fill="#ffda82"/><text x="63" y="176" fill="#153737" class="mon" font-size="20" font-weight="700">12 epochs.</text></g>
+<path d="M210 158h29V65h25M240 157h23M240 156v87h24" fill="none" stroke="#a3ddc9" stroke-width="2.5"/><circle cx="240" cy="157" r="5.5" fill="#ffda82"/>
+<rect x="262" y="29" width="162" height="71" rx="9" fill="#28575a"/><text x="278" y="53" font-size="15" fill="#c6e5df">读取证据　C1</text><text x="278" y="82" font-size="22" font-weight="700" fill="white">原文 12 轮</text>
+<rect x="262" y="121" width="162" height="71" rx="9" fill="#ffe2cf"/><text x="278" y="146" font-size="15" fill="#923725">×　退回修订</text><text x="278" y="175" font-size="22" font-weight="700" fill="#923725">引文 21 轮</text><path d="M328 165h35" stroke="#923725" stroke-width="2"/>
+<rect x="262" y="212" width="162" height="71" rx="9" fill="#a8e8ca"/><text x="278" y="237" font-size="15" fill="#075841">✓　校验通过</text><text x="278" y="266" font-size="22" font-weight="700" fill="#075841">修订 12 轮</text></svg>`;
+function hero(print=false){return `<div class="hero"><div><div class="kicker">PAPERTRAIL　 /　面试图解</div><h1>从一次错引<br>讲清 <span>Agent</span><br>与后端设计</h1><p>一篇合成论文，两个相互矛盾的数字。沿着一次本机执行，看模型提出什么、程序挡住什么、数据库最终保存什么。</p>`+(print?'':'<div class="inline"><a class="action" href="#trace">逐步回放 →</a><a class="action alt" href="#budget">看并发实验</a></div>')+'</div>'+coverPic+'</div>'}
+const routes=[['5 分钟','先讲清产品','看架构图，合上页面复述一个具体问题、处理过程和限制。','map','架构总览'],['20 分钟','准备 Agent 开发岗','回放第 7、10 步，切换引文反例，再解释权限和长期记忆。','trace','走一遍图'],['20 分钟','准备后端岗','画出会话与轮次的保存顺序，解释预留竞态和断线续跑。','db','看持久化'],['15 分钟','验证能否讲出来','先做情景题，再各挑一道 Agent、后端题，录一段自己的回答。','test','开始自测']];
+const pitch='PaperTrail 是本地论文研究助手。研究者可以选定论文，围绕一个问题查找原文、比较实验条件，并把判断和失败原因留给下一次研究。模型提出检索或回读动作，LangGraph 按状态调度，MCP 子进程读取资料。回答先作为草稿接受校验。后端用 SQLite 保存进度、证据和请求用量，遇到中断时能区分哪些动作有回执，哪些仍待处理。';
+const pitchAgent='我会从一次可复现的错引讲起。原文是 12 轮，我让脚本模型故意引成 21 轮。校验节点给出 quote_mismatch，模型沿用原证据修订，第二次才交付。接着我只改结论，保留引文，发现原先的校验会放行。这让我把来源、摘录和事实支持拆开验证。';
+const pitchBack='同一执行者的两个线程各申请 80，上限 100。旧版都读到余额 100，两笔都通过。用短写事务把检查和预留放在一起，第二笔只剩 20 可用。每笔派发前复核租约和授权。计数提交后释放来源锁，再调用模型。';
+const routeList=print=>routes.map(([min,title,desc,id,btn])=>'<div class="route"><div class="count">'+min+'</div><div><h4>'+title+'</h4><p>'+desc+'</p></div>'+(print?'':'<a class="action" href="#'+id+'">'+btn+' →</a>')+'</div>').join('');
+function atlasEntry(print=false){
+const qr='<a href="'+D.site+'" target="_blank" rel="noreferrer"><img style="display:block;image-rendering:pixelated;width:'+(print?'24mm':'112px')+';height:auto" src="data:image/png;base64,'+D.qr+'" alt="扫码在手机上打开公开图谱"></a>';
+const intro=print?'<b>本机课件 · 36 张图，19 组回放共 106 步</b><br><a href="'+D.site+'">'+D.site+'</a><br><a href="'+D.site+'#panorama">项目总图</a>　·　<a href="'+D.site+'#lab-archive/1">中断回读练习</a>　·　扫码打开学习站':'<h3>沿着一个问题读全图</h3><p>本机第十版有 1 张总图和 35 张专题图，按 7 条主线组织。19 组回放共 106 步。先看一篇论文如何变成决策，再判断复核意见改变后，模型还能读到什么。扫码打开手机学习站，线上内容可能与本机版本不同。</p><div class="inline"><a class="action" href="全景课堂/index.html#panorama">项目总图 →</a><a href="全景课堂/index.html#flow">从论文到决策</a><a href="全景课堂/index.html#lab-review/1">复核对照练习</a><a href="全景课堂/index.html#lab-archive/1">中断回读练习</a><a href="全景课堂/PaperTrail-Atlas.pdf">离线图册 PDF</a><a href="'+D.site+'" target="_blank" rel="noreferrer">手机学习站 ↗</a></div>';
+return '<section class="'+(print?'band sky':'sheet')+'" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="min-width:0;flex:1 1 260px;overflow-wrap:anywhere">'+intro+'</div>'+qr+'</section>'}
+function start(){return hero()+'<section class="sheet"><div class="routeTitle"><h3>今天先学哪一段？</h3><small>按顺序读完约 60 分钟，可分开学习</small></div>'+routeList(false)+'</section>'+atlasEntry()+'<section class="sheet"><h3>面试开场 · 30 秒</h3><p class="quote">'+pitch+'</p><div class="line"></div><div class="two"><div><h4 class="green">投 Agent 岗，接着讲</h4>'+pitchAgent+'</div><div><h4 class="blue">投后端岗，接着讲</h4>'+pitchBack+'</div></div>'+box('准备一条能核实的个人贡献','口述范例供练习。请按自己实际参与的部分调整人称。明确说出哪个模块是自己设计、修改、验证或复现的，保留工具协作的事实。','sky')+refs(['运行回放原始记录','一次真实执行.json'],['两次并发实验','后端并发实验.md'],['产品逐项复核','../项目研发/原方案逐项复核.md'])+'</section>'}
+function architecture(){
+const nodes=[[16,112,150,86,'终端 / 桌面','接收问题','runtime','#e6f2ed'],[212,112,146,86,'运行时','范围与租约','run_question','#d8f1e5'],[409,112,144,86,'图调度','按状态选边','dispatch','#d8f1e5'],[622,12,181,71,'模型节点','提出下一步','model','#e9f1fc'],[622,119,181,71,'工具节点','读资料 / 暂存','tools','#e9f1fc'],[622,226,181,71,'校验节点','修订 / 交付','verify','#fbeadd'],[16,332,231,79,'项目与知识库','授权范围 · 记录版本','project / scope','#eff3ee'],[283,332,270,79,'会话与执行记录','SQLite · 图检查点 · 回执','sessions / turns','#eff3ee'],[622,332,181,79,'本机文献服务','检索与片段回读','MCP · stdio','#eff3ee']];
+const wire=['M166 155H209','M358 155H406','M553 155H619','M481 112V48H619','M481 198V261H619','M132 332V266H284V201','M302 198V295H375V329','M452 198V329','M803 154H834V369H806'].map(d=>'<path d="'+d+'" stroke="#476d72" stroke-width="2.3" fill="none" marker-end="url(#arrow)"/>').join('');
+return `<svg class="diagram overview" viewBox="0 0 850 425" role="img" aria-label="终端和桌面经运行时进入 LangGraph。模型、工具和校验由图调度。工具访问 MCP，项目库和会话库分别提供授权和持久化。"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#476d72"/></marker></defs>
+<text x="17" y="39" font-size="17" font-weight="700" fill="#006956">请求从左向右流动</text><text x="17" y="66" font-size="15" fill="#52686a">下方是存储和文献服务，图中省略返回边。</text>`+wire+nodes.map(([x,y,w,h,a,b,c,fill])=>`<g transform="translate(`+x+' '+y+')"><rect width="'+w+'" height="'+h+'" fill="'+fill+'" rx="10" stroke="#c3d7d2"/><text x="'+w/2+'" y="'+(h/2-13)+'" font-size="17" text-anchor="middle" font-weight="700" fill="#163f43">'+a+'</text><text x="'+w/2+'" y="'+(h/2+8)+'" font-size="15" text-anchor="middle" fill="#32565e">'+b+'</text><text class="mon" x="'+w/2+'" y="'+(h/2+26)+'" text-anchor="middle" font-size="13" fill="#48646a">'+c+'</text></g>').join('')+'</svg>'}
+const layers=[['会话','这轮在做什么？','thread_id 串起多轮对话，turn_id 标识一次问题，运行持有人 owner 保护写入。'],['项目','哪些判断仍生效？','项目关联手记、决策、失败和证据版本。更正保留旧版，使用时检查有效性。'],['知识库','本轮准许读什么？','选择文献范围约束工具输入和引用。绑定项目本身不扩大论文范围。']];
+const mapQA=[['LangChain','把模型输出和工具输入组织成有类型的消息。','AIMessage 提出动作，ToolMessage 携带原调用 ID。'],['LangGraph','维护状态和路由，支持图检查点。','有草稿走 verify，有待办走 tools，额度不足可暂停。'],['MCP','让工具经进程边界访问论文。','本机 stdio 子进程返回片段，内部 respond 无需访问它。'],['SQLite','持久化会话、执行权、轮次和请求账本。','图节点完成与最终轮次保存分开观察。']];
+function mapPage(){return opener('map','先说清四个组件各负责什么，再解释为什么需要三种范围。图按源码归纳，回放页给出实际节点次序。')+'<div class="sheet">'+pill('源码导读','b')+architecture()+'<div class="forPhone" style="display:none">'+steps([['终端 / 桌面','问题与会话'],['run_question','固定范围，获取租约'],['LangGraph','模型、工具、校验'],['MCP / SQLite','获取证据和保存状态']])+'</div>'+table(['组件','责任','在本项目中的例子'],mapQA)+'</div><div class="sheet"><h3>会话、项目、知识库怎么区分？</h3>'+table(['对象','回答的问题','约束'],layers)+box('白板练习','画出模型拿到片段编号的路径。再加一条反馈边，说明引文被拒后为什么不必每次重新搜索。')+'</div>'+src('entry','route','client')}
+const flow=D.flow,frames=[{node:'runtime',action:'acquire',detail:'会话已取得执行权，用户消息已保存，证据数为 0。',state:flow.database.initial},...flow.steps,{node:'runtime',action:'save · release',detail:'运行时再次核对授权，写入最终轮次与答案，释放租约。重新读库只有 1 条已核验事实。',state:flow.database.final}];
+const frameNames=['取得执行权','提出搜索','检索命中','提出回读','取回原文','故意错引','暂存草稿','退回修订','修正轮数','再存草稿','校验通过','最终落库'];
+const why=['run_question 先建立会话范围。此时没有任何段落可以引用。','模型只提出关键词和条数。工具层根据本轮范围补入 paper_ids。','检索对象限定在合成论文 P1，工具回执把 C1 交给模型。','脚本从真实 ToolMessage 读取编号，回读动作依赖前一步。','同一个 C1 更新证据。工具次数增加，唯一证据仍为 1。','故意把事实和引文都改成 21，观察系统在哪一步阻断。','respond 只是内部动作。没有发出第三次 MCP 读取，也没有提前宣告成功。','模型收到带原调用编号的错误回执，并直接回到 model。原始证据仍保留。','脚本读到错误码才按预设改回 12。没有新增检索，也没有调用付费模型。','第二版仍需走 verify，不能因上一次已审过就直接交付。','图里会话已 ready，数据库中的轮次仍 running，持有人还在。此时尚未保存最终答案。','现在 turns.answer 才有内容。图检查点、会话快照和交付索引各有用途。'];
+let frame=0,example=2,scopeChoice=0,evalChoice=0,ledger=1,leasePoint=1,oralIndex=0,filter='全部',showAnswer=false,showFollow=false,timer=null,remaining=40;
+const fields=[['messages','消息数'],['evidence','证据段数'],['model_rounds','模型轮次'],['tool_calls','工具动作'],['status','会话状态'],['turn_status','轮次状态'],['draft','暂存草稿'],['lease','持有租约'],['answer_saved','答案已落库'],['verified_facts','归档事实']];
+function tracePage(){return opener('trace',flow.question)+'<section class="sheet"><div class="stepTitle">'+pill('实跑 · 脚本模型 + 真实 MCP 与 SQLite')+'<small>0 次模型 API 请求　·　临时 TXT</small></div><p>原文　<code>'+flow.source+'</code></p><div class="trace"><div class="track" id="track"></div><div id="live" class="live" aria-live="polite"></div></div><div class="caption">起点与终点是运行时观察点，中间 10 步是业务节点。浅绿色标出相对上一步变化的字段。可以用键盘 ← → 逐步查看。</div></section><section class="sheet"><h3>为什么会有三个不同的步数？</h3>'+steps([['10 个业务节点','4 模型 + 4 工具 + 2 校验'],['19 个图节点','另有 9 次 dispatch'],['21 个同步检查点','含框架保存环节']])+box('只对这次执行负责','4 次工具动作里有两次内部 respond，实际跨进程业务请求只有检索和回读。脚本按预设改错，这里测到的是控制逻辑，模型自主纠错能力仍需另测。')+refs(['完整轨迹','一次真实执行.json'],['逐步解释','一次真实执行.md'],['复现脚本','../../scripts/check_interview_flow.py'])+'</section>'+src('model','verify','route')}
+function showFrame(i){frame=Math.max(0,Math.min(frames.length-1,i));const row=frames[frame],prev=frames[Math.max(frame-1,0)].state,s=row.state;$('#track').innerHTML=frames.map((f,j)=>'<button data-do="frame" data-v="'+j+'" aria-label="'+num(j)+' '+frameNames[j]+'" class="'+(j===7?'bad':'')+'" aria-pressed="'+(frame===j)+'"><em>'+num(j)+'</em><span>'+frameNames[j]+'</span><small>'+f.node+'</small></button>').join('');
+$('#live').innerHTML='<div class="stepTitle">'+pill(num(frame)+' / 11　'+row.node,frame===7?'r':'')+'<span class="mono muted">'+row.action+'</span></div><h3>'+frameNames[frame]+'</h3><p>'+esc(row.detail)+'</p><div class="state">'+fields.map(([k,l])=>'<div class="'+(prev[k]!==s[k]?'changed':'')+'"><small>'+l+'</small><b>'+(s[k]===true?'是':s[k]===false?'否':s[k])+'</b></div>').join('')+'</div><p class="muted">'+why[frame]+'</p><div class="inline"><button data-do="frame" data-v="'+(frame-1)+'" '+(!frame?'disabled':'')+'>上一步</button><button data-do="frame" data-v="'+(frame===11?0:frame+1)+'" class="accent">'+(frame===11?'从头回放':'下一步 →')+'</button><button data-do="frame" data-v="7">跳到退回</button></div>'}
+const reasonNames={quote_mismatch:'摘录与原文不符',training_epochs_conflict:'同一对象的训练轮数矛盾',excluded_subset_conflict:'声称使用了被明确排除的子集',outside_scope:'本轮未授权该来源',unknown_evidence:'尚未获得这条证据'};
+const caseRows=()=>D.after.cases.map((c,i)=>[c.label,D.before.cases[i].delivered?'交付':'拒绝',c.delivered?'交付':'拒绝',reasonNames[c.reason]||'事实和摘录均符合原文']);
+function proofPage(){return opener('proof','把正文、摘录、来源分开改动。每次只换一个条件，检查校验错误码和临时库里的交付结果。')+'<section class="sheet">'+pill('5 个受控反例与对照 · 真实校验节点')+'<div class="inline switches">'+D.after.cases.map((c,i)=>btn(c.label,'example',i,example===i)).join('')+'</div><div id="proofLive" aria-live="polite"></div><div class="caption">第 5 项额外向工作证据注入 P2，验证提交时仍会拦截。正常采集阶段已排除 P2，直接引用该编号会得到 unknown_evidence。</div></section><section class="sheet"><h3>每道关口能说明什么？</h3>'+steps([['结构','参数是否合法'],['来源','是否取得且获授权'],['摘录','逐字匹配'],['受限事实规则','条件、对象与数值']])+table(['合成样例','旧版','复测','复测依据'],caseRows())+box('继续追问数字归属','另测 7 条明确错配，旧版全部交付，新版全部退回。7 条正确对照仍交付。当时的复测中，只有验证集 91% 却写成测试集 91%，仍可过审，审计提示需要补证。多阶段、局部摘录和图片也需核实。','warn')+box('没有绑定出处的讨论会怎样？','例如“Nova 在测试集上的 F1 为 0.947。”本轮已交付的纯讨论只有这一句，末尾即使加 [1]，终端仍可在回答下方显示“出处待核”。输入 /audit M1 查看详情。提示不判真伪、不拦交付，不改写正文或历史，也不追加模型消息。','sky')+box('提示会覆盖整篇回答吗？','仅针对 1500 字符以内、明确模型和划分的部分准确率或 F1 单句。直接答复与 respond 两种脚本路径各测 5 条，10 条均保留讨论状态。多句、公式、计划等不靠这项提示兜底。')+refs(['自由正文提示实测','../工程质量/自由正文来源提示_20261228.md'],['对照说明','引文反例.md'],['旧结果','引文反例.json'],['五例复测','引文反例复测.json'],['对象与划分','../工程质量/对象与数值归属_20261228.md'])+'</section>'+src('cite','conflict','respond')}
+function showProof(i){example=i;const c=D.after.cases[i],b=D.before.cases[i];document.querySelectorAll('[data-do=example]').forEach((e,j)=>e.setAttribute('aria-pressed',i===j));const col=(v,title)=>'<div class="band '+(v.delivered&&!v.supported?'warn':v.delivered?'':'sky')+'"><strong>'+title+'　'+(v.delivered?'交付正文':'要求修订')+'</strong><span class="mono">'+(v.reason||'cited')+'</span><p>'+(reasonNames[v.reason]||(v.supported?'引用与事实相符':'逐字摘录通过，但结论错了'))+'</p></div>';$('#proofLive').innerHTML='<div class="live"><small>原始片段 · '+c.paper_id+'　/　仅允许 P1</small><p class="mono">'+esc(c.passage)+'</p><div class="line"></div><small>回答中的事实</small><p><b>'+esc(c.claim)+'</b></p><small>提交的引文</small><p class="mono">'+esc(c.quote)+'</p></div><div class="two">'+col(b,'基线')+col(c,'修复后')+'</div>'}
+const readSteps=[['入库','文献与片段编号'],['受限检索','只在选定范围内查'],['回读','按编号找原文'],['交付','事实绑定摘录']];
+const readRows=[['检索','先缩小候选范围。关键词检索适合确切术语，语义向量是可选路径。','检索没命中，后续模型很难准确引用。'],['上下文','保留问题、调用和回执关系，压缩过长的旧工具结果，保留可回查的线索。','摘要可能漏掉“仅用于验证”这类限定词。'],['证据归档','完整证据与当前可见目录分开。模型需要逐字引用时再按编号重读。','归档存在也仍须核对当前范围和授权。'],['比较','同一指标还要核对数据集、划分版本、方法、标签用途。','缺条件保留未知，同一条件多值先标冲突。']];
+const readPair=()=>'<div class="two"><div><h4 class="green">BM25 前五段</h4>'+bars([['依据可见',7,'green','7/16'],['答案完全匹配',5,'blue','5/16'],['严格联合',4,'green','4/16']],16)+'</div><div><h4 class="blue">PaperTrail 至多五段</h4>'+bars([['依据可见',8,'green','8/16'],['答案完全匹配',5,'blue','5/16'],['严格联合',3,'green','3/16']],16)+'</div></div>';
+const readTake='第 9、14 题多看到了官方依据，答案仍未完全匹配。第 4 题失去依据，虽然答对却没引对。先找检索、截断、选值、引文分别在哪一步失败，才能决定改哪一层。';
+function readPage(){return opener('read','面试问 RAG 时，沿着检索、拼接上下文和交付三段找失败原因。先确认材料能否到达模型，再看回答有没有用对。')+'<section class="sheet">'+steps(readSteps)+table(['阶段','关键动作','最容易漏掉的细节'],readRows)+box('用一个具体反例讲窗口管理','假设前文只剩“准确率 92%”和片段编号。回答“测试集是否达到 92%”之前，先回读指标所在段和表头，核对是否其实来自验证集。这个例子用于推演。','sky')+box('工具回执已经落盘，为什么仍会拒绝回读？','文献片段和工具消息有不同的编号。工具消息离开当前窗口后，manage_context recall 要在同一会话、同一资料范围内找到唯一匹配的归档消息，原轮不能仍在运行，手记和资料授权也要继续有效。原文直接取自核验过的那条消息。')+box('中断时缺了哪一步？','单条回执可能已保存，整轮归档却还没有它。此时即使手记未改也拒绝回读。脚本模型用手记和个人偏好各跑四种情形，8 项中基线通过 4 项，修复后通过 8 项。测试注入保存异常，未模拟断电。','warn')+refs(['动手切换归档和授权','全景课堂/index.html#lab-archive/1'],['中断回读实测','../工程质量/中断归档回读_20261228.md'],['核验归档消息','../../papertrail/sessions.py'],['上下文动作','../../papertrail/context_control.py'])+'</section><section class="sheet"><h3>同样 16 题，哪一层变好了？</h3><p class="muted">QASPER 公开材料，本机量化模型的短答首答。条形以 16 题为满格。这三个指标独立计数。</p>'+readPair()+box('追到具体题目',readTake)+refs(['本机短答实测','../工程质量/本机短答实测_20261227.md'],['排序对照','../工程质量/证据检索对照_20261227.md'],['矩阵条件','../工程质量/矩阵条件与筛选_20261227.md'])+'</section>'+src('prepare','context','rank','matrix')}
+const scopeRows=[['普通追问','允许已授权信息','可在范围内读取','需要时提示手记，预览后再发。'],['/no-memory','不带历史和用户偏好','允许重新读取','可从新读的材料取证，旧引用不可借编号带回。'],['/only','只保留当前问题','禁止新取证','本轮收紧，后续轮次按原有授权判断。']];
+const memStages=[['会话 A','登记失败原因'],['会话 B','绑定同一项目'],['预览','核对版本与正文'],['选择','确认发送或跳过']];
+function memTable(){return table(['保留组 v4','正例完全正确','负例误报','语义补查'],Object.values(D.transfer).map((x,i)=>[['旧版 · 词法','旧版 · 混合','新版 · 词法','新版 · 混合'][i],x['正例完全正确']+'/'+x['正例'],x['误报']+'/'+x['负例'],x['实际完成语义推理次数']+' 次']))}
+const memLimit='新旧混合方案相比，11 道正例从不完全匹配变为完全匹配，没有反向变化。负例新增一次错误提醒。四次实验都没观察到跨项目混入，样本不足以证明零泄漏。';
+function memoryPage(){return opener('memory','恢复同一会话靠检查点。跨会话提醒还需要项目绑定、相关性排序、记录版本与每次使用时的授权。')+'<section class="sheet"><h3>哪些内容可以进入这轮请求？</h3>'+steps(memStages)+'<div class="inline switches">'+scopeRows.map((r,i)=>btn(r[0],'scope',i,scopeChoice===i)).join('')+'</div><div id="accessLive" aria-live="polite"></div>'+box('更正后，旧回答还在怎么办？','历史记录保留旧版。准备请求时再次检查当前有效版本和派生消息，恢复与交付时再查授权。旧预览失效时停止发送，提示重新预览并另行确认。混合来源的工作笔记可能整份暂缓。')+refs(['三次重开与 27 次记录请求','../工程质量/跨会话请求实测_20261227.md'],['资料限制的反例','../工程质量/当轮授权语义反例_20261227.md'])+'</section><section class="sheet"><h3>换到未参与调参的主题，还找得准吗？</h3><p class="muted">同一批 36 道正例和 24 道负例，独立检出两次提交。目标集合完全一致才算正确。混合方案按需调用本地 CPU 编码器。</p>'+memTable()+box('召回和打扰要一起衡量',memLimit,'warn')+'<p class="caption">这组只看候选记录。另一次本机模型新主题短答中，11 题格式合格，9 题档案码正确，仅 3 题答案和档案码同时正确。两组题不能合并计分。</p>'+refs(['v4 逐题对照','../工程质量/跨主题记忆保留组_20261228.md'],['记忆短答','../工程质量/结构化记忆追问_20261227.md'])+'</section>'+'<section class="sheet"><h3>采纳以后，还要记住哪一版？</h3>'+steps([['手记 v1','下降 13 个百分点'],['旧假设','采纳时自动记录输入'],['决策','研究者关联假设'],['手记 v2','改为下降 3 个百分点']])+box('两个更正时点','先更正再采纳，旧候选和保存都会被阻止。已经采纳后才更正，旧假设与相关决策进入待复核。同一条目解除模型关联后沿用原文仍需复核。只关联过手工摘录时，单独移除它不会触发这项限制。登记覆盖可能影响回答的材料，不能证明模型采信了它们。')+refs(['来源时序图','全景课堂/index.html#lineage'],['来源失效反例','../工程质量/项目采纳来源失效_20261228.md'],['五项指标复算','../工程质量/长期记忆五项复算_20261228.md'])+'</section>'+src('note','access','guard','recall','capture','freeze')}
+function showAccess(i){scopeChoice=i;const r=scopeRows[i];document.querySelectorAll('[data-do=scope]').forEach((e,j)=>e.setAttribute('aria-pressed',i===j));$('#accessLive').innerHTML='<div class="live"><small>假设提问</small><p><b>'+(i?r[0]+' ':'')+'上次为什么放弃这个方案？请重新查论文。</b></p><div class="two"><div>'+pill('旧记录','b')+'　'+r[1]+'</div><div>'+pill('论文工具','b')+'　'+r[2]+'</div></div><div class="line"></div>'+r[3]+'</div>'}
+
+const dbRows=[['sessions','id、owner、state','当前会话快照与执行租约。写入时要求 owner 仍匹配。'],['turns','session_id、轮次、answer','一问一轮。图结束后运行时保存最终答案并释放租约。'],['model_requests','id、session_id、turn_id','模型请求的预留、未知用量、实际结算。'],['图检查点','线程及节点状态','用于恢复图执行位置。与当前会话状态和交付记录分开验证。'],['项目记录','项目、条目、版本','跨会话查找和更正。项目与会话通过显式绑定关联。']];
+const dbCompare=()=>table(['只读观察点','会话','轮次','执行权','答案','已归档事实'],[frames[0],frames[7],frames[10],frames[11]].map((f,i)=>[['起始','第一次拒绝','第二次通过','运行时保存'][i],f.state.status,f.state.turn_status,f.state.lease?'持有':'释放',f.state.answer_saved?'已保存':'空',f.state.verified_facts]));
+function dbPage(){return opener('db','同一个问题会同时留下几种记录。面试时要能解释每一份由谁写、何时写、失败后能用来恢复什么。')+'<div class="sheet"><h3>先按标识分清层级</h3>'+steps([['thread_id','一段会话'],['turn_id','一个问题'],['run_id','一次执行尝试'],['request_id','一次模型请求']])+'<p class="caption">这是定位顺序。恢复同一轮可产生新的执行尝试，模型请求直接关联会话和轮次。并非每个标识之间都有数据库外键。</p>'+table(['记录','定位线索','责任'],dbRows)+'</div><div class="sheet"><h3>会话先 ready，轮次随后归档</h3>'+dbCompare()+box('崩溃时先看哪一行？','如果只看到 verify 节点成功，还要打开 turns 核实最终答案，并查看最后一个检查点、owner 和请求回执。这个时间窗由只读查询观察到，未在此处主动断电。')+box('会话已落盘，图快照却还在上一步怎么办？','run_graph 恢复前先复核授权。有图快照时，用已提交的会话状态更新图，指定 as_node="dispatch" 让条件边重新选路。没有图快照时，以会话状态启动。恢复点依赖持久化的回执，无法证明外部服务从未执行。','sky')+refs(['10 步原始观察','一次真实执行.json'],['保存与租约','后端并发实验.md'])+'</div>'+src('save','archive','reconcile','entry')}
+const raceTable=()=>table(['发生顺序','旧版 · 分开读写','修复 · 短写事务'],[['① 同时申请','甲、乙各要 80，余额均读到 100。','甲先取得写事务，乙等待。'],['② 第一笔提交','甲插入 80，释放数据库写锁。','甲核对持有人，读到占用 0，写入 80 后提交。'],['③ 第二笔判断','乙沿用旧余额，写入另一个 80。','乙此时重新统计，80 + 80 超限，拒绝。'],['④ 重开数据库','两笔成功，占用 160。','一笔成功，占用 80，拒绝原因 turn_tokens。']]);
+const raceBars=()=>bars([['修复前',D.b0.same_owner_race.session_used,'red'],['修复后',D.b1.same_owner_race.session_used,'green']],160,false,true)+'<div class="caption">黑线表示本轮上限 100。两次都使用相同 owner、两个线程和独立连接。前测在读余额后同步，复测在进入预留前同步。甲、乙代表先后顺序。</div>';
+const leaseExplain=['A 先保存状态。租约有效 300 秒，任务执行期间不一直持有 SQLite 写锁。','B 无法接管同一会话。租约尚有 1 秒有效。','同一时刻，B 可以保存另一会话。不同会话仍共享 SQLite 的写入能力。','到期时 B 接管并保存。另测无人接管时，A 可写回结果，但不会续租。','A 携旧身份保存，条件更新命中 0 行。整个事务回滚。重开后写入者是 B，迟到消息归档 0 行。'];
+const leaseNames=['A 获取','B 被拒','B 另存','B 接管','A 迟到'];
+const ledNames=['预留 400','断线未知','再申请 100','第二笔用 60','第一笔补报 250'];
+const ledgerTable=()=>table(['时间点','r1 状态','会话占用','待确认','已结算'],D.b1.budget.snapshots.map((s,i)=>[ledNames[i],s.r1_status,s.session_used,s.held_tokens,s.session_used-s.held_tokens]));
+function budgetPage(){return opener('budget','会话表只记录一个当前持有人。接管后，旧请求可能还在运行。同一持有人也可以有两个线程。这里用独立 SQLite 连接控制并发次序，观察预留记录。')+'<div class="sheet"><div class="stepTitle"><h3>上限 100，两笔各 80</h3>'+pill('真实线程与 SQLite · 合成输入')+'</div>'+raceBars()+raceTable()+box('为什么把网络调用放在提交之后？','预留事务核对持有人、租约期限和两级预算。发布 model_started 后，另一次短写事务重新核验执行权与来源授权，登记派发次数。提交后才调用模型，网络等待不占写锁。开始通知不能证明请求已经发出。')+'</div><div class="two"><div class="sheet"><h3>谁还能写入？</h3><small>模拟时钟，实际条件更新和回滚</small><div class="inline switches">'+D.b1.lease.events.map((e,i)=>btn(e.second+'s '+leaseNames[i],'lease',i,i===leasePoint)).join('')+'</div><div id="leaseLive" aria-live="polite"></div></div><div class="sheet"><h3>断线后释放多少？</h3><small>另一组独立实验 · 本轮 500，会话 600</small><div class="inline switches">'+ledNames.map((n,i)=>btn(n,'ledger',i,i===ledger)).join('')+'</div><div id="moneyLive" aria-live="polite"></div></div></div><div class="sheet" style="margin-top:18px"><h3>重开数据库，核对每一步</h3>'+ledgerTable()+'<p class="caption">会话占用 = 已结算的实际用量 + 未确认预留。最后 250 + 60 = 310。已派发后断线且缺完整用量时记 unknown。硬退出可能留下 reserved，两者都占用额度。实验主动补报，未测试供应商自动对账。</p>'+box('先撤权和先派发，结果有什么不同？','拿到会话写锁后，依次按需锁定项目库和资料库，再查来源。撤权先提交，派发检查失败，确认未发的预留可释放。会话计数先提交，本地派发就已成立，随即释放来源锁。即使网络请求尚未发出，之后撤权也无法撤销这次派发。计数不能证明远端已收到请求。')+box('拿到完整回执后又报错呢？','完整用量先结算。测试中工具参数损坏，已返回的 3 个 Token 仍入账。流式中途断开只有部分用量，仍按未知处理。即使用量已知，也不保证完整回答已经归档。','sky')+refs(['派发提交与来源锁','../工程质量/手记选择边界_20261228.md'],['派发前授权与回执复核','../工程质量/派发前授权复核_20261228.md'],['竞争测试','../../tests/test_dispatch_contention.py'],['回执测试','../../tests/test_dispatch_receipts.py'],['并发实验与复跑','后端并发实验.md'],['修复前','后端并发实验.json'],['复测','预算修复复测.json'])+'</div>'+src('lease','reserve','lock','dispatch','unsent','settle','notify')}
+function selectOne(action,i){document.querySelectorAll('[data-do='+action+']').forEach((e,j)=>e.setAttribute('aria-pressed',i===j))}
+function showLease(i){leasePoint=i;selectOne('lease',i);$('#leaseLive').innerHTML=box(leaseNames[i]+' · '+D.b1.lease.events[i].result,leaseExplain[i],[1,4].includes(i)?'warn':'')}
+function showMoney(i){ledger=i;selectOne('ledger',i);const x=D.b1.budget.snapshots[i];$('#moneyLive').innerHTML=bars([['占用',x.session_used,'green'],['待确认',x.held_tokens,'blue'],['已结算',x.session_used-x.held_tokens,'green']],600)+'<div class="caption">第一笔状态 <code>'+x.r1_status+'</code>　待确认 '+x.unconfirmed_requests+' 笔。</div>'}
+const recoverRows=[['排队时进程退出','SQLite 中仍是 queued。','重启扫描未结束记录并重新入队，按条件更新领取。'],['执行中进程退出','外部调用可能已经发生。','标成 interrupted，研究任务恢复时核对原轮次，不能盲目重放。'],['两个重试同时到达','同一失败任务被操作两次。','retry_of 唯一约束和短事务只创建一个直接后继。'],['另一轮已占用会话','同一会话里当前问题已改变。','先拿执行权，再比对原 turn_id。找不到正确检查点时停止。'],['写入事件失败','状态与事件可能分离。','二者在一次事务内提交，插入失败一起回滚。']];
+const paraRows=[['① 推演顺序','读 A · 读 B · 写笔记 · 读 C。实测断线用前两项'],['② 组批','只把开头两次独立只读操作放在一起。不能跨过写入。'],['③ 本次故障','A 断线，B 成功。为 B 保存带调用 ID 的回执。'],['④ 恢复','按调用 ID 查缺，只补 A。写笔记与读 C 是顺序推演。']];
+const parallelPic=()=>'<div class="two"><div class="band warn"><strong>读取 A　×　缺回执</strong>对端可能已收到请求，先认定结果未知。</div><div class="band"><strong>读取 B　✓　已有回执</strong>先保存已成功结果，即使前一个读取失败。</div></div>';
+function recoveryPage(){return opener('recovery','区分工具调用、会话执行和后台任务三个层次。它们各有标识和止损条件。')+'<div class="sheet"><h3>层次一 · 同一执行者的并行读取</h3>'+parallelPic()+table(['阶段','用一个例子推演'],paraRows)+box('错误也可能有回执','本例 A 遇到传输中断且没有回执。若 A 返回 ToolExecutionError，程序会记录错误回执。在没有其他致命异常时，跳过后续动作并要求模型重规划，不能对所有错误机械重试。')+box('批次不能破坏依赖','只读白名单、重复指纹、搜索次数、工具次数和最大并行宽度共同约束批次。组批先预检，每项在派发前分别复核、计数。任务可乱序完成，处理结果按原提出顺序。节点先保存回执再发布完成通知，取消通知不会抹掉已保存的结果。默认最多 4 路也不代表这次单篇回放同时用了 4 路。','sky')+'</div><div class="sheet"><h3>层次二和三 · 会话租约与后台队列</h3>'+steps([['queued','持久化、排队'],['running','条件领取'],['interrupted','保留中断事实'],['retry','核对原始轮次']])+table(['故障','可能发生的事','修复后的处理'],recoverRows)+box('面试追问 · 能承诺恰好一次吗？','本地可保证同一失败任务只创建一个直接后继。外部请求已发送、回执尚未持久化时，仍需对方支持幂等键或按单号查询。当前是本机单调度器，未验证多机一致性。','warn')+'</div><div class="sheet"><h3>后台完成了，会话为什么还在暂停？</h3>'+table(['入口','判断依据','可以恢复什么'],[['retry','只处理 failed、interrupted、cancelled，并核对执行记录。','同一任务至多一个直接后继，后继失败仍可单独处理。'],['/budget add 或 set','后台任务可能已 completed，会话因预算而 paused。','按调整额度时的原 turn_id 自动续跑。缺少轮次标识则只调额度。'],['浏览器重连','SSE 先用 Last-Event-ID，再取 after。按该任务的更大序号续读。','只补进度。重连不会产生新模型请求。']])+box('为什么先查状态，再取事件？','任务终态和尾事件一起提交，终态后拒绝新进度。先见终态再读事件，能带走最后一批。如果先读事件，另一连接恰好提交，这时直接按终态关闭就会漏消息。')+box('写库失败，队列会卡死吗？','领取结果不明就不执行。结束状态最多补写一次，不重放业务动作。仍失败则尝试标记 interrupted。若数据库持续不可写，页面仍可能显示 running。需先修复存储并核对实际产物。','sky')+refs(['故障与进度复核','../工程质量/队列故障隔离_20261228.md'],['终端与事件测试','../../tests/test_resume_delivery.py'],['任务恢复的实测','../工程质量/后台任务恢复复核_20261228.md'],['并行读取测试','../../tests/test_harness.py'],['任务恢复测试','../../tests/test_job_recovery_races.py'])+'</div>'+src('batch','parallel','pending','jobs','retry','stream','persistence','grant')}
+const evalRows=[['仅问题和题名','0/16','2/16','0/16','0/16'],['BM25','7/16','5/16','5/16','4/16'],['PaperTrail','8/16','5/16','6/16','3/16'],['给定官方依据','16/16','8/16','14/16','8/16']];
+const flashRows=[['论文严格联合','8/16','10/16','Flash 新对 3 道、失去 1 道。'],['记忆双字段原协议','3/12','6/12','答案和档案码都必须是字符串。'],['记忆兼容整数后','3/12','12/12','事后复核同一批回执，不能替换原分。']];
+const evalLimits='两端提示相同，解码约束与服务环境不同。16 道论文题只有 4 道结果不同。无充分证据宣布某一模型普遍更好。Flash 未参加完整工具链对照。';
+function rolesBlock(){return '<h3>同预算分工，谁覆盖了更多证据？</h3><p>QASPER 开发组 459 题，426 题有证据标注，共 928 段。把五种方案逐题截到相同摘录条数后，每种方案展示 1,675 条。以下为最终来源覆盖的不同标注段数。</p>'+bars([['顺序 single',234,'blue','234'],['独立 team',233,'green','233'],['A 预留片段',252,'blue','252'],['B 加词项过滤',254,'green','254'],['C 再补读',254,'blue','254']],928,true)+box('覆盖多也会漏反证','B 比 team 多覆盖 21 段。在 443 道双角色题中，反查没有候选的题数从 3 增至 30。阅读角色可能先占用反例。规则对照未评估生成质量。','sky')}
+function evalPage(){return opener('eval','同题比较，把证据可见、答案匹配、引文匹配拆开。条数是各自试验的分母，不同试验不能相加。')+'<div class="sheet"><div class="inline switches">'+['本机短答','Flash 同题','产品内角色'].map((x,i)=>btn(x,'eval',i,i===evalChoice)).join('')+'</div><div id="evalLive" aria-live="polite"></div>'+refs(['本机原报告','../工程质量/本机短答实测_20261227.md'],['28 次 Flash','../工程质量/Flash同题对照_20261227.md'],['五路消融','../工程质量/分工阅读消融_20261227.md'])+'</div><div class="sheet"><h3>把面试官的三个追问接住</h3>'+table(['追问','回答要点'],[['你提升的是答案质量吗？','先报指标。保留组 501 道有证据题，前五段完整命中从 128 到 154，但有 35 道失去全部命中。只验证检索。'],['多 Agent 一定更强吗？','开发时并行分工与产品内角色协作是两件事。产品里两路独立阅读可能重复取证，需同预算配对和反例检查。'],['长期记忆做到什么程度？','项目、版本、授权和跨进程核对有证据。陌生主题会漏提醒和误提醒，真人持续使用效果未知。']])+'</div>'+'<div class="sheet"><h3>合成实验复盘 · 高 2 个百分点要换方法吗？</h3>'+table(['观察时间','看到什么','现在能说什么'],[['第一眼','种子 7，基线 F1 为 80，候选 82','50 轮与 100 轮不可比。50 轮预算只够补一条。'],['补齐条件','固定 50 轮，三对差值 +1、0、−1','均值为 0。三个种子不足以判断等效。'],['更正日志','种子 9 的候选从 80 调整为 83','预览仍是 0/3 待复核，确认后变为 2/3。新日志均值为 +1。']])+box('数字与程序怎样区分','案例脚本预设分数并模拟研究者录入。项目程序实际完成缺项规划、配对和依赖检查。更正后需要人工更新依据，不能自动改写原决策。')+refs(['亲手改一个数','全景课堂/index.html#lab-case'],['案例证据','研究判断案例.md'],['四组评测准备','../工程质量/研究者四组测评准备_20261228.md'])+'</div>'+src('role','rank','pair','repair')}
+function showEval(i){evalChoice=i;selectOne('eval',i);$('#evalLive').innerHTML=[localBlock(),flashBlock(),rolesBlock()][i]}
+function localBlock(){return '<h3>本机模型 · 16 篇论文各 1 题</h3>'+table(['材料','依据可见','答案全对','引对原段','严格联合'],evalRows)+'<p class="caption">严格联合要求答案规范化后完全匹配、引用官方证据段、预测答案可在该段逐字找到。题目经过筛选，短答只取首答。</p>'+box('相同答案命中数，严格联合更低',readTake)}
+function flashBlock(){return '<h3>28 次授权调用 · 固定首答</h3>'+table(['任务','本机','Flash','如何解释'],flashRows)+box('结论不能越过实验设计',evalLimits,'warn')+'<p class="caption">16 道题展示官方依据和四段干扰，12 道使用合成项目。28 份回执全部 stop，没有重试。更正题只给当前值，未测新旧值并存时的自主判断。</p>'}
+
+const qs=[
+['在最后一次 verify 返回 ready 的一刻，哪条记录已经写好？',['turns.answer 已写完','会话快照已 ready，轮次仍 running','租约已经释放'],1,'本次第 10 步的只读查询显示最终答案仍为空。图返回后运行时再保存并释放。','db'],
+['工具列表是读 A、写笔记、读 B。怎样调度？',['保持原顺序，写操作隔开两个读取','合并两次读，再写笔记','全部并行，按返回顺序更新'],0,'并行批次只选连续且独立的本地只读前缀，不跨写入合并。','recovery'],
+['模型摘录了正确原句，却说错了它的实验条件。校验通过能证明什么？',['必然支持结论','文章整体没有歧义','通过了既定规则，仍需核对条件'],2,'两个划分的准确率同时明确时可查错配。原文只有验证集分数时，测试集结论仍需补证。','proof'],
+['用户说“这轮不要参考旧记录，请重新查论文”。哪种范围合适？',['/only','/no-memory','普通追问'],1,'仍需读取当前授权论文，所以收窄历史，同时保留新取证能力。','memory'],
+['同一会话两个线程各想预留 80，限额 100。应在哪里取锁？',['只在 INSERT 时取锁','等模型返回再锁','在核对执行权与读余额前启动短写事务'],2,'预算判断和插入必须看到同一串行顺序。不能让两个线程沿用旧余额。','budget'],
+['已派发后捕获断线并记为未知，预留 400。当前占用多少？',['400，标为 unknown','立即清零','按实际已消费 400 结算'],0,'执行 settle_request 并传入空用量后为 unknown。若进程直接退出，可能仍为 reserved。两种状态都占用预留值。','budget'],
+['原任务 A 中断，新轮 B 已经开始。重试 A 应怎么做？',['按会话 ID 恢复 B','取租约核对原轮，发现不一致后阻止重放','直接把原问题再发一次'],1,'会话里可能已有多轮。任务需要绑定原始轮次，避免写错状态或重复请求。','recovery'],
+['新检索多找到了官方证据，却少了一题严格联合命中。下一步先查什么？',['立即更换模型','把召回率写成答案准确率','按题对比可见原文、答案和引用'],2,'必须把新增与丢失的题配对回查，定位检索层、选值层或引用层。','eval'],
+['项目记录预览后，作者更正了条目。此时发送旧预览会怎样？',['提示用户重新预览并另行确认','自动使用新版，不需要确认','只要绑定了项目就能发送旧版'],0,'用户看到的旧内容和当前版本不同。合成测试中这次发送没有触发模型请求。','memory'],
+['租约已到期但无人接管，原执行者能保存刚收到的结果吗？',['一到期就强制终止','记录必定丢失','可写回结果，但不会续租'],2,'保存不延长过期租约，也不能继续预留或派发。接管后旧身份写入回滚。','budget']
+];
+let progress={marked:[],answers:{}},savedLocally=true;
+try{const p=JSON.parse(localStorage.getItem('pt-handbook-v1')||'null');if(p&&Array.isArray(p.marked)&&p.answers&&typeof p.answers==='object'){progress.marked=p.marked.filter(x=>Number.isInteger(x)&&x>=0&&x<D.oral.length);qs.forEach((q,i)=>{if([0,1,2].includes(p.answers[i]))progress.answers[i]=p.answers[i]})}}catch(e){savedLocally=false}
+function save(){try{localStorage.setItem('pt-handbook-v1',JSON.stringify(progress))}catch(e){savedLocally=false}meter()}
+function meter(){const n=progress.marked.length,m=Object.keys(progress.answers).length;$('#progress').innerHTML='<small>已能独立讲出　'+n+' / 12</small><div class="progress"><i style="width:'+n/12*100+'%"></i></div><small>情景题完成　'+m+' / '+qs.length+'</small><p class="caption">'+(savedLocally?'进度保存在当前浏览器':'浏览器禁用存储，本次有效')+'</p>'}
+function stopTimer(){clearInterval(timer);timer=null}
+function timerAction(){if(timer){stopTimer();$('#timerStart').textContent='继续';return}if(remaining<=0)remaining=40;const end=Date.now()+remaining*1000;$('#timerStart').textContent='暂停';timer=setInterval(()=>{remaining=Math.max(0,Math.ceil((end-Date.now())/1000));$('#seconds').textContent=remaining+' 秒';if(!remaining){stopTimer();$('#timerStart').textContent='再来一次'}},200)}
+const oralIds=()=>D.oral.map((_,i)=>i).filter(i=>filter==='全部'||D.oral[i].track===filter);
+function oralPage(){return opener('oral','先隐去答案，讲清场景、机制、证据和限制。每题 40 秒，再回答一个追问。自评只记在本机，不录音。')+'<section class="sheet"><div id="oralContent"></div></section><p class="caption">示范回答使用第一人称。实际面试请说明个人贡献、如何验证，以及哪些步骤由协作工具完成。<a href="口述训练.md" target="_blank">完整口述稿 ↗</a></p>'}
+function showOral(i,reset=true){if(reset){stopTimer();remaining=40;showAnswer=false;showFollow=false}oralIndex=i;const choices=oralIds(),q=D.oral[i],has=progress.marked.includes(i),pos=choices.indexOf(i);
+$('#oralContent').innerHTML='<div class="stepTitle"><div class="inline">'+['全部','Agent','后端'].map(t=>btn(t,'filter',t,filter===t)).join('')+'</div><small>已能独立讲出 '+progress.marked.length+' / 12</small></div><div class="deckNums">'+choices.map(j=>'<button data-do="oral" data-v="'+j+'" aria-pressed="'+(i===j)+'" class="'+(progress.marked.includes(j)?'marked':'')+'">'+num(j+1)+'</button>').join('')+'</div><div class="line"></div><div class="stepTitle">'+pill(q.track+' · '+num(i+1))+'<div class="inline"><b class="mono" id="seconds">'+remaining+' 秒</b><button data-do="timer" id="timerStart">'+(timer?'暂停':remaining===40?'开始计时':'继续')+'</button></div></div><h3 class="deckQ">'+esc(q.question)+'</h3><div class="inline">'+btn(showAnswer?'收起示范':'查看示范','answer',i,showAnswer)+btn(showFollow?'收起追问':'面试官追问','follow',i,showFollow)+'</div>'+
+(showFollow?box('追问',esc(q.followup),'sky'):'')+
+(showAnswer?'<div class="quote">'+esc(q.answer)+'</div>'+box('易错点',esc(q.pitfall),'warn')+(showFollow?box('追问提示',esc(q.hint)):'')+'<div class="caption"><a href="../../'+q.source+'" target="_blank" rel="noopener">'+q.source+' · '+q.symbol+' ↗</a></div>':'')+
+'<div class="line"></div><div class="stepTitle">'+btn(has?'✓ 已掌握 · 取消标记':'我能独立讲出','mark',i,has)+'<div class="inline"><button data-do="oral" data-v="'+choices[(pos-1+choices.length)%choices.length]+'">上一题</button><button class="accent" data-do="oral" data-v="'+choices[(pos+1)%choices.length]+'">下一题 →</button></div></div>'}
+function quizPage(){return opener('test','先凭自己的判断选，答案会显示原因和回看入口。可以随时更改选择，计分按当前选项计算。')+'<div class="sheet"><div id="quizScore" aria-live="polite"></div><div class="inline"><button data-do="mistakes">只看错题</button><button data-do="allquiz">显示全部</button><button data-do="clearquiz">清空本组作答</button></div></div><div id="quizFields"></div>'}
+let mistakesOnly=false;
+function quizDraw(){const completed=Object.keys(progress.answers).length,correct=qs.filter((q,i)=>progress.answers[i]===q[2]).length;
+$('#quizScore').innerHTML='<h3>已答 '+completed+' / '+qs.length+'　·　答对 '+correct+' 题</h3><div class="progress"><i style="width:'+100*completed/qs.length+'%"></i></div><p class="caption">'+(mistakesOnly?'当前只显示已作答的错题。':'可重复作答，结果仅供自测。')+'</p>';
+const result=qs.map(([text,choices,answer,why,chapter],i)=>{const v=progress.answers[i],done=v!==undefined,right=v===answer;if(mistakesOnly&&(!done||right))return '';
+return '<section class="sheet quiz"><fieldset><legend>'+num(i+1)+'　'+text+'</legend>'+choices.map((c,j)=>'<label><input type="radio" name="q'+i+'" value="'+j+'" data-index="'+i+'" '+(v===j?'checked':'')+'>'+String.fromCharCode(65+j)+'　'+c+'</label>').join('')+'</fieldset>'+(done?box(right?'答对了':'再想一遍 · 正解 '+String.fromCharCode(65+answer),why+'　<a href="#'+chapter+'">回看'+textMap[chapter][1]+' →</a>',right?'':'warn'):'')+'</section>'}).join('');$('#quizFields').innerHTML=result||'<div class="sheet">当前没有已作答的错题。</div>'}
+const runCmd=String.raw`$env:PYTHONPATH="$PWD\.runtime\site-packages"
+$env:PYTHONUTF8="1"
+& 'D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe' -B -m unittest -v tests.test_interview_flow tests.test_interview_claims tests.test_interview_concurrency tests.test_interview_memory`;
+const jumpLinks=[['研究全程案例','控制训练轮数和更正日志','研究判断案例.md'],['旧回答与决策','首版来源如何跨会话失效','../工程质量/项目采纳来源失效_20261228.md'],['长期能力复算','题号、分母和无法判断项','../工程质量/长期记忆五项复算_20261228.md'],['四组对照','匿名记录与独立评分演练','../工程质量/研究者四组测评准备_20261228.md'],['一次错引的回放','10 步业务节点和最终落库','一次真实执行.md'],['五个引文案例','基线、复测和剩余漏检','引文反例.md'],['记忆与权限','重开、发送、跳过与撤回','记忆授权实录.md'],['授权与派发','锁内复核、完成通知与回执','../工程质量/派发前授权复核_20261228.md'],['后端并发实验','历史租约、占用与竞态','后端并发实验.md'],['后台任务恢复','重复请求与错轮次','../工程质量/后台任务恢复复核_20261228.md'],['面试练习稿','12 题及对应测试定位','口述训练.md'],['原方案逐项核对','区分实现与验收','../项目研发/原方案逐项复核.md'],['当前研发看板','仍待处理的缺口','../项目研发/看板.md']];
+function sourcePage(){return opener('source','Git 基线 '+D.version+'。'+(D.changed.length?'以下文件的摘录或行号与基线有差异。'+D.changed.join('、')+'。':'源码摘录与行号均已核对，与基线一致。')+'后续版本请按函数名定位。')+'<section class="sheet"><h3>一条命令跑四组隔离实验</h3><p>从项目根目录打开 PowerShell，使用项目已有依赖和指定解释器。用临时库、脚本模型和本机子进程验证，不请求生成模型服务。</p><pre>'+esc(runCmd)+'</pre>'+box('复跑时看什么','把第 7 步与第 10 步的状态、两个旧版漏检样例、授权变更时的请求数，以及竞争后的占用分别讲出来。再从 tests 中反查每个断言。')+'</section><section class="sheet"><h3>查看证据原件</h3><div class="sourcegrid">'+jumpLinks.map(([n,s,h])=>'<a href="'+h+'" target="_blank" rel="noopener">'+n+' ↗<span>'+s+'</span></a>').join('')+'</div></section><h3>源码索引</h3>'+src(...Object.keys(D.sources))}
+const views={start,map:mapPage,trace:tracePage,proof:proofPage,read:readPage,memory:memoryPage,db:dbPage,budget:budgetPage,recovery:recoveryPage,eval:evalPage,oral:oralPage,test:quizPage,source:sourcePage};
+function current(){const id=location.hash.slice(1);return Object.hasOwn(views,id)?id:'start'}
+function draw(){stopTimer();const id=current(),idx=topics.findIndex(x=>x[0]===id);document.title=textMap[id][1]+' · PaperTrail 面试图解';
+$('#nav').innerHTML=topics.map(([slug,name,title,group],i)=>(!i||topics[i-1][3]!==group?'<span class="navtitle">'+group+'</span>':'')+'<a href="#'+slug+'" '+(slug===id?'class="active" aria-current="page"':'')+'><b>'+num(i)+'</b>'+name+'</a>').join('');
+$('#mobileNav').value=id;
+const link=(j,prev)=>'<a href="#'+topics[j][0]+'">'+(prev?'← ':'')+topics[j][1]+(prev?'':' →')+'</a>';
+$('#main').innerHTML=views[id]()+'<div class="nextprev">'+(idx?link(idx-1,true):'<span></span>')+link((idx+1)%topics.length,false)+'</div><p class="caption">PaperTrail　·　2026.12.28　本机学习版　·　<span class="mono">'+D.version+'</span>　·　'+(D.changed.length?'源码摘录含本地工作区差异':'源码摘录与行号均与基线一致')+'</p>';
+if(id==='trace')showFrame(frame);if(id==='proof')showProof(example);if(id==='memory')showAccess(scopeChoice);if(id==='budget'){showLease(leasePoint);showMoney(ledger)}if(id==='eval')showEval(evalChoice);if(id==='oral')showOral(oralIndex);if(id==='test')quizDraw();meter();window.scrollTo(0,0)}
+$('#mobileNav').innerHTML=topics.map(([slug,name],i)=>'<option value="'+slug+'">'+num(i)+' '+name+'</option>').join('');
+$('#mobileNav').onchange=e=>location.hash=e.target.value;$('#printBtn').onclick=()=>window.print();window.addEventListener('hashchange',draw);
+document.addEventListener('keydown',e=>{if(current()==='trace'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='SELECT'&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();showFrame(frame+(e.key==='ArrowRight'?1:-1))}});
+document.addEventListener('change',e=>{if(e.target.matches('.quiz input')){const t=e.target;progress.answers[+t.dataset.index]=+t.value;save();quizDraw();const sel=document.querySelector('input[name="'+t.name+'"]:checked');if(sel)sel.focus({preventScroll:true})}});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;const v=b.dataset.v,i=Number(v),a=b.dataset.do;
+const calls={frame:showFrame,example:showProof,scope:showAccess,lease:showLease,ledger:showMoney,eval:showEval,oral:showOral,timer:timerAction,
+filter:()=>{filter=v;showOral(oralIds()[0])},answer:()=>{stopTimer();showAnswer=!showAnswer;showOral(i,false)},follow:()=>{showFollow=!showFollow;showOral(i,false)},mark:()=>{progress.marked=progress.marked.includes(i)?progress.marked.filter(x=>x!==i):[...progress.marked,i];save();showOral(i,false)},
+mistakes:()=>{mistakesOnly=true;quizDraw()},allquiz:()=>{mistakesOnly=false;quizDraw()},clearquiz:()=>{progress.answers={};mistakesOnly=false;save();quizDraw()}};if(calls[a])calls[a](i)});
+
+const memoryAuditRows=[['首次跳过','用户只发问题，记录模型没看到手记。'],['确认后再次跳过','本次没新附加，历史仍可带回已确认的内容。'],['预览后作者更正或撤回','旧预览失效。两种场景各 0 次模型请求。'],['更正后重开并确认','六小时取代三小时，只看见新版标记。'],['撤回后再开','不再自动提醒，两版标记均未进入新请求。']];
+const memoryAudit=()=>'<h3>三小时改成六小时，旧预览还能发吗？</h3><p class="muted">甲项目作者更正防潮封装的静置时间。真实终端循环和图使用临时库，记录模型只检查输入。15 个阶段共 13 次记录请求。</p>'+table(['操作','实际观察'],memoryAuditRows);
+const graphProof=()=>'<h3>从调用到回执的四个动作</h3>'+steps([['model','提出工具请求'],['tools','执行或暂存'],['verify','决定交付或修订'],['runtime','保存最终轮次']])+'<p>上图压缩了调度边。model 与 tools 通常回到 dispatch。第一次校验失败后，这次图直接回到 model。脚本从回执取回真实编号 C1，没有访问数据库来伪造引用。</p>';
+function oralPrint(start){return D.oral.slice(start,start+3).map((q,j)=>'<div class="qa"><h3>'+num(start+j+1)+'　'+esc(q.question)+'</h3><p>'+esc(q.answer)+'</p><p><b class="green">继续追问　</b>'+esc(q.followup)+'</p><p><b class="blue">回答提示　</b>'+esc(q.hint)+'</p><p><b class="red">容易说错　</b>'+esc(q.pitfall)+'</p><small class="mono">'+q.source+'　·　'+q.symbol+'</small></div>').join('')}
+function printQuiz(start){return qs.slice(start,start+5).map(([q,choices],j)=>'<div class="qa"><h4>'+num(start+j+1)+'　'+q+'</h4>'+choices.map((c,i)=>'<div>'+String.fromCharCode(65+i)+'　'+c+'</div>').join('')+'</div>').join('')}
+function booklet(){
+const pages=[];
+function add(kind,title,lead,body){pages.push([kind,title,lead,body])}
+add('导读','','',hero(true)+'<h3>一小时学习路线</h3>'+routeList(true)+box('30 秒开场',pitch)+'<p class="caption">本册有真实本地执行、脚本模型、真实生成模型短答和设计推演。引用数字时，请一起说明样本、约束和未测范围。口述稿只用于练习，个人贡献按实际参与情况调整。</p>');
+add('01　系统架构','沿着一次请求找模块','先画出接收问题、调度、取证、保存四个位置，再补充权限与反馈边。',architecture()+table(['组件','主要职责','面试可以举的例子'],mapQA)+'<h3>三种范围，三个独立问题</h3>'+table(['对象','问题','责任边界'],layers)+srcBar('entry','route','client'));
+add('02　Agent 开发','从 21 轮到 12 轮','原始问题为“'+flow.question+'”　真实图与 MCP，脚本控制模型，0 次外部生成请求。','<div class="band"><strong>合成原文 · P1 / C1</strong><span class="mono">'+flow.source+'</span></div>'+table(['步','节点','这一步做了什么','消息'],flow.steps.map((f,i)=>[num(i+1),f.node,f.detail,f.state.messages]))+graphProof()+box('同一条记录，三个计数','10 个业务节点，加 9 次 dispatch，共 19 个图节点。本轮另记录 21 个同步检查点。4 个工具动作里两次是内部 respond，只有搜索与回读访问 MCP。')+srcBar('model','verify'));
+add('03　Agent 开发','摘录正确，结论也能错','让事实正文和引文字段分别出错，观察真实 verify_node 和临时库交付结果。',steps([['结构','字段通过'],['来源','本轮可用'],['原文','逐字匹配'],['冲突','有限规则']])+table(['样例','旧版','复测','判定依据'],caseRows())+'<h3>挑两个最容易混淆的样例</h3>'+table(['样例','正文和原文','处理'],[['摘录错误','结论说 12 轮，原文是 12 轮，提交的摘录却是 21 轮。','原有逐字检查返回 quote_mismatch。'],['结论错误','提交的摘录和原文都是 12 轮，结论写成 21 轮。','旧版交付。复测捕获 training_epochs_conflict。'],['条件错误','原文明确排除湿润子集，结论声称在该子集上训练。','复测捕获 excluded_subset_conflict。']])+box('这项修复的适用范围','仅核对本地完整引文中部分明确事实。纯讨论若仅一句，给出模型、划分和准确率或 F1 却未绑定出处，终端可提示“出处待核”。用 /audit M1 回查。提示不判真伪，不拦交付。')+box('还会漏什么？','另测 7 个明确的轮数和准确率错配，新版全退回，7 个正确对照均放行。只给验证集 91% 却写成测试集 91%，当时仍能交付，审计提示补证。','warn')+srcBar('cite','conflict'));
+add('04　Agent 开发','放进窗口的材料，能支持答案吗？','沿着同题对照，区分取到了什么、展示了什么、回答了什么。',steps(readSteps)+table(['阶段','实现','失败条件'],readRows)+'<h3>真实本机短答 · 每组 16 题</h3>'+readPair()+box('先追到具体题目',readTake)+'<h3>中断后只剩编号，还能回读吗？</h3><p>工具回执离开窗口后，只从同会话、同资料范围内唯一匹配的归档轮次取原文。原轮须已结束，来源仍有效。若中断时只保存了单条消息，整轮归档缺失，即使手记没改也拒绝回读。</p>'+srcBar('context','rank','matrix'));
+add('05　Agent 开发','记忆的有效期和使用权','记得某一条记录，和用户这次愿意让模型看到它，是两个独立判断。',steps(memStages)+memoryAudit()+table(['请求','历史','论文','边界'],scopeRows)+box('旧信息可能从哪里回来？','工作笔记、历史工具回执、摘要或待交付草稿都可能携带旧状态。每次构造输入、恢复和交付时重新检查来源与授权。跳过本次提醒仍可能保留已确认的旧历史。','warn')+srcBar('note','access','guard'));
+add('06　后端设计','同一轮为什么要看几份记录？','把图的执行进度、可重开的会话和已交付答案分开观察。',steps([['thread_id','定位会话'],['turn_id','定位问题'],['run_id','执行尝试'],['request_id','模型请求']])+'<p class="caption">这是排查顺序，不表示每一对标识都由数据库外键关联。一次恢复可以沿用原轮次并创建新的执行尝试。</p>'+table(['记录','主要字段或定位','责任'],dbRows)+'<h3>重读临时库，验证交付时刻</h3>'+dbCompare()+box('面试官问，写入失败时信什么？','先核对最终轮次、检查点、租约和每一条回执。只看到 ready 快照仍不足以证明最终答案已归档。这里实测了两个写入时点，未模拟物理掉电。')+'<p class="caption">恢复先查授权。有图快照时，用已提交会话更新图，在 dispatch 处重选路径。无快照时用会话启动。</p>'+srcBar('save','archive','reconcile'));
+add('07　后端设计','两个线程如何花掉 160？','同一持有人开两个线程，各预留 80，本轮限额 100。真实 SQLite 和独立连接，合成请求。',raceBars()+raceTable()+'<h3>在白板上写出事务范围</h3><pre>BEGIN IMMEDIATE\n  核对持有人与租约期限\n  汇总已结算用量和待确认预留\n  检查本轮与会话余额\n  满足上限才写入 model_requests\nCOMMIT\n派发前另开短写事务，复核租约和授权，登记次数\n提交后调用模型，收到完整用量再结算</pre><p class="caption">上图按当前版本简写。竞态基线 9b80075，预算修复 700e041，派发复核 b278298。</p>'+box('为什么持锁期间不调用模型？','计数提交即本地派发，随后撤权无法撤销本次请求。远端是否收到仍未知，网络等待不占锁。')+'<h3>口述示范 · 40 秒</h3><p>'+pitchBack+'</p>'+srcBar('reserve','dispatch'));
+add('08　后端设计','过期、接管与断线后的预算','租约保护谁能写会话，预算账本控制能否再发请求。分别验证两件事。',table(['时刻','执行者','实际观察'],D.b1.lease.events.map((e,i)=>[e.second+' 秒',e.actor,leaseExplain[i]]))+'<p class="caption">旧实验只检查了无人接管时能否保存。新测试核对 lease_until，确认过期后保存不会延长租约，旧持有人也不能再预留或派发。</p><h3>再做一个独立实验</h3><p>本轮上限 500，会话上限 600。每步都重开数据库核对。先让请求 r1 缺少 usage，再由实验主动补录迟到用量。</p>'+ledgerTable()+box('账本如何对上？','第二笔按实际 60 结算，第一笔仍按预留 400 占用，总计 460。补报第一笔 250 后，共 310。捕获断线并按空用量结算后为 unknown，硬退出可能仍为 reserved。')+box('还需要哪些保障？','锁内复核未通过，释放确认未发的预留。完整用量已结算后，即使工具参数损坏也保留结算。进度通知不能代替调用回执。','sky')+srcBar('save','unsent','settle'));
+add('09　后端设计','并行读取与中断恢复','先说清工具回执缺失，再处理后台任务的重试身份。',parallelPic()+table(['顺序','工具层的处理'],paraRows)+'<h3>后台任务的五个故障位置</h3>'+table(['故障','风险','处理'],recoverRows)+box('取消后怎么重试？','失败、中断或取消可申请唯一直接后继。预算暂停走原轮次追加。工具错误交回模型重规划。节点先保存结果再发完成通知。')+box('为什么不能承诺外部恰好一次？','真实网络请求与 SQLite 事务不共享提交点。调用已送达但本地丢失回执时，需要服务端幂等或查单。当前验证限于单机调度。','warn')+'<p class="caption">终态与事件一起提交。SSE 先查状态再读尾事件，重连只补展示。终态写失败仅补写，不能重做业务。</p>'+srcBar('pending','retry','stream'));
+add('10　实测与判断','怎样判断模型有没有帮上忙？','题目、提示、格式约束和评分方法都影响结果。短答试验没有覆盖整套工具规划。',localBlock()+flashBlock()+srcBar('respond','role'));
+add('11　实测与判断','分工和记忆的收益与代价','把负结果和代价放在收益旁边。下方两项实验有不同的题库和评分单位。',rolesBlock()+'<h3>跨会话候选 · 未调参主题 v4</h3>'+memTable()+'<p class="caption">每组 36 道正例、24 道负例。最多给三条候选，集合完全一致才算正确。语义补查由本机 CPU 编码器执行。</p>'+box('如何解释取舍？',memLimit)+srcBar('role','recall'));
+for(let n=0;n<12;n+=3)add('12　限时口述',n<6?'Agent 开发 · 口述 '+(n?2:1)+'/2':'后端设计 · 口述 '+(n===6?1:2)+'/2','先遮住下方答案。用 40 秒描述场景、机制与证据，再留 25 秒接追问。',oralPrint(n));
+for(let n=0;n<10;n+=5)add('13　情景自测','如果你正在值班 · '+(n?2:1)+'/2','每题选一项。在纸上写下你要检查的状态、日志或错误码。答案见第 19 页。',printQuiz(n)+box('本页自评','最不确定的一题 ________　　　还要复习的模块 ____________________','sky'));
+add('14　核对答案','回到出错的那一层','每题先复述理由，再看对应章节的例子。',table(['题号','答案','理由','回看'],qs.map((q,i)=>[num(i+1),String.fromCharCode(65+q[2]),q[3],textMap[q[4]][1]]))+box('练习讲项目中的一次失败','先交代用户会遇到什么，再给出最小复现、原先的判断为何失效、改了哪个约束、如何复测，最后补一句仍然没有覆盖的情况。')+'<h3>个人经历要具体</h3><p>我负责的部分 ____________________　　　我亲手验证的场景 ____________________</p><p>我还没有验证的边界 ____________________________________________________</p>');
+add('15　复现和速记','面试前最后五分钟','每个数字都要能说出分母和限制。卡住时回到自己的源码与实测记录。','<h3>Agent 岗可以从这里接着说</h3><p class="quote">'+pitchAgent+'</p><h3>后端岗可以从这里接着说</h3><p class="quote">'+pitchBack+'</p>'+table(['看到这个问题','优先读哪一处'],[['模型怎样决定下一步','graph.py · build_research_graph 与 verify_node'],['记忆为什么需要再授权','project_memory.py · note_prompt 和 project_visibility.py'],['如何避免重复调用','graph.py · pending_calls 与 jobs.py · retry_once'],['预算为什么超出上限','sessions.py · reserve_request 与 settle_request']])+'<h3>本机复跑 · 项目根目录 PowerShell</h3><pre>'+esc(runCmd)+'</pre><p class="caption">需要原项目依赖与指定环境。命令因版面换行时请从 HTML 的“源码与复跑”复制。使用合成资料、临时库、脚本模型和本地进程。</p>'+atlasEntry(true));
+$('#book').innerHTML=pages.map(([k,t,l,b],i)=>'<section class="page"><div class="phead"><strong>PaperTrail</strong><span>Agent 开发与后端设计　 /　'+k+'</span></div><div class="bodycopy">'+(t?'<h2>'+t+'</h2><p class="lead">'+l+'</p>':'')+b+'</div><div class="pfoot"><span>2026.12.28　·　'+D.version+'　·　Git 基线与本机源码摘录</span><b>'+num(i+1)+' / '+pages.length+'</b></div></section>').join('')}
+draw();booklet();
+
+/* CONTENT_BOUNDARY */
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from papertrail.config import Settings
+from papertrail.storage import open_sqlite
 
 
 def public_url(url: str) -> str:
@@ -71,9 +72,7 @@ class WebSearch:
 
     def connect(self) -> sqlite3.Connection:
         """创建短生命周期缓存连接。"""
-        connection = sqlite3.connect(self.database, timeout=15)
-        connection.row_factory = sqlite3.Row
-        return connection
+        return open_sqlite(self.database)
 
     async def request(self, endpoint: str, body: dict[str, Any]) -> dict[str, Any]:
         """调用固定官方端点，限时、限制响应大小，不返回凭据。"""

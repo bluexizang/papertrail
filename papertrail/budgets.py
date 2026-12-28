@@ -53,3 +53,37 @@ def pause_for_budget(
         + command
         + "` 追加或调整后继续原轮次；也可调整后运行 `/resume`。",
     }
+
+
+def is_initial_budget_pause(state: dict[str, Any]) -> bool:
+    """核对首个请求前由本机生成的预算提示。
+
+    Notes
+    -----
+    只认可没有调用记录的标准占位结果。收紧范围时仍需独立核对消息、
+    草稿和工具观察，随后清空占位结果及上次打包统计。
+    """
+    result = state.get("result")
+    if (
+        state.get("status") != "paused"
+        or not isinstance(result, dict)
+        or any(
+            state.get(key) != 0
+            for key in ("model_rounds", "tool_calls", "search_calls")
+        )
+        or state.get("token_usage")
+    ):
+        return False
+    detail = result.get("budget_detail")
+    resource = result.get("reason_code")
+    if not isinstance(detail, dict) or resource not in (
+        "turn_tokens",
+        "session_tokens",
+        "context",
+        "models",
+        "tools",
+    ):
+        return False
+    placeholder: dict[str, Any] = {}
+    pause_for_budget(placeholder, resource, detail)
+    return result == placeholder["result"]

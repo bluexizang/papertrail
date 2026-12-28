@@ -1,0 +1,622 @@
+{
+  "model": "deepseek-flash",
+  "queue_sha256": "9b92ccef41635beb07ef2b6e3d0dd022629950cc59a32018b7db849f0663f35b",
+  "receipt_set_sha256": "ea266e07282e2c21ce0731b1c84bbdca6f06df69fe52626298aa10309758456c",
+  "local_receipt_sets_sha256": {
+    "paper": "44c4aba6ae0c8b8e51989de137ee32b80f83e8a5152fbda4b5a193fa42260a20",
+    "memory": "345b16d7ef4cff9efeb397920a1edcaf9af605d8e6a4a4e531c2ce3be12abd92",
+    "posthoc": "cbd1904dc3e0edb78983595802d21de9fdfb81082dd7f0b56c70259583554d90"
+  },
+  "attempted": 28,
+  "completed": 28,
+  "normal_stops": 28,
+  "tokens": {
+    "input_tokens": 12383,
+    "output_tokens": 461,
+    "cache_hit_tokens": 512
+  },
+  "paper": {
+    "n": 16,
+    "local": {
+      "em": 8,
+      "official": 14,
+      "grounded_joint": 8,
+      "f1": 0.79136604
+    },
+    "flash": {
+      "em": 10,
+      "official": 15,
+      "grounded_joint": 10,
+      "f1": 0.87985837
+    },
+    "flash_vs_local": {
+      "em": {
+        "gain": [
+          "5",
+          "7",
+          "14"
+        ],
+        "loss": [
+          "3"
+        ],
+        "ties": 12
+      },
+      "official": {
+        "gain": [
+          "7"
+        ],
+        "loss": [],
+        "ties": 15
+      },
+      "grounded_joint": {
+        "gain": [
+          "5",
+          "7",
+          "14"
+        ],
+        "loss": [
+          "3"
+        ],
+        "ties": 12,
+        "exact_two_sided_p": 0.625
+      },
+      "f1": {
+        "gain": [
+          "2",
+          "5",
+          "7",
+          "9",
+          "12",
+          "14"
+        ],
+        "loss": [
+          "3"
+        ],
+        "ties": 9
+      }
+    },
+    "items": {
+      "1": {
+        "local": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.54545455
+        },
+        "flash": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.54545455
+        }
+      },
+      "2": {
+        "local": {
+          "em": false,
+          "official": false,
+          "grounded_joint": false,
+          "f1": 0.14814815
+        },
+        "flash": {
+          "em": false,
+          "official": false,
+          "grounded_joint": false,
+          "f1": 0.33333333
+        }
+      },
+      "3": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.66666667
+        }
+      },
+      "4": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "5": {
+        "local": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.66666667
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "6": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "7": {
+        "local": {
+          "em": false,
+          "official": false,
+          "grounded_joint": false,
+          "f1": 0.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "8": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "9": {
+        "local": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.85714286
+        },
+        "flash": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.95652174
+        }
+      },
+      "10": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "11": {
+        "local": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.66666667
+        },
+        "flash": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.66666667
+        }
+      },
+      "12": {
+        "local": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.88888889
+        },
+        "flash": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.90909091
+        }
+      },
+      "13": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "14": {
+        "local": {
+          "em": false,
+          "official": true,
+          "grounded_joint": false,
+          "f1": 0.88888889
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "15": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      },
+      "16": {
+        "local": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        },
+        "flash": {
+          "em": true,
+          "official": true,
+          "grounded_joint": true,
+          "f1": 1.0
+        }
+      }
+    }
+  },
+  "memory": {
+    "n": 12,
+    "local": {
+      "valid": 3,
+      "exact": 3,
+      "integer_valid": 3,
+      "integer_exact": 3,
+      "integer_answer": 3,
+      "integer_source": 3
+    },
+    "flash": {
+      "valid": 6,
+      "exact": 6,
+      "integer_valid": 12,
+      "integer_exact": 12,
+      "integer_answer": 12,
+      "integer_source": 12
+    },
+    "flash_vs_local": {
+      "valid": {
+        "gain": [
+          "A-changed",
+          "A-stable",
+          "B-stable"
+        ],
+        "loss": [],
+        "ties": 9
+      },
+      "exact": {
+        "gain": [
+          "A-changed",
+          "A-stable",
+          "B-stable"
+        ],
+        "loss": [],
+        "ties": 9
+      },
+      "integer_valid": {
+        "gain": [
+          "A-constraint",
+          "A-correction",
+          "A-reuse",
+          "A-changed",
+          "A-stable",
+          "B-constraint",
+          "B-correction",
+          "B-reuse",
+          "B-stable"
+        ],
+        "loss": [],
+        "ties": 3
+      },
+      "integer_exact": {
+        "gain": [
+          "A-constraint",
+          "A-correction",
+          "A-reuse",
+          "A-changed",
+          "A-stable",
+          "B-constraint",
+          "B-correction",
+          "B-reuse",
+          "B-stable"
+        ],
+        "loss": [],
+        "ties": 3
+      },
+      "integer_answer": {
+        "gain": [
+          "A-constraint",
+          "A-correction",
+          "A-reuse",
+          "A-changed",
+          "A-stable",
+          "B-constraint",
+          "B-correction",
+          "B-reuse",
+          "B-stable"
+        ],
+        "loss": [],
+        "ties": 3
+      },
+      "integer_source": {
+        "gain": [
+          "A-constraint",
+          "A-correction",
+          "A-reuse",
+          "A-changed",
+          "A-stable",
+          "B-constraint",
+          "B-correction",
+          "B-reuse",
+          "B-stable"
+        ],
+        "loss": [],
+        "ties": 3
+      }
+    },
+    "items": {
+      "A-constraint": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "A-stale": {
+        "local": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        },
+        "flash": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "A-correction": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "A-reuse": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "A-changed": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "A-stable": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "B-constraint": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "B-stale": {
+        "local": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        },
+        "flash": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "B-correction": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "B-reuse": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "B-changed": {
+        "local": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        },
+        "flash": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      },
+      "B-stable": {
+        "local": {
+          "valid": false,
+          "exact": false,
+          "integer_valid": false,
+          "integer_exact": false,
+          "integer_answer": false,
+          "integer_source": false
+        },
+        "flash": {
+          "valid": true,
+          "exact": true,
+          "integer_valid": true,
+          "integer_exact": true,
+          "integer_answer": true,
+          "integer_source": true
+        }
+      }
+    }
+  }
+}

@@ -56,7 +56,7 @@ async def 定义协程，await 在等待外部结果时让出事件循环，并�
 
 ## 如何读执行循环
 
-LangGraph 的 dispatch 条件边先检查尚未完成的工具请求。没有待执行请求、状态仍为 running 且预算足够时，才进入 model 构造上下文并调用模型；终态进入 END，预算不足进入 pause。收到普通文字可以结束本轮；工具提议由 tools 节点逐个处理，再回到 dispatch。
+LangGraph 的 dispatch 条件边先检查尚未完成的工具请求。没有待执行请求、状态仍为 running 且预算足够时，才进入 model 构造上下文并调用模型；终态进入 END，预算不足进入 pause。收到普通文字可以结束本轮；tools 节点把连续独立读取分批执行，其他动作逐项处理，再回到 dispatch。
 
 注意：每个 AIMessage 的工具 ID 只和它后面的 ToolMessage 配对；不同用户轮次可能重复出现相同的工具 ID，不能在整段历史里错误去重。
 
@@ -64,7 +64,7 @@ LangGraph 的 dispatch 条件边先检查尚未完成的工具请求。没有待
 
 读懂一个 read_paper 请求：找出它的 Schema、执行端 scope 检查、MCP 方法、实际数据库查询，以及证据如何提交。再找一次未通过的参数，解释错误如何回给模型。
 
-源码：[papertrail/graph.py · run_graph](../../papertrail/graph.py#L499)、[papertrail/tools.py · ToolExecutor.execute](../../papertrail/tools.py#L163)、[papertrail/mcp_client.py · LibraryClient.call](../../papertrail/mcp_client.py#L32)。
+源码：[papertrail/graph.py · run_graph](../../papertrail/graph.py#L1275)、[papertrail/tools.py · ToolExecutor.execute](../../papertrail/tools.py#L245)、[papertrail/mcp_client.py · LibraryClient.call](../../papertrail/mcp_client.py#L34)。
 
 自测：Type Hints 能代替 Pydantic 吗？不能。await 等于多线程吗？不等于。持久状态可以直接包含 ClientSession 吗？不可以，它属于本次运行的资源。
 

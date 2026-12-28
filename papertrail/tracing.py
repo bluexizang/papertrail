@@ -60,6 +60,7 @@ def corpus_snapshot(settings: Settings, paper_ids: list[str] | None) -> dict[str
         for paper in papers:
             digest = hashlib.sha256()
             count = 0
+            characters = 0
             for row in connection.execute(
                 "SELECT chunk_id, page, text FROM passages "
                 "WHERE paper_id=? ORDER BY chunk_id",
@@ -67,7 +68,12 @@ def corpus_snapshot(settings: Settings, paper_ids: list[str] | None) -> dict[str
             ):
                 digest.update(json.dumps(list(row), ensure_ascii=False).encode("utf-8"))
                 count += 1
-            paper.update(chunk_count=count, passages_sha256=digest.hexdigest())
+                characters += len(row["text"])
+            paper.update(
+                chunk_count=count,
+                text_characters=characters,
+                passages_sha256=digest.hexdigest(),
+            )
         return {
             "papers": papers,
             "paper_count": len(papers),
@@ -263,6 +269,48 @@ class RunTrace:
         self.record("run.started", request=request)
         self.save()
 
+    def prior_input_scope(self, turn_id: str) -> str | None:
+        """仅为没有范围字段的旧轮次，沿本会话运行链找原始范围。
+
+        Notes
+        -----
+        创建恢复记录时最新日志已被替换。以运行目录、会话和轮次交叉核对，
+        略过未取得租约的尝试。只返回范围，不把旧执行内容写入新记录。
+        """
+        previous = self.data.get("previous_run_id")
+        thread = self.data["thread_id"]
+        directory = self.directory.parent.resolve()
+        seen = set()
+        while (
+            isinstance(previous, str)
+            and re.fullmatch("[a-f0-9]{32}", previous)
+            and previous not in seen
+            and len(seen) < 16
+        ):
+            seen.add(previous)
+            try:
+                path = directory / previous / "trace.json"
+                if path.resolve() != path:
+                    return None
+                record = json.loads(path.read_bytes())
+                if (
+                    record.get("run_id") != previous
+                    or record.get("thread_id") != thread
+                ):
+                    return None
+                graph = record.get("graph", {}).get("checkpoint_thread_id")
+                saved = record.get("last_state", {}).get("turn_id")
+                if graph is not None or saved is not None:
+                    if graph is not None and graph != f"{thread}:{turn_id}":
+                        return None
+                    if saved is not None and saved != turn_id:
+                        return None
+                    return record.get("input_scope")
+                previous = record.get("previous_run_id")
+            except (OSError, ValueError, AttributeError, RecursionError, RuntimeError):
+                return None
+        return None
+
     def clean(self, value: Any) -> Any:
         """序列化应用对象，递归移除凭据字段并替换已知密钥。"""
         if hasattr(value, "model_dump"):
@@ -284,6 +332,12 @@ class RunTrace:
             return [self.clean(item) for item in value]
         if isinstance(value, (str, Path, BaseException)):
             text = str(value)
+            if text.startswith("data:image/") and ";base64," in text:
+                return (
+                    "[IMAGE DATA sha256="
+                    + hashlib.sha256(text.encode()).hexdigest()
+                    + "]"
+                )
             for secret in self.secrets:
                 text = text.replace(secret, "[REDACTED]")
             text = re.sub(r"(?i)Bearer\s+[^\s\"']+", "Bearer [REDACTED]", text)
@@ -367,8 +421,28 @@ class RunTrace:
             **payload,
         )
 
+    def _limit_snapshot(self) -> None:
+        """仅保留受限轮的执行计数，避免复制含历史数据的图状态。"""
+        if self.data.get("input_scope") not in {"NO_MEMORY", "MESSAGE_ONLY"}:
+            return
+        if "last_state" in self.data:
+            state = self.data["last_state"]
+            self.data["last_state"] = {
+                key: state[key]
+                for key in (
+                    "turn_id",
+                    "status",
+                    "model_rounds",
+                    "tool_calls",
+                    "search_calls",
+                    "token_usage",
+                )
+                if key in state
+            }
+
     def save(self) -> None:
         """原子替换运行快照和会话最新快照，避免写出半份 JSON。"""
+        self._limit_snapshot()
         content = json.dumps(
             self.clean(self.data), ensure_ascii=False, indent=2, allow_nan=False
         )
@@ -399,6 +473,7 @@ class RunTrace:
                     traceback.format_exception(type(error), error, error.__traceback__)
                 ),
             }
+        self._limit_snapshot()
         evidence = self.data.get("last_state", {}).get("evidence", {})
         corpus = {
             paper["paper_id"] for paper in self.data.get("corpus", {}).get("papers", [])
@@ -435,6 +510,20 @@ class RunTrace:
                 "不代表阅读全文；以上都不代表全会话历史覆盖。"
             ),
         }
+        if self.data.get("input_scope") == "NO_MEMORY":
+            self.data["coverage"].update(
+                active_evidence_paper_ids=None,
+                active_evidence_status="unknown",
+                interpretation=(
+                    "不读取混有历史资料的工作集，当前有效证据未知。"
+                    "observed 仅含此次执行成功的工具回执来源，不代表阅读全文。"
+                ),
+            )
+        elif self.data.get("input_scope") == "MESSAGE_ONLY":
+            self.data["coverage"].update(
+                active_evidence_status="message_only",
+                interpretation="仅使用本条消息，未生成论文目录快照。",
+            )
         responses = [
             event
             for event in self.data["timeline"]

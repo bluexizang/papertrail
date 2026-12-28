@@ -5,19 +5,21 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import time
 import xml.etree.ElementTree as ET
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
 from html import unescape
 from pathlib import Path
-from typing import Any
+from typing import Any, AsyncIterator
 from urllib.parse import quote
 
 import httpx
 
 from papertrail.config import Settings
+from papertrail.storage import open_sqlite
 
 ARXIV_ID = re.compile(r"(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})(?:v\d+)?$")
 ATOM = {"a": "http://www.w3.org/2005/Atom", "x": "http://arxiv.org/schemas/atom"}
@@ -99,8 +101,27 @@ class ScholarlySearch:
         self.settings = settings
         settings.data_dir.mkdir(parents=True, exist_ok=True)
         self.database = settings.data_dir / "scholarly.sqlite3"
+        shared_rate = os.getenv("PAPERTRAIL_SCHOLARLY_RATE_DIR", "")
+        self.rate_directory = Path(shared_rate).resolve() if shared_rate else None
+        self.rate_database = self.database
+        if self.rate_directory:
+            self.rate_directory.mkdir(parents=True, exist_ok=True)
+            self.rate_database = self.rate_directory / "clock.sqlite3"
+            with closing(
+                open_sqlite(self.rate_database, row_factory=False)
+            ) as connection:
+                connection.execute(
+                    "CREATE TABLE IF NOT EXISTS request_clock "
+                    "(provider TEXT PRIMARY KEY, last_request REAL NOT NULL)"
+                )
+                connection.execute(
+                    "CREATE TABLE IF NOT EXISTS request_slots "
+                    "(id INTEGER PRIMARY KEY, provider TEXT NOT NULL, "
+                    "pid INTEGER NOT NULL, started REAL NOT NULL, finished REAL)"
+                )
+                connection.commit()
         self.request_lock = asyncio.Lock()
-        with closing(sqlite3.connect(self.database)) as connection:
+        with closing(open_sqlite(self.database, row_factory=False)) as connection:
             connection.executescript("""
                 CREATE TABLE IF NOT EXISTS cache (
                     cache_key TEXT PRIMARY KEY, created REAL NOT NULL,
@@ -118,16 +139,16 @@ class ScholarlySearch:
         key = hashlib.sha256(
             json.dumps([url, params], sort_keys=True).encode()
         ).hexdigest()
-        with closing(sqlite3.connect(self.database)) as connection:
+        with closing(open_sqlite(self.database, row_factory=False)) as connection:
             cached = connection.execute(
                 "SELECT created, payload FROM cache WHERE cache_key=?", (key,)
             ).fetchone()
         if cached and time.time() - cached[0] < 86400:
             return {"payload": cached[1], "cached": True}
-        async with self.request_lock:
-            await self._reserve_request_slot(
-                provider, 3.1 if provider == "arxiv" else 1.1
-            )
+        async with (
+            self.request_lock,
+            self._provider_slot(provider, 3.1 if provider == "arxiv" else 1.1),
+        ):
             async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
                 response = await client.get(
                     url,
@@ -137,7 +158,10 @@ class ScholarlySearch:
                 response.raise_for_status()
             if len(response.content) > 4_000_000:
                 raise ValueError("在线元数据响应过大。")
-            with closing(sqlite3.connect(self.database)) as connection, connection:
+            with (
+                closing(open_sqlite(self.database, row_factory=False)) as connection,
+                connection,
+            ):
                 connection.execute(
                     "INSERT OR REPLACE INTO cache VALUES (?, ?, ?)",
                     (key, time.time(), response.text),
@@ -146,7 +170,7 @@ class ScholarlySearch:
 
     async def _reserve_request_slot(self, provider: str, interval: float) -> None:
         """为同一来源预留串行请求时隙，避免并发任务越过速率间隔。"""
-        with closing(sqlite3.connect(self.database, timeout=15)) as connection:
+        with closing(open_sqlite(self.rate_database, row_factory=False)) as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT last_request FROM request_clock WHERE provider=?",
@@ -162,6 +186,55 @@ class ScholarlySearch:
         delay = start_at - time.time()
         if delay > 0:
             await asyncio.sleep(delay)
+
+    @asynccontextmanager
+    async def _provider_slot(
+        self, provider: str, interval: float
+    ) -> AsyncIterator[None]:
+        """共享时隙并串行化同来源连接；缓存和论文仍按研究会话隔离。"""
+        if self.rate_directory is None:
+            await self._reserve_request_slot(provider, interval)
+            yield
+            return
+        if provider not in {"arxiv", "crossref"}:
+            raise ValueError("未知文献来源。")
+        guard = sqlite3.connect(
+            self.rate_directory / (provider + ".guard.sqlite3"), timeout=0
+        )
+        slot = None
+        try:
+            while True:
+                try:
+                    guard.execute("BEGIN IMMEDIATE")
+                    break
+                except sqlite3.OperationalError as error:
+                    if "locked" not in str(error).lower():
+                        raise
+                    await asyncio.sleep(0.1)
+            await self._reserve_request_slot(provider, interval)
+            with closing(
+                open_sqlite(self.rate_database, row_factory=False)
+            ) as connection:
+                slot = connection.execute(
+                    "INSERT INTO request_slots(provider,pid,started) VALUES(?,?,?)",
+                    (provider, os.getpid(), time.time()),
+                ).lastrowid
+                connection.commit()
+            yield
+        finally:
+            try:
+                if slot is not None:
+                    with closing(
+                        open_sqlite(self.rate_database, row_factory=False)
+                    ) as connection:
+                        connection.execute(
+                            "UPDATE request_slots SET finished=? WHERE id=?",
+                            (time.time(), slot),
+                        )
+                        connection.commit()
+            finally:
+                guard.rollback()
+                guard.close()
 
     async def search(
         self, query: str, limit: int = 5, provider: str = "arxiv"
@@ -183,7 +256,7 @@ class ScholarlySearch:
             论文元数据、缓存标识和来源故障说明。
         """
         if not 1 <= len(query.strip()) <= 500 or not 1 <= limit <= 8:
-            raise ValueError("检索词或条数不合法。")
+            raise ValueError("检索词须为1–500字符，limit须为1–8。")
         if provider not in {"arxiv", "crossref", "both"}:
             raise ValueError("不支持的文献来源。")
         papers, notices, groups = [], [], []
@@ -258,7 +331,7 @@ class ScholarlySearch:
         """按 arXiv ID 或 DOI 查询元数据，禁止传入任意下载地址。"""
         identifier = identifier.strip().removeprefix("arxiv:").removeprefix("doi:")
         # 从检索结果导入时复用已取得的元数据，不重复请求同一 arXiv 记录。
-        with closing(sqlite3.connect(self.database)) as connection:
+        with closing(open_sqlite(self.database, row_factory=False)) as connection:
             cached_rows = connection.execute(
                 "SELECT payload FROM cache WHERE created>? "
                 "ORDER BY created DESC LIMIT 200",
@@ -301,9 +374,7 @@ class ScholarlySearch:
         paper = (await self.metadata(arxiv_id))["paper"]
         download_root = (self.settings.data_dir / "downloads").resolve()
         download_root.mkdir(parents=True, exist_ok=True)
-        destination = (
-            download_root / (arxiv_id.replace("/", "_") + ".pdf")
-        ).resolve()
+        destination = (download_root / (arxiv_id.replace("/", "_") + ".pdf")).resolve()
         if destination.parent != download_root:
             raise ValueError("下载目标超出 PaperTrail 固定下载目录。")
         if destination.exists():
@@ -317,8 +388,7 @@ class ScholarlySearch:
         else:
             temporary = destination.with_suffix(".part")
             try:
-                async with self.request_lock:
-                    await self._reserve_request_slot("arxiv", 3.1)
+                async with self.request_lock, self._provider_slot("arxiv", 3.1):
                     async with httpx.AsyncClient(
                         timeout=60, follow_redirects=True
                     ) as client:

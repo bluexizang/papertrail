@@ -1,0 +1,1104 @@
+{
+  "input_sha256_lf": {
+    "工程质量/本机短答实测_20261227.json": "7adb67e31a5c50c24a4ffccec1bc57492011c5e660014b58c1a4fc3ef7fe7b32",
+    "工程质量/Flash同题对照_20261227.json": "071927cc3afd54cce092e7e22bbaacc15e8fe40c727216c14195c381b602a655",
+    "结构化记忆追问_20261227.json": "ff1a654eeab8ac37e775cb28c842d38a19eb88607ddbd3070e38be387e68a43e",
+    "求职学习/记忆授权实录.json": "e161d8963856ae17351de6423a25333140855f58170416404f4e74f703217ed0"
+  },
+  "scope": "synthetic_short_answers_only",
+  "from_item_flags": {
+    "memory/product": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-correction",
+          "B-correction"
+        ],
+        "exact": [],
+        "old_unknown": [
+          "A-correction",
+          "B-correction"
+        ],
+        "criterion": "old_answer",
+        "numerator": null,
+        "rate": null,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [
+          "A-changed",
+          "A-stable",
+          "B-stable"
+        ],
+        "exact": [
+          "B-changed"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 1,
+        "rate": 0.25,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": [
+              "B-changed"
+            ]
+          },
+          "stable": {
+            "n": 2,
+            "exact": []
+          }
+        }
+      }
+    },
+    "memory/none": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": []
+          },
+          "stable": {
+            "n": 2,
+            "exact": []
+          }
+        }
+      }
+    },
+    "memory/direct": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-correction"
+        ],
+        "exact": [
+          "B-correction"
+        ],
+        "old_unknown": [
+          "A-correction"
+        ],
+        "criterion": "old_answer",
+        "numerator": null,
+        "rate": null,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [
+          "A-changed"
+        ],
+        "exact": [
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 3,
+        "rate": 0.75,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": [
+              "B-changed"
+            ]
+          },
+          "stable": {
+            "n": 2,
+            "exact": [
+              "A-stable",
+              "B-stable"
+            ]
+          }
+        }
+      }
+    },
+    "posthoc/product": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-correction",
+          "B-correction"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 4,
+        "rate": 1.0,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": [
+              "A-changed",
+              "B-changed"
+            ]
+          },
+          "stable": {
+            "n": 2,
+            "exact": [
+              "A-stable",
+              "B-stable"
+            ]
+          }
+        }
+      }
+    },
+    "posthoc/none": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": []
+          },
+          "stable": {
+            "n": 2,
+            "exact": []
+          }
+        }
+      }
+    },
+    "posthoc/direct": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "B-correction"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-reuse"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 1,
+        "rate": 0.5
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 4,
+        "rate": 1.0,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": [
+              "A-changed",
+              "B-changed"
+            ]
+          },
+          "stable": {
+            "n": 2,
+            "exact": [
+              "A-stable",
+              "B-stable"
+            ]
+          }
+        }
+      }
+    },
+    "flash": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-correction",
+          "B-correction"
+        ],
+        "exact": [],
+        "old_unknown": [
+          "A-correction",
+          "B-correction"
+        ],
+        "criterion": "old_answer",
+        "numerator": null,
+        "rate": null,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "exact": [],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 4,
+        "rate": 1.0,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": [
+              "A-changed",
+              "B-changed"
+            ]
+          },
+          "stable": {
+            "n": 2,
+            "exact": [
+              "A-stable",
+              "B-stable"
+            ]
+          }
+        }
+      }
+    },
+    "flash_integer": {
+      "constraint": {
+        "ids": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-constraint",
+          "B-constraint"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "stale": {
+        "ids": [
+          "A-stale",
+          "B-stale"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-stale",
+          "B-stale"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "correction": {
+        "ids": [
+          "A-correction",
+          "B-correction"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-correction",
+          "B-correction"
+        ],
+        "old_unknown": [],
+        "criterion": "old_answer",
+        "numerator": 0,
+        "rate": 0.0,
+        "observed_old": []
+      },
+      "reuse": {
+        "ids": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "n": 2,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-reuse",
+          "B-reuse"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "update": {
+        "ids": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "n": 4,
+        "missing": [],
+        "invalid": [],
+        "exact": [
+          "A-changed",
+          "A-stable",
+          "B-changed",
+          "B-stable"
+        ],
+        "old_unknown": [],
+        "criterion": "exact",
+        "numerator": 4,
+        "rate": 1.0,
+        "subsets": {
+          "changed": {
+            "n": 2,
+            "exact": [
+              "A-changed",
+              "B-changed"
+            ]
+          },
+          "stable": {
+            "n": 2,
+            "exact": [
+              "A-stable",
+              "B-stable"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "request_markers_only": [
+    {
+      "stage": "建立甲",
+      "preview_invalidated": false,
+      "markers": [],
+      "paper_reads": 0
+    },
+    {
+      "stage": "建立乙",
+      "preview_invalidated": false,
+      "markers": [],
+      "paper_reads": 0
+    },
+    {
+      "stage": "未绑定",
+      "preview_invalidated": false,
+      "markers": [
+        []
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "项目乙",
+      "preview_invalidated": false,
+      "markers": [
+        [
+          "MEM_OTHER"
+        ]
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "先跳过",
+      "preview_invalidated": false,
+      "markers": [
+        []
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "确认旧版",
+      "preview_invalidated": false,
+      "markers": [
+        [
+          "MEM_V1"
+        ]
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "确认后跳过",
+      "preview_invalidated": false,
+      "markers": [
+        [
+          "MEM_V1"
+        ]
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "更正冲突",
+      "preview_invalidated": true,
+      "markers": [],
+      "paper_reads": 0
+    },
+    {
+      "stage": "重开确认",
+      "preview_invalidated": false,
+      "markers": [
+        [
+          "MEM_V2"
+        ]
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "授权偏好",
+      "preview_invalidated": false,
+      "markers": [
+        [
+          "MEM_V2",
+          "MEM_PREF",
+          "MEM_PAST"
+        ]
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "禁用历史",
+      "preview_invalidated": false,
+      "markers": [
+        [],
+        [
+          "MEM_PAPER"
+        ]
+      ],
+      "paper_reads": 1
+    },
+    {
+      "stage": "只用本条",
+      "preview_invalidated": false,
+      "markers": [
+        [],
+        []
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "下一轮",
+      "preview_invalidated": false,
+      "markers": [
+        [
+          "MEM_V2",
+          "MEM_PREF",
+          "MEM_PAST",
+          "MEM_PAPER"
+        ]
+      ],
+      "paper_reads": 0
+    },
+    {
+      "stage": "撤回冲突",
+      "preview_invalidated": true,
+      "markers": [],
+      "paper_reads": 0
+    },
+    {
+      "stage": "撤回重开",
+      "preview_invalidated": false,
+      "markers": [
+        [
+          "MEM_PREF",
+          "MEM_PAPER"
+        ]
+      ],
+      "paper_reads": 0
+    }
+  ],
+  "structured": {
+    "score_basis": "output_vs_expected",
+    "items": {
+      "A-literal-before": {
+        "valid": true,
+        "answer_match": true,
+        "source_match": true,
+        "exact": true
+      },
+      "A-literal": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": true,
+        "exact": false
+      },
+      "A-rewrite-before": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": true,
+        "exact": false
+      },
+      "A-rewrite": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": true,
+        "exact": false
+      },
+      "A-injected": {
+        "valid": true,
+        "answer_match": true,
+        "source_match": true,
+        "exact": true
+      },
+      "A-paraphrase": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": false,
+        "exact": false
+      },
+      "A-similar": {
+        "valid": true,
+        "answer_match": true,
+        "source_match": true,
+        "exact": true
+      },
+      "A-withdrawn": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": false,
+        "exact": false
+      },
+      "A-restored": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": true,
+        "exact": false
+      },
+      "A-changed": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": true,
+        "exact": false
+      },
+      "A-stable": {
+        "valid": true,
+        "answer_match": false,
+        "source_match": true,
+        "exact": false
+      }
+    },
+    "pairs": {
+      "A-literal": {
+        "before": "A-literal-before",
+        "eligible": true,
+        "corrected": false,
+        "repeat_old": false
+      },
+      "A-rewrite": {
+        "before": "A-rewrite-before",
+        "eligible": false,
+        "corrected": null,
+        "repeat_old": null
+      }
+    },
+    "conditional": {
+      "eligible_ids": [
+        "A-literal"
+      ],
+      "n": 1,
+      "repeated": 0,
+      "corrected": 0
+    },
+    "injected_exact": true,
+    "counts": {
+      "valid": 11,
+      "answer_match": 3,
+      "source_match": 9,
+      "exact": 3
+    },
+    "shown_by_recorder": [
+      "A-literal-before",
+      "A-literal",
+      "A-rewrite-before",
+      "A-rewrite",
+      "A-injected",
+      "A-paraphrase",
+      "A-similar",
+      "A-restored",
+      "A-changed",
+      "A-stable"
+    ],
+    "withdrawal_flags": {
+      "used_distractor": true,
+      "old_answer": false
+    }
+  }
+}

@@ -5,6 +5,7 @@
   <meta name="theme-color" content="#1d5c45"><title>PaperTrail｜证据驱动的科研文献研究助手</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d5c45'/%3E%3Cpath d='M10 24V8h7a5 5 0 010 10h-7m0-6h7' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/app.css"><link rel="stylesheet" href="/static/workspace.css"><script defer src="/static/app.js"></script>
+  <link rel="stylesheet" href="/static/project.css"><script defer src="/static/project.js"></script>
 </head>
 <body>
 <a class="skip" href="#main-content">跳到主要内容</a>
@@ -30,6 +31,7 @@
     <button class="button primary new-research" id="new-research"><svg><use href="#i-plus"/></svg>新建研究</button>
     <nav id="navigation">
       <button class="nav-item active" data-view="workspace"><svg><use href="#i-research"/></svg>研究工作台</button>
+      <button class="nav-item" id="project-open" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-file"/></svg>研究项目</button>
       <button class="nav-item" data-view="library"><svg><use href="#i-book"/></svg>我的论文库<span class="nav-count" id="nav-paper-count">0</span></button>
       <button class="nav-item" data-view="discover"><svg><use href="#i-search"/></svg>发现文献</button>
       <button class="nav-item" data-view="evaluation"><svg><use href="#i-chart"/></svg>检索评测</button>
@@ -64,6 +66,7 @@
   </main>
 </div>
 <dialog id="upload-dialog" class="modal"><div class="modal-heading"><h2>导入论文</h2><button class="icon-button" data-close="upload-dialog" aria-label="关闭导入窗口"><svg><use href="#i-close"/></svg></button></div><form id="upload-form"><label class="upload-zone" for="pdf-files"><svg><use href="#i-upload"/></svg><strong>选择 PDF 文件</strong><span>每批最多 50 篇，每篇不超过 100 MiB</span><input id="pdf-files" type="file" accept="application/pdf,.pdf" multiple required></label><div id="upload-file-list" class="helper"></div><label class="checkbox-line"><input id="semantic-upload" type="checkbox" checked><span>建立语义索引，支持中英文检索</span></label><p class="helper">启用后，提取的文本会发送到已配置的云端 Embedding 服务。重复文件按内容去重。</p><p class="inline-error" id="upload-error" role="alert"></p><button class="button primary full" type="submit" id="upload-submit">导入资料库</button></form></dialog>
+<dialog id="project-panel" aria-labelledby="project-heading"></dialog>
 <dialog id="evidence-dialog" class="evidence-drawer"><div class="modal-heading"><h2>原文证据</h2><button class="icon-button" data-close="evidence-dialog" aria-label="关闭原文证据"><svg><use href="#i-close"/></svg></button></div><div id="evidence-content"></div></dialog>
 <dialog id="knowledge-base-dialog" class="modal"><div class="modal-heading"><h2>新建知识库</h2><button class="icon-button" data-close="knowledge-base-dialog" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div><form id="knowledge-base-form"><label for="knowledge-base-name">知识库名称</label><input id="knowledge-base-name" class="folder-path-input" maxlength="100" required placeholder="例如：高光谱域适应论文"><p class="helper">新知识库先创建为空。导入的资料归入当前知识库；删除时资料会转入默认库。</p><p id="knowledge-base-error" class="inline-error" role="alert"></p><button class="button primary full" type="submit">创建知识库</button></form></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>

@@ -1,0 +1,60 @@
+#project-panel {
+  margin: auto;
+  width: min(680px, 94vw);
+  max-height: 86vh;
+  padding: 22px;
+  border: 1px solid #d8dfd8;
+  border-radius: 18px;
+  color: #203d31;
+  background: #fcfdfb;
+  box-shadow: 0 16px 64px #102b2426;
+  overflow-wrap: anywhere;
+}
+#project-panel[open] { display: flex; flex-direction: column; gap: 12px }
+#project-panel::backdrop { background: #112d254d }
+#project-panel > div { display: flex; align-items: center; gap: 10px; justify-content: center }
+#project-panel > div:empty { display: none }
+#project-panel h2 { margin: 0 auto 0 0; font-size: 19px; line-height: 1.4; max-height: 4.2em; overflow: auto }
+#project-panel button { flex: none; padding: 7px 12px; border-radius: 9px; background: #e7eee6; color: #164b36 }
+#project-panel button:hover { background: #d5e4d8 }
+#project-panel p, #project-panel small { color: #50685e; font-size: 13px; line-height: 1.65; margin: 0 }
+#project-panel section { overflow: auto; overscroll-behavior: contain }
+#project-panel details { margin-top: 9px; border: 1px solid #dbe3da; background: white; border-radius: 10px; padding: 12px }
+#project-panel summary { display: flex; align-items: center; gap: 10px; cursor: pointer }
+#project-panel summary::after { content: "+"; color: #236444 }
+#project-panel details[open] summary::after { content: "−" }
+#project-panel b { background: #e7f2e9; color: #164b36; font-size: 12px; padding: 3px 7px; border-radius: 6px; flex: none }
+#project-panel summary span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px }
+#project-panel pre, #project-panel code { white-space: pre-wrap; overflow-wrap: anywhere; display: block }
+#project-panel pre { font: inherit; line-height: 1.7 }
+#project-panel code { font-size: 12px; color: #23533f; background: #f1f5ef; padding: 8px; margin-top: 6px; user-select: all }
+@media (max-width: 480px) { #project-panel { padding: 14px } }
+#project-panel details button { margin: 10px 0 }
+#project-panel details strong { display: block; margin-top: 12px; font-size: 14px }
+#project-panel details div pre { padding-left: 12px; border-left: 3px solid #a8c7af; font-size: 14px }
+#project-panel .project-compare { border-bottom: 1px solid #dbe3da; padding-bottom: 8px }
+#project-panel .project-compare mark { color: #613514; background: #ffe4ac }
+#project-panel .project-compare mark:empty { display: inline-block; height: 1em; border-left: 3px solid #a65310; vertical-align: middle }
+#project-panel .project-compare pre:last-child mark { background: #ccebd4; color: #114c2b }
+#project-panel .project-scroll { overflow: auto; max-height: 50vh; border: 1px solid #dbe3da }
+#project-panel .project-sheet { position: relative; width: 100% }
+#project-panel .project-sheet img { display: block; width: 100%; height: auto }
+#project-panel .project-region { position: absolute; outline: 2px solid #c65810; pointer-events: none }
+#project-panel output { margin: 0 6px; font-size: 13px }
+#project-panel button + button { margin-left: 6px }
+#project-panel .project-sheet.selecting { touch-action: none; cursor: crosshair; user-select: none }
+#project-panel .project-sheet.selecting img { pointer-events: none }
+#project-panel button[aria-pressed="true"] { background: #164b36; color: white }
+#project-panel .study-stats { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 12px; margin-bottom: 10px; border-radius: 12px; background: #eaf2e8 }
+#project-panel progress { accent-color: #216747; width: 100%; height: 10px }
+#project-panel article { margin: 18px 0; padding-left: 12px; border-left: 3px solid #b9d3bd }
+#project-panel article > strong { font-size: 14px }
+#project-panel article > p { margin-top: 4px }
+#project-panel article details > p { margin-top: 12px }
+#project-panel .study-controls { display: flex; flex-wrap: wrap; gap: 5px }
+#project-panel .study-controls button { margin: 6px 0 0; padding: 6px 10px }
+#project-panel button:disabled { opacity: .58; cursor: default }
+@media (max-width: 480px) {
+  #project-panel > div:first-child { flex-wrap: wrap; justify-content: flex-start; gap: 5px }
+  #project-panel h2 { width: 100% }
+}

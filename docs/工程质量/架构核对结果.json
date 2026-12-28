@@ -1,0 +1,586 @@
+{
+  "status": "OK",
+  "scope": "实际图构建、源码符号准确行号、指定调用表达式；不证明所有运行路径语义",
+  "actual_graph": {
+    "nodes": [
+      {
+        "id": "__start__",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "__start__"
+        }
+      },
+      {
+        "id": "dispatch",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "dispatch"
+        }
+      },
+      {
+        "id": "model",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "model"
+        }
+      },
+      {
+        "id": "tools",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "tools"
+        }
+      },
+      {
+        "id": "verify",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "verify"
+        }
+      },
+      {
+        "id": "pause",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "pause"
+        }
+      },
+      {
+        "id": "__end__"
+      }
+    ],
+    "edges": [
+      {
+        "source": "__start__",
+        "target": "dispatch"
+      },
+      {
+        "source": "dispatch",
+        "target": "__end__",
+        "conditional": true
+      },
+      {
+        "source": "dispatch",
+        "target": "model",
+        "conditional": true
+      },
+      {
+        "source": "dispatch",
+        "target": "pause",
+        "conditional": true
+      },
+      {
+        "source": "dispatch",
+        "target": "tools",
+        "conditional": true
+      },
+      {
+        "source": "dispatch",
+        "target": "verify",
+        "conditional": true
+      },
+      {
+        "source": "model",
+        "target": "dispatch"
+      },
+      {
+        "source": "tools",
+        "target": "dispatch"
+      },
+      {
+        "source": "verify",
+        "target": "__end__",
+        "conditional": true
+      },
+      {
+        "source": "verify",
+        "target": "model",
+        "data": "research",
+        "conditional": true
+      },
+      {
+        "source": "verify",
+        "target": "pause",
+        "conditional": true
+      },
+      {
+        "source": "pause",
+        "target": "__end__"
+      }
+    ]
+  },
+  "symbols": [
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "model_node",
+      "line": 428
+    },
+    {
+      "file": "papertrail/model.py",
+      "symbol": "create_chat_model",
+      "line": 41
+    },
+    {
+      "file": "papertrail/model.py",
+      "symbol": "invoke_model",
+      "line": 64
+    },
+    {
+      "file": "papertrail/runtime.py",
+      "symbol": "run_question",
+      "line": 39
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "run_graph",
+      "line": 1275
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "build_research_graph",
+      "line": 1212
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "ResearchContext.emit",
+      "line": 179
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "ResearchContext.step",
+      "line": 201
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "ResearchContext.commit",
+      "line": 134
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "ResearchContext._publish",
+      "line": 194
+    },
+    {
+      "file": "papertrail/terminal.py",
+      "symbol": "ResearchTerminal.event",
+      "line": 149
+    },
+    {
+      "file": "papertrail/jobs.py",
+      "symbol": "JobManager._execute",
+      "line": 425
+    },
+    {
+      "file": "papertrail/web.py",
+      "symbol": "create_app.events",
+      "line": 602
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "_read_batch",
+      "line": 706
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "_parallel_reads",
+      "line": 753
+    },
+    {
+      "file": "papertrail/graph.py",
+      "symbol": "ResearchContext.begin_dispatch",
+      "line": 140
+    },
+    {
+      "file": "papertrail/tools.py",
+      "symbol": "ToolExecutor.execute",
+      "line": 245
+    },
+    {
+      "file": "papertrail/mcp_client.py",
+      "symbol": "LibraryClient.tools",
+      "line": 66
+    },
+    {
+      "file": "papertrail/mcp_client.py",
+      "symbol": "LibraryClient.call",
+      "line": 34
+    },
+    {
+      "file": "papertrail/mcp_server.py",
+      "symbol": "create_server",
+      "line": 18
+    },
+    {
+      "file": "papertrail/sessions.py",
+      "symbol": "SessionStore.acquire",
+      "line": 84
+    },
+    {
+      "file": "papertrail/sessions.py",
+      "symbol": "SessionStore.save",
+      "line": 107
+    },
+    {
+      "file": "papertrail/runtime.py",
+      "symbol": "run_question",
+      "line": 39
+    },
+    {
+      "file": "papertrail/tools.py",
+      "symbol": "ToolExecutor.execute",
+      "line": 245
+    },
+    {
+      "file": "papertrail/runtime.py",
+      "symbol": "run_question",
+      "line": 39
+    },
+    {
+      "file": "papertrail/responses.py",
+      "symbol": "render_response",
+      "line": 101
+    },
+    {
+      "file": "papertrail/runtime.py",
+      "symbol": "run_question",
+      "line": 39
+    },
+    {
+      "file": "papertrail/sessions.py",
+      "symbol": "SessionStore",
+      "line": 40
+    },
+    {
+      "file": "papertrail/tools.py",
+      "symbol": "Notes",
+      "line": 36
+    },
+    {
+      "file": "papertrail/library.py",
+      "symbol": "PaperLibrary.ingest",
+      "line": 359
+    },
+    {
+      "file": "papertrail/library.py",
+      "symbol": "PaperLibrary._ingest_text",
+      "line": 436
+    },
+    {
+      "file": "papertrail/library.py",
+      "symbol": "PaperLibrary._vectors",
+      "line": 496
+    },
+    {
+      "file": "papertrail/library.py",
+      "symbol": "PaperLibrary.search",
+      "line": 510
+    },
+    {
+      "file": "papertrail/library.py",
+      "symbol": "PaperLibrary._search",
+      "line": 552
+    }
+  ],
+  "call_sites": [
+    {
+      "file": "runtime.py",
+      "symbol": "run_question",
+      "calls": [
+        "create_chat_model",
+        "run_graph",
+        "store.acquire"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "run_graph",
+      "calls": [
+        "model.bind_tools",
+        "build_research_graph",
+        "graph.ainvoke"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "model_node",
+      "calls": [
+        "build_context",
+        "invoke_model",
+        "context.store.reserve_request"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "tools_node",
+      "calls": [
+        "context.executor.execute",
+        "_read_batch",
+        "_parallel_reads"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "_read_batch",
+      "calls": [
+        "context.executor.prepare"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "_parallel_reads",
+      "calls": [
+        "asyncio.gather",
+        "context.executor.available[name].ainvoke",
+        "context.executor.accept_evidence",
+        "context.commit"
+      ]
+    },
+    {
+      "file": "library.py",
+      "symbol": "PaperLibrary._search",
+      "calls": [
+        "self._validate_scope",
+        "vector_coverage",
+        "self._read_passages"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "verify_node",
+      "calls": [
+        "context.executor.verify_response"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "ResearchContext.emit",
+      "calls": [
+        "self._receipts.append",
+        "self._publish"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "ResearchContext.step",
+      "calls": [
+        "self.commit",
+        "self._publish",
+        "self._receipts.clear"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "ResearchContext.commit",
+      "calls": [
+        "self.store.save",
+        "self.trace.save"
+      ]
+    },
+    {
+      "file": "graph.py",
+      "symbol": "ResearchContext._publish",
+      "calls": [
+        "self.trace.record",
+        "self.on_event"
+      ]
+    },
+    {
+      "file": "model.py",
+      "symbol": "invoke_model.stream",
+      "calls": [
+        "runnable.astream",
+        "emit"
+      ]
+    },
+    {
+      "file": "tools.py",
+      "symbol": "ToolExecutor.execute",
+      "calls": [
+        "self.available[name].ainvoke"
+      ]
+    },
+    {
+      "file": "mcp_client.py",
+      "symbol": "LibraryClient.tools.callback_for.invoke",
+      "calls": [
+        "self.call"
+      ]
+    },
+    {
+      "file": "mcp_client.py",
+      "symbol": "LibraryClient.call",
+      "calls": [
+        "self.session.call_tool"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "papertrail/__init__.py": "5060b18a02f3402c92f8ca151a38cd7cd5265ba9023d984a0c517c542b53c69d",
+    "papertrail/alignment_primitives.py": "b2d7cdc7660522dd116fed2b6a3e21d5db6f87a89f95b8fd82f881e71b2e3670",
+    "papertrail/answer_audit.py": "fd5759e9e2d8a64cc37e215090874f15f1a297004a27adc447f0b357414e9f44",
+    "papertrail/budgets.py": "b0515c33cc0c3accd0acd73663f7cae06feadc6faef85fffc07fa7fe68e7b3b8",
+    "papertrail/citations.py": "b8c62b3edb7f3c2c926ad0766406895352f7719d696ee14227e273e55e649a5e",
+    "papertrail/claim_alignment.py": "d70c29f1c05c46504bc68ca461e3a9f6a76d07cb7b86bbcc576dd31c30454d69",
+    "papertrail/claim_review.py": "54047b0506471b314812047f2422b544f33657679a7be381e1a74002071f0e58",
+    "papertrail/cli.py": "ad6a5dc302ba88c6b4c410d0ca90a83a8e7026f1db46799a2726f9af79953ad2",
+    "papertrail/config.py": "66b2798a140d5a23c050b5554a5fd1c0ed71c8bffda442acb818be44833f8274",
+    "papertrail/context.py": "1d0156029fca48d2eaa7828d6d55bc7531c5ab262146619b22e88bc2ec721c7a",
+    "papertrail/context_control.py": "5e9bb535505b227dbfd9aaa4e1d0363420d59e4aa99dc472e08378adab064488",
+    "papertrail/desktop.py": "d20c12c924d04ab31e64cd35b1a9649ea2071928eefd131fa48de6663297fa55",
+    "papertrail/desktop_project.py": "954afdd407f41cd792c0e682aa090c0c9f2ac073168005fac478ce5d047fa4f2",
+    "papertrail/discussion_attribution.py": "d74adcf532f4f1be803aa25b9dec5fc923e58b6eab270508b316692485816d5d",
+    "papertrail/embedding_usage.py": "406694e3bd424bfd7fb9f178f150414ccd3ca2475a7162c2877d720f8582b2e1",
+    "papertrail/embeddings.py": "2a4c3f08cd950f9ab7ed49cb602b8a6a3c356c8b38b07857394a7f322f988bc8",
+    "papertrail/errors.py": "0614de09a2a5cc284b43c2fd942e096e2d1c7b65b85a27055c20f1edcebda9fb",
+    "papertrail/evaluation.py": "772980bc755d578913faff421de749d283cbfd6243ba11755706d146345d6daa",
+    "papertrail/evidence_ranking.py": "5371ba5c96a3e8ee042c7db55c877d476a83edb326a7bfed433c76aee68f6935",
+    "papertrail/experiment_budget.py": "79eb01e762dba995ca1f5a9ce5f83c8f55e83df43c1456cc937103a2a4164fa5",
+    "papertrail/experiment_code_review.py": "0a8150b292ea8e73ae2ad72f3b8ff08656ce8e8a39b11815c97a055ea0451053",
+    "papertrail/experiment_compare.py": "43ffc89865169551d89cc27fc6d602ea1e4c7f8a4afb1e0d72a12c43d2072566",
+    "papertrail/experiment_confusion.py": "afa83c30ce09adec2a5ce68326fdabf3fbd7153d3b22cfffe55b6216f423f33b",
+    "papertrail/experiment_inputs.py": "5403ec4e0ecafeb541732a03a22a5f84f70801da4e79d9045ae2e715f3ce069c",
+    "papertrail/experiment_lab.py": "14e1bce5b46a698e6682cccbaa86ec97a07403ce73548a466bd6178643f32da1",
+    "papertrail/experiment_log.py": "5d8facaac2870f835c56eec453e13301fbfa62bc95cd3149586b22a44a25bc36",
+    "papertrail/experiment_plan.py": "7eb39e6ef50e74e7198179e7416271e87e54b18a11420d8fd30706a8ee2ac5bb",
+    "papertrail/experiment_provenance.py": "1e03312b5b2ef4ec9ebe26c8ce88016d63a0d1f77663f4a409a61df40e5837f4",
+    "papertrail/experiment_report.py": "2fac78e45be45d14b4f8a7a8de917855293ee614085fdc99f306b371bddcfda0",
+    "papertrail/experiment_sensitivity.py": "0776d9bc577ebe777311d838d0c3b3b872aae9310a40affd0d474c4673190c68",
+    "papertrail/experiment_table.py": "8dbd1a5cae5166fbf6e100b548ea14986f63b7a7143893321c195e538c87b589",
+    "papertrail/experiment_units.py": "089984c3cfa08efb94891c1e6e2d2dd8c93445ebbd73e87f7faee63a7fc685f5",
+    "papertrail/fact_conflicts.py": "e2604778a1652a0495eabbe45ab932600ff9bcfedac1e8755b33a5e701140d6c",
+    "papertrail/finding_review.py": "a0f4b561c66f1be605df527b6b842908f750c50b30ab28474e61caaa03cd63f6",
+    "papertrail/folders.py": "6f1e008f959570832e2c152157ee3ad0af386c04e1bdc29ae9541831a16d5411",
+    "papertrail/graph.py": "fdad587cf74ea2e2d242f95d87fe359f9abe509e9813aeb5a85e1eb6e6f631bb",
+    "papertrail/indexing.py": "654f17b899446f3b9d3ecf7317d011686fcb6c228caf59d7cc05088aa08e8aec",
+    "papertrail/jobs.py": "4dbd58a8371b5bbf481a67b82774909ef8778306f8fad13664536d49e00ee0b0",
+    "papertrail/knowledge_bases.py": "e7efedfa264247f6382bc30172bbec55e9a96b970ea655813097019ec7f7a4f5",
+    "papertrail/knowledge_scope.py": "39830a047c0cacda57db19517c31b219a8f00083051a46d1d1218fdcb269ba98",
+    "papertrail/latex_cells.py": "9ce32e716099e9f060748153610338c30a3c90e6b11f5164c4886351dfd26fd0",
+    "papertrail/latex_review.py": "c1cfb85dd971eb1e9743db353bfcf3b1ce963ac8319910066fc8d6f36f8f8b68",
+    "papertrail/library.py": "9a63bd09411313cf872713e14d24b1a018d4e18c6d9377643612a5c3010d9b11",
+    "papertrail/library_vectors.py": "5adc86fc7fc54c519160fe8905071fd7467fb047f6044f75a2d9c74c1d9a6e69",
+    "papertrail/local_export.py": "c084052f5616789be8d14a66bdcba06fa5b9c7bfd1a23c4141b9b94d291671a8",
+    "papertrail/local_receipts.py": "44d49c4eec2f11cd900fa34aa8b05e8ef3c5effbc2ee61587e9d60731b5d29c1",
+    "papertrail/manuscript_review.py": "0b4607023c06da009efecdf88ecfe3b7836a79d1e329df09f12f0b52861f6e8c",
+    "papertrail/mcp_client.py": "266d1426758c639b138e24a8c0a9ce03dde64a0e260f8fe786a107575861ad97",
+    "papertrail/mcp_server.py": "e7a2b96effa17dd86d5e8622e5c5d41ed4fa796617aeb0de390252e58b1eb233",
+    "papertrail/minimax.py": "8591de874941d5b2bd09dd99fc1d44903de3f4edca623e20d05b9c92f6c12ba3",
+    "papertrail/model.py": "29fdd610c646ced78164433497d1408099bdf49f0512f208197b1f4e42ab480c",
+    "papertrail/number_review.py": "faeae3b8cfd7498cb208a10237c7377c187c367e3c0e8746cc5ce9313b195a48",
+    "papertrail/pdf_preview.py": "00ac27de86d86beef9ce57429b79ea9756afcc904241f5cc7d4b98cc975c83fd",
+    "papertrail/pdf_visual.py": "ebf5418105bbe659da0da62c4dd9da6d82cb553e70997f34c50ec28e8fb89c9a",
+    "papertrail/project_analogy.py": "44bdb0b5e74f385651ea80ea0fa43d2003e1e7d428335c6c89a44c4dc80c3ee4",
+    "papertrail/project_asof.py": "aa8ddce8185554fa583e5816488762b8463f7871f2d8fba0140231d24195c485",
+    "papertrail/project_branch_materials.py": "4009409a7b5c4a19bf88276051b3e1f777e17926fa0c44f7e141c01107e58ff1",
+    "papertrail/project_branches.py": "34724f226ec52967bc628bb6b9a5d688e11a14dd34748a7a129a3a0ee8c33f79",
+    "papertrail/project_brief.py": "20a2856fa2463962229f5dbd3478f96811319183eca9daf0162389f1398e880f",
+    "papertrail/project_capture.py": "af6f43e2cafd81a74d06ba21e073966e65efd1d84814d3e1a6ebca50e71205ac",
+    "papertrail/project_challenge.py": "2d2ef064991ba985371e9aba168ce7c240669abda1acea9e7374df11942dba02",
+    "papertrail/project_claims.py": "082e68ca88cf8007ec48aab71079d6eb76c70958da2687e2f215f24f014a999d",
+    "papertrail/project_commands.py": "6943ce09de5d36f810120a92e2ffd99b5ff86180264e0aa19e223ff211c73979",
+    "papertrail/project_defense.py": "cbabf5a2169df2f9251366864659a466fad3e5b4d6e53ad9cc7914135f9742b9",
+    "papertrail/project_display.py": "f57b419295333b5e5e9945646fe51d49f983638ebb41531b1ffeb2c4627caafd",
+    "papertrail/project_evidence.py": "520e3428050b51406ebb04f73222e6bfc908d8f0700e3436130f6b2d4612e012",
+    "papertrail/project_experiment_audit.py": "517ad814945c6a0bb0cab2420b9cd93f5062c3daebf42b37378401a190f00621",
+    "papertrail/project_explain.py": "4c1e5fb9f345c5f55edbafc37ca09a948144742346839cdeebc5ef9122dec4dc",
+    "papertrail/project_export_access.py": "3973746a3344af562c6fcc29d76dd0759ca3426309e80e14a31449f6ae5fc519",
+    "papertrail/project_feed.py": "5d721d32b3ad14387078ad190786505bea97537e3bf3c18150d133843d48c6c0",
+    "papertrail/project_frontier.py": "9e703ba375d4110bf302cb57443b8f97600502598520f80f74879234f2561974",
+    "papertrail/project_gaps.py": "1b661a37bf3b829d36cbc6e65ec4df2a495be102fcd45ad5a51620fe3544ed8d",
+    "papertrail/project_grants.py": "33955c62bf1b40ebb7a65db4d7be6fef8cbc2852879e14b26e29c49442e3ad38",
+    "papertrail/project_learning.py": "0e89cf80eddc64ec8c7b25c77afc88757fe334c79bd68d821404077b64e73b88",
+    "papertrail/project_lineage.py": "dd77c8d506faa6936d3a7944614af0fe63f33fe12fee1f5c3bbce293ed941eb7",
+    "papertrail/project_lookup.py": "484e196ecace62674a6b2ec861bce2435ed076b50c8a2004e708331a1a86b40b",
+    "papertrail/project_matrix.py": "491c14046ae6569c62abd3f9757e52fd4bc018f8256be98562b81914c6715321",
+    "papertrail/project_matrix_auto.py": "b3bb350ca602fa544e41737c7d0a1a0c86263fc8f875e58e0fb7fc41dcdf505c",
+    "papertrail/project_matrix_context.py": "b81d0c75965612c51973369c7e4e614de859e53d9e5f9866ddc960b2ca797296",
+    "papertrail/project_matrix_workspace.py": "dafae69c717ff4f962095e618e75ea88b6287e594189f3dc0a5f249db48690ec",
+    "papertrail/project_memory.py": "36b3a7ec91cf4e4e488a4132ed620daca1ae4e439866d85b181676be4de7304a",
+    "papertrail/project_note_choice.py": "1faa76efda4a5acd2ae8caf8e5d033cb23dba816380ef530daebf2a66cc0921d",
+    "papertrail/project_page.py": "0cde41b6ba96ec6a9c2d8717668c6fb18e10eb019af22f8fd774a5e55019a53b",
+    "papertrail/project_reading.py": "e7b6a299420786bc73dc0bf274863d868011ab28ff34f17d32ee0f33bba52de0",
+    "papertrail/project_recall.py": "621dd2c07619371ab740be7e9ca532b8c6dbe4592c14a163035d33978ac7c1e9",
+    "papertrail/project_retry.py": "b8f8ae444cc798a87e38e673fe080a3203a27f07499a846785672cc626d78f77",
+    "papertrail/project_review.py": "bed044c40c08acfe83f35b65df85e1784cff94544bfe993f15783efbacbf2ce2",
+    "papertrail/project_review_agents.py": "9d4c504bb14c3aabc794fd88ed22b191856a3c61a3ac92786d2f5a4d96d10d74",
+    "papertrail/project_sandbox.py": "55a3ae3523e6f118b4f6295098d17cd67ebe16d067bfdef53da406ae87dffbdc",
+    "papertrail/project_semantic.py": "bf990daac965d51c0bbbee0cc4f222deb1d3ccf8fa3ed71c32c1e2ecf56b3ef4",
+    "papertrail/project_source_audit.py": "2c406532b22087985931907b42728e60ff8035787de8d15eb877420a80453596",
+    "papertrail/project_transfer.py": "11daeedc9269b5e91dc6209c8db6d1bcd6d902e89840c6b802dfb753c8995d2d",
+    "papertrail/project_tutor.py": "a0b6ebd1d10055a6d20c03f7d8da1b9eb6b0b2e49ff3dcd0278c24e8bed078a5",
+    "papertrail/project_visibility.py": "0c77bbee3d6e569f2419fb493d92e17b5e733db7724d9b3682f664ab4d815ffa",
+    "papertrail/project_watch.py": "b64b5e2ab536d8c90dd8b10f935675498f177c44ccb7a107cb86ef6e4a98466a",
+    "papertrail/project_weekly.py": "44d8611e816e43908b1b1e4cefa700c566d0fb9138db0a783a68e1b000d99192",
+    "papertrail/projects.py": "0f692e68c9174765dff3b92bcb4ba28aa3cbdb49fc67aaeb9d167220bc5f4d0f",
+    "papertrail/request_scope.py": "7e68a8605a460bf92841779a14a1504ad8ed700f1cd6f9e24c9fa86b29782af9",
+    "papertrail/research_plan.py": "24ab246af4b16830b105edfe5836446e046aca8b0124f0886dbda8168f91dd2f",
+    "papertrail/responses.py": "a297f9a3e54f448acefa513f2e63e4d8fe88771cf163153d3d98440d4e244096",
+    "papertrail/review_agents.py": "9a5c64224142a7fd2d4ccca7edf3742b30348faf359ffd2f05f592cab3745f81",
+    "papertrail/review_counterevidence.py": "9db84f268183a59b45890c86d1b7a4ee11bf4cb0da7465dc13108af9f5d85214",
+    "papertrail/review_policy.py": "48ab82c28ca1033fc94fe6c93842716b9ed8bd54f3e66eadd6363364a8798ec5",
+    "papertrail/runtime.py": "acbc795e8726b66629b4a7d5fc5f67ea2562c633335b5f655d156a94e5c52c67",
+    "papertrail/scholarly.py": "4750f052aa34e99dac64029d9158708e727435749b1b116df4e8e0e258cc8e26",
+    "papertrail/scholarly_server.py": "75cbf6e3bb0f1fbcaf1b806ac118bf91b82433f2ee4bff832bdad65f4c4d9617",
+    "papertrail/search_limits.py": "edbc2d67fe16f87eba03c2a268a6502aaa62375d76e65739f447eeab12f68184",
+    "papertrail/selection_worker.py": "ee917d8d1307aaa473a1d5fc7922564d911d3e37a842e0127e127c13c9b57e4b",
+    "papertrail/session_archive.py": "dec1f75fa87c7f15329c8a1bac203d1f2e8891b0e75f9949fa617d89f1d04fdd",
+    "papertrail/sessions.py": "5191a8768c70494bf865d0d6442b590a0878d015ff87343b488b1304e7a6347e",
+    "papertrail/statement_review.py": "06467b6a655e71661fb05633f857de33669b048989d8c2a04499b9a91facf55b",
+    "papertrail/statement_values.py": "ab073515ffebeefd18424d0cd51f9fccc0510023e2ed7f55fb08c7a771bf083c",
+    "papertrail/storage.py": "4bc282b8bce4d6e8b45d7ad635420c5146430a2268f6997bd6ed9b707563d10e",
+    "papertrail/terminal.py": "e0b7d6f6c1fb1ba546b3fcf8c45433f09cc52599ecc32ce74b95e5bc4c9a0606",
+    "papertrail/tokens.py": "ffc355dc4b8e9905745a3947862c999f12acb3e1678ba6a0bcc20c04552b3c87",
+    "papertrail/tools.py": "74aef3f07d565733f270ea159f0ba42d6351c5b5f2413eb88dc268b3403f2c57",
+    "papertrail/tracing.py": "7d7a033109799c8320e21db1618e324d7c0c6744beabe4e73ecb224b968f8ce2",
+    "papertrail/turn_commands.py": "eedc6ec0d8aa681e01691b945adc26207ee14906f80ffce70e1fc18e09514e86",
+    "papertrail/turn_preview.py": "c4f7ff9cc77ff41b85aa7e2c126d4e25c8113f2fe6a74a3ab345e3d70d98d045",
+    "papertrail/uploads.py": "abbc3e2f735e9f72f2a646432c995ff9eb1b62656065fbb1b8f18b958cf8dde5",
+    "papertrail/user_memory.py": "ddd21db59fc5a6a0b7359f77d8c22570ad6e14ae7906a5f1fce0faec20924866",
+    "papertrail/web.py": "db70117e74c9ad766ed6a5160df4f05c486bb2284e308f725a6ecdd99b33a2bb",
+    "papertrail/web_receipts.py": "2129f438f813a4209f96442c1ba8356d93c671b25ee85ebaa323ae9fef9abeca",
+    "papertrail/web_search.py": "0c59821105402c21b16e11e30ad620a046edfca108670c8e2724007cb637015f"
+  },
+  "document_sha256": "e25667b13d52fa020546eb0638db364dba39d43157eb8c680c9df8acb117538d",
+  "checker_sha256": "3a82637ad39f5d664e6789fcce23ee55ef6b131c128dacbdaf760561068e1579",
+  "limitations": [
+    "手绘的函数装配与展示流图是源码说明，不是LangGraph额外节点。",
+    "本命令不请求DeepSeek、不启动MCP、不执行UI可用性验收。",
+    "调用表达式出现不证明每个分支必定执行。"
+  ]
+}

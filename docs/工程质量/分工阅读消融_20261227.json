@@ -1,0 +1,985 @@
+{
+  "source_sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+  "dev_sha256": "7e7786fb286ae2bc18f0cc63c767ccc63dc4cb259bbd1b0c58d998d330b6a1b9",
+  "baseline_sha256": "b3d5ff5720fb2f5540f558cc116f4a2c026352fbe0d624f91ee29fd1493adf13",
+  "code": {
+    "check_review_ablation.py": "bfcd9672201d40f38fe3723fc927f10d65f1ea5ee91ec9629b4881219572b0c0",
+    "review_agents.py": "3d66ad2255193bc6868110184d57a1838e4b5f9da46869bd779190bd674a68c0",
+    "review_policy.py": "48ab82c28ca1033fc94fe6c93842716b9ed8bd54f3e66eadd6363364a8798ec5",
+    "evidence_ranking.py": "5371ba5c96a3e8ee042c7db55c877d476a83edb326a7bfed433c76aee68f6935",
+    "check_review_agents.py": "6ec33f3684fb63e57eba793af8e9e0546188961ef36a5524da819814b4e572e9"
+  },
+  "papers": 131,
+  "budget": {
+    "max_calls": 4,
+    "top_k": 3,
+    "max_chars": 12000,
+    "max_decisions": 6
+  },
+  "model_calls": 0,
+  "summary": {
+    "single": {
+      "calls": 1055,
+      "decisions": 1957,
+      "chars": 1876263,
+      "repeat": 1216,
+      "retrieved": 276,
+      "full": 275,
+      "quotes": 1840,
+      "hits": 241,
+      "truncated": 8,
+      "reader_counter_overlap": 1004,
+      "within": 212,
+      "neutral_hits": 0,
+      "n": 459,
+      "completed": 459,
+      "reads": 3050,
+      "verified": 1840,
+      "neutral": 0,
+      "any": 209,
+      "all": 112,
+      "median_ms": 18.862,
+      "median_reads": 6,
+      "unique_cites": 1570,
+      "counter_empty": 3,
+      "counter_without_markers": 89,
+      "recovered_from_ten": 10,
+      "vs_single": {
+        "better": 0,
+        "same": 459,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      },
+      "vs_team": {
+        "better": 10,
+        "same": 446,
+        "worse": 3,
+        "added": 10,
+        "dropped": 3,
+        "new_any": 7,
+        "lost_any": 3
+      }
+    },
+    "team": {
+      "calls": 1042,
+      "decisions": 1944,
+      "chars": 1844659,
+      "repeat": 1361,
+      "retrieved": 248,
+      "full": 247,
+      "quotes": 1843,
+      "hits": 234,
+      "truncated": 10,
+      "reader_counter_overlap": 1134,
+      "within": 227,
+      "neutral_hits": 0,
+      "n": 459,
+      "completed": 459,
+      "reads": 3006,
+      "verified": 1843,
+      "neutral": 0,
+      "any": 205,
+      "all": 109,
+      "median_ms": 13.236,
+      "median_reads": 6,
+      "unique_cites": 1546,
+      "counter_empty": 3,
+      "counter_without_markers": 83,
+      "recovered_from_ten": 0,
+      "vs_single": {
+        "better": 3,
+        "same": 446,
+        "worse": 10,
+        "added": 3,
+        "dropped": 10,
+        "new_any": 3,
+        "lost_any": 7
+      },
+      "vs_team": {
+        "better": 0,
+        "same": 459,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      }
+    },
+    "A": {
+      "calls": 1025,
+      "decisions": 1927,
+      "chars": 1783886,
+      "repeat": 0,
+      "retrieved": 352,
+      "full": 351,
+      "quotes": 1990,
+      "hits": 272,
+      "truncated": 13,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 459,
+      "completed": 459,
+      "reads": 2822,
+      "verified": 1990,
+      "neutral": 0,
+      "any": 228,
+      "all": 123,
+      "median_ms": 13.249,
+      "median_reads": 6,
+      "unique_cites": 1990,
+      "counter_empty": 18,
+      "counter_without_markers": 52,
+      "recovered_from_ten": 7,
+      "vs_single": {
+        "better": 33,
+        "same": 423,
+        "worse": 3,
+        "added": 34,
+        "dropped": 3,
+        "new_any": 22,
+        "lost_any": 3
+      },
+      "vs_team": {
+        "better": 37,
+        "same": 422,
+        "worse": 0,
+        "added": 38,
+        "dropped": 0,
+        "new_any": 23,
+        "lost_any": 0
+      }
+    },
+    "B": {
+      "calls": 1050,
+      "decisions": 1952,
+      "chars": 1780224,
+      "repeat": 0,
+      "retrieved": 357,
+      "full": 356,
+      "quotes": 1897,
+      "hits": 270,
+      "truncated": 13,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 459,
+      "completed": 459,
+      "reads": 2804,
+      "verified": 1897,
+      "neutral": 0,
+      "any": 227,
+      "all": 123,
+      "median_ms": 13.204,
+      "median_reads": 6,
+      "unique_cites": 1897,
+      "counter_empty": 30,
+      "counter_without_markers": 78,
+      "recovered_from_ten": 6,
+      "vs_single": {
+        "better": 31,
+        "same": 425,
+        "worse": 3,
+        "added": 34,
+        "dropped": 5,
+        "new_any": 21,
+        "lost_any": 3
+      },
+      "vs_team": {
+        "better": 36,
+        "same": 422,
+        "worse": 1,
+        "added": 38,
+        "dropped": 2,
+        "new_any": 23,
+        "lost_any": 1
+      }
+    },
+    "C": {
+      "calls": 1050,
+      "decisions": 1952,
+      "chars": 1780224,
+      "repeat": 0,
+      "retrieved": 357,
+      "full": 356,
+      "quotes": 2547,
+      "hits": 337,
+      "truncated": 13,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 67,
+      "n": 459,
+      "completed": 459,
+      "reads": 2804,
+      "verified": 2547,
+      "neutral": 650,
+      "any": 268,
+      "all": 152,
+      "median_ms": 13.464,
+      "median_reads": 6,
+      "unique_cites": 2547,
+      "counter_empty": 30,
+      "counter_without_markers": 78,
+      "recovered_from_ten": 6,
+      "vs_single": {
+        "better": 92,
+        "same": 364,
+        "worse": 3,
+        "added": 101,
+        "dropped": 5,
+        "new_any": 62,
+        "lost_any": 3
+      },
+      "vs_team": {
+        "better": 97,
+        "same": 361,
+        "worse": 1,
+        "added": 105,
+        "dropped": 2,
+        "new_any": 64,
+        "lost_any": 1
+      }
+    }
+  },
+  "synthetic": {
+    "unrelated": {
+      "single": {
+        "ids": [
+          "a"
+        ],
+        "counter": [
+          "a"
+        ],
+        "neutral": []
+      },
+      "team": {
+        "ids": [
+          "a"
+        ],
+        "counter": [
+          "a"
+        ],
+        "neutral": []
+      },
+      "A": {
+        "ids": [
+          "a"
+        ],
+        "counter": [
+          "a"
+        ],
+        "neutral": []
+      },
+      "B": {
+        "ids": [],
+        "counter": [],
+        "neutral": []
+      },
+      "C": {
+        "ids": [],
+        "counter": [],
+        "neutral": []
+      }
+    },
+    "conflict": {
+      "single": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "counter": [
+          "b"
+        ],
+        "neutral": []
+      },
+      "team": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "counter": [
+          "b"
+        ],
+        "neutral": []
+      },
+      "A": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "counter": [],
+        "neutral": []
+      },
+      "B": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "counter": [],
+        "neutral": []
+      },
+      "C": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "counter": [],
+        "neutral": []
+      }
+    },
+    "generic": {
+      "single": {
+        "ids": [
+          "a"
+        ],
+        "counter": [
+          "a"
+        ],
+        "neutral": []
+      },
+      "team": {
+        "ids": [
+          "a"
+        ],
+        "counter": [
+          "a"
+        ],
+        "neutral": []
+      },
+      "A": {
+        "ids": [
+          "a"
+        ],
+        "counter": [],
+        "neutral": []
+      },
+      "B": {
+        "ids": [
+          "a"
+        ],
+        "counter": [],
+        "neutral": []
+      },
+      "C": {
+        "ids": [
+          "a"
+        ],
+        "counter": [],
+        "neutral": []
+      }
+    }
+  },
+  "simple": {
+    "single": {
+      "calls": 17,
+      "decisions": 33,
+      "chars": 32598,
+      "repeat": 0,
+      "retrieved": 9,
+      "full": 9,
+      "quotes": 45,
+      "hits": 9,
+      "truncated": 0,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 16,
+      "completed": 16,
+      "reads": 45,
+      "verified": 45,
+      "neutral": 0,
+      "any": 8,
+      "all": 5,
+      "median_ms": 12.181,
+      "median_reads": 3.0,
+      "unique_cites": 45,
+      "counter_empty": 0,
+      "counter_without_markers": 0,
+      "recovered_from_ten": 0,
+      "vs_single": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      },
+      "vs_team": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      }
+    },
+    "team": {
+      "calls": 17,
+      "decisions": 33,
+      "chars": 32598,
+      "repeat": 0,
+      "retrieved": 9,
+      "full": 9,
+      "quotes": 45,
+      "hits": 9,
+      "truncated": 0,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 16,
+      "completed": 16,
+      "reads": 45,
+      "verified": 45,
+      "neutral": 0,
+      "any": 8,
+      "all": 5,
+      "median_ms": 10.462,
+      "median_reads": 3.0,
+      "unique_cites": 45,
+      "counter_empty": 0,
+      "counter_without_markers": 0,
+      "recovered_from_ten": 0,
+      "vs_single": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      },
+      "vs_team": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      }
+    },
+    "A": {
+      "calls": 17,
+      "decisions": 33,
+      "chars": 32598,
+      "repeat": 0,
+      "retrieved": 9,
+      "full": 9,
+      "quotes": 45,
+      "hits": 9,
+      "truncated": 0,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 16,
+      "completed": 16,
+      "reads": 45,
+      "verified": 45,
+      "neutral": 0,
+      "any": 8,
+      "all": 5,
+      "median_ms": 11.412,
+      "median_reads": 3.0,
+      "unique_cites": 45,
+      "counter_empty": 0,
+      "counter_without_markers": 0,
+      "recovered_from_ten": 0,
+      "vs_single": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      },
+      "vs_team": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      }
+    },
+    "B": {
+      "calls": 17,
+      "decisions": 33,
+      "chars": 32598,
+      "repeat": 0,
+      "retrieved": 9,
+      "full": 9,
+      "quotes": 45,
+      "hits": 9,
+      "truncated": 0,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 16,
+      "completed": 16,
+      "reads": 45,
+      "verified": 45,
+      "neutral": 0,
+      "any": 8,
+      "all": 5,
+      "median_ms": 11.676,
+      "median_reads": 3.0,
+      "unique_cites": 45,
+      "counter_empty": 0,
+      "counter_without_markers": 0,
+      "recovered_from_ten": 0,
+      "vs_single": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      },
+      "vs_team": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      }
+    },
+    "C": {
+      "calls": 17,
+      "decisions": 33,
+      "chars": 32598,
+      "repeat": 0,
+      "retrieved": 9,
+      "full": 9,
+      "quotes": 45,
+      "hits": 9,
+      "truncated": 0,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 16,
+      "completed": 16,
+      "reads": 45,
+      "verified": 45,
+      "neutral": 0,
+      "any": 8,
+      "all": 5,
+      "median_ms": 12.115,
+      "median_reads": 3.0,
+      "unique_cites": 45,
+      "counter_empty": 0,
+      "counter_without_markers": 0,
+      "recovered_from_ten": 0,
+      "vs_single": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      },
+      "vs_team": {
+        "better": 0,
+        "same": 16,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      }
+    }
+  },
+  "complex": {
+    "single": {
+      "calls": 1038,
+      "decisions": 1924,
+      "chars": 1843665,
+      "repeat": 1216,
+      "retrieved": 267,
+      "full": 266,
+      "quotes": 1795,
+      "hits": 232,
+      "truncated": 8,
+      "reader_counter_overlap": 1004,
+      "within": 212,
+      "neutral_hits": 0,
+      "n": 443,
+      "completed": 443,
+      "reads": 3005,
+      "verified": 1795,
+      "neutral": 0,
+      "any": 201,
+      "all": 107,
+      "median_ms": 19.192,
+      "median_reads": 6,
+      "unique_cites": 1525,
+      "counter_empty": 3,
+      "counter_without_markers": 89,
+      "recovered_from_ten": 10,
+      "vs_single": {
+        "better": 0,
+        "same": 443,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      },
+      "vs_team": {
+        "better": 10,
+        "same": 430,
+        "worse": 3,
+        "added": 10,
+        "dropped": 3,
+        "new_any": 7,
+        "lost_any": 3
+      }
+    },
+    "team": {
+      "calls": 1025,
+      "decisions": 1911,
+      "chars": 1812061,
+      "repeat": 1361,
+      "retrieved": 239,
+      "full": 238,
+      "quotes": 1798,
+      "hits": 225,
+      "truncated": 10,
+      "reader_counter_overlap": 1134,
+      "within": 227,
+      "neutral_hits": 0,
+      "n": 443,
+      "completed": 443,
+      "reads": 2961,
+      "verified": 1798,
+      "neutral": 0,
+      "any": 197,
+      "all": 104,
+      "median_ms": 13.399,
+      "median_reads": 6,
+      "unique_cites": 1501,
+      "counter_empty": 3,
+      "counter_without_markers": 83,
+      "recovered_from_ten": 0,
+      "vs_single": {
+        "better": 3,
+        "same": 430,
+        "worse": 10,
+        "added": 3,
+        "dropped": 10,
+        "new_any": 3,
+        "lost_any": 7
+      },
+      "vs_team": {
+        "better": 0,
+        "same": 443,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0,
+        "new_any": 0,
+        "lost_any": 0
+      }
+    },
+    "A": {
+      "calls": 1008,
+      "decisions": 1894,
+      "chars": 1751288,
+      "repeat": 0,
+      "retrieved": 343,
+      "full": 342,
+      "quotes": 1945,
+      "hits": 263,
+      "truncated": 13,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 443,
+      "completed": 443,
+      "reads": 2777,
+      "verified": 1945,
+      "neutral": 0,
+      "any": 220,
+      "all": 118,
+      "median_ms": 13.327,
+      "median_reads": 6,
+      "unique_cites": 1945,
+      "counter_empty": 18,
+      "counter_without_markers": 52,
+      "recovered_from_ten": 7,
+      "vs_single": {
+        "better": 33,
+        "same": 407,
+        "worse": 3,
+        "added": 34,
+        "dropped": 3,
+        "new_any": 22,
+        "lost_any": 3
+      },
+      "vs_team": {
+        "better": 37,
+        "same": 406,
+        "worse": 0,
+        "added": 38,
+        "dropped": 0,
+        "new_any": 23,
+        "lost_any": 0
+      }
+    },
+    "B": {
+      "calls": 1033,
+      "decisions": 1919,
+      "chars": 1747626,
+      "repeat": 0,
+      "retrieved": 348,
+      "full": 347,
+      "quotes": 1852,
+      "hits": 261,
+      "truncated": 13,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 0,
+      "n": 443,
+      "completed": 443,
+      "reads": 2759,
+      "verified": 1852,
+      "neutral": 0,
+      "any": 219,
+      "all": 118,
+      "median_ms": 13.236,
+      "median_reads": 6,
+      "unique_cites": 1852,
+      "counter_empty": 30,
+      "counter_without_markers": 78,
+      "recovered_from_ten": 6,
+      "vs_single": {
+        "better": 31,
+        "same": 409,
+        "worse": 3,
+        "added": 34,
+        "dropped": 5,
+        "new_any": 21,
+        "lost_any": 3
+      },
+      "vs_team": {
+        "better": 36,
+        "same": 406,
+        "worse": 1,
+        "added": 38,
+        "dropped": 2,
+        "new_any": 23,
+        "lost_any": 1
+      }
+    },
+    "C": {
+      "calls": 1033,
+      "decisions": 1919,
+      "chars": 1747626,
+      "repeat": 0,
+      "retrieved": 348,
+      "full": 347,
+      "quotes": 2502,
+      "hits": 328,
+      "truncated": 13,
+      "reader_counter_overlap": 0,
+      "within": 0,
+      "neutral_hits": 67,
+      "n": 443,
+      "completed": 443,
+      "reads": 2759,
+      "verified": 2502,
+      "neutral": 650,
+      "any": 260,
+      "all": 147,
+      "median_ms": 13.546,
+      "median_reads": 6,
+      "unique_cites": 2502,
+      "counter_empty": 30,
+      "counter_without_markers": 78,
+      "recovered_from_ten": 6,
+      "vs_single": {
+        "better": 92,
+        "same": 348,
+        "worse": 3,
+        "added": 101,
+        "dropped": 5,
+        "new_any": 62,
+        "lost_any": 3
+      },
+      "vs_team": {
+        "better": 97,
+        "same": 345,
+        "worse": 1,
+        "added": 105,
+        "dropped": 2,
+        "new_any": 64,
+        "lost_any": 1
+      }
+    }
+  },
+  "equal_five": {
+    "count": 1675,
+    "single": {
+      "hits": 234,
+      "any": 204,
+      "all": 110,
+      "better": 4,
+      "same": 452,
+      "worse": 3,
+      "added": 4,
+      "dropped": 3
+    },
+    "team": {
+      "hits": 233,
+      "any": 204,
+      "all": 109,
+      "better": 0,
+      "same": 459,
+      "worse": 0,
+      "added": 0,
+      "dropped": 0
+    },
+    "A": {
+      "hits": 252,
+      "any": 217,
+      "all": 116,
+      "better": 21,
+      "same": 436,
+      "worse": 2,
+      "added": 21,
+      "dropped": 2
+    },
+    "B": {
+      "hits": 254,
+      "any": 218,
+      "all": 117,
+      "better": 22,
+      "same": 436,
+      "worse": 1,
+      "added": 23,
+      "dropped": 2
+    },
+    "C": {
+      "hits": 254,
+      "any": 218,
+      "all": 117,
+      "better": 22,
+      "same": 436,
+      "worse": 1,
+      "added": 23,
+      "dropped": 2
+    },
+    "zero_questions": 5
+  },
+  "equal_pair": {
+    "single": {
+      "count": 1782,
+      "team": {
+        "hits": 233,
+        "any": 204,
+        "all": 109,
+        "better": 0,
+        "same": 459,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0
+      },
+      "single": {
+        "hits": 235,
+        "any": 204,
+        "all": 110,
+        "better": 4,
+        "same": 453,
+        "worse": 2,
+        "added": 4,
+        "dropped": 2
+      }
+    },
+    "A": {
+      "count": 1757,
+      "team": {
+        "hits": 234,
+        "any": 205,
+        "all": 109,
+        "better": 0,
+        "same": 459,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0
+      },
+      "A": {
+        "hits": 255,
+        "any": 219,
+        "all": 116,
+        "better": 23,
+        "same": 434,
+        "worse": 2,
+        "added": 23,
+        "dropped": 2
+      }
+    },
+    "B": {
+      "count": 1702,
+      "team": {
+        "hits": 233,
+        "any": 204,
+        "all": 109,
+        "better": 0,
+        "same": 459,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0
+      },
+      "B": {
+        "hits": 255,
+        "any": 219,
+        "all": 117,
+        "better": 23,
+        "same": 435,
+        "worse": 1,
+        "added": 24,
+        "dropped": 2
+      }
+    },
+    "C": {
+      "count": 1808,
+      "team": {
+        "hits": 234,
+        "any": 205,
+        "all": 109,
+        "better": 0,
+        "same": 459,
+        "worse": 0,
+        "added": 0,
+        "dropped": 0
+      },
+      "C": {
+        "hits": 266,
+        "any": 228,
+        "all": 125,
+        "better": 34,
+        "same": 423,
+        "worse": 2,
+        "added": 35,
+        "dropped": 3
+      }
+    }
+  },
+  "team_cap": {
+    "single": 235,
+    "team": 234,
+    "A": 255,
+    "B": 255,
+    "C": 266
+  },
+  "公开范围": "保留汇总和方法信息。原始评测材料仅在本地核验。"
+}

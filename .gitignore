@@ -10,3 +10,6 @@ __pycache__/
 data/
 outputs/
 
+# 本机冻结评测输入与逐篇判读
+/scripts/fixtures/*.json
+/docs/工程质量/训练轮数第三组首测_20261228.json

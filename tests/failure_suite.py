@@ -16,6 +16,42 @@ from papertrail.config import ROOT
 CASES = {
     (
         "tests.test_harness.HarnessTests."
+        "test_parallel_failure_preserves_sibling_and_skips_write"
+    ): "并行读取异常保留成功证据并停止后续写入",
+    (
+        "tests.test_harness.HarnessTests."
+        "test_parallel_missing_first_receipt_resumes_only_first"
+    ): "同批前项中断时恢复不重放已完成后项",
+    (
+        "tests.test_storage_retrieval.StorageTests."
+        "test_concurrent_first_open"
+    ): "多线程同时首次初始化任务库和会话库",
+    (
+        "tests.test_storage_retrieval.StorageTests."
+        "test_archive_rollback"
+    ): "租约失效回滚保留待写事件",
+    (
+        "tests.test_storage_retrieval.RetrievalTests."
+        "test_interrupted_index_rebuilt"
+    ): "向量派生索引中断后重建",
+    (
+        "tests.test_harness.HarnessTests."
+        "test_repeated_reads_pause_and_can_resume_with_existing_evidence"
+    ): "相同读取循环检测与保留证据续跑",
+    (
+        "tests.test_harness.HarnessTests."
+        "test_unknown_tool_fields_are_rejected_before_execution"
+    ): "未知参数不进入 MCP 执行",
+    (
+        "tests.test_quality.QualityRegressionTests."
+        "test_auto_search_recovers_from_vector_timeout_without_losing_scope"
+    ): "向量超时同范围降级与显式 Dense 失败保留",
+    (
+        "tests.test_quality.QualityRegressionTests."
+        "test_mcp_rejects_non_object_structured_response"
+    ): "损坏 MCP 结构化返回被拒绝",
+    (
+        "tests.test_harness.HarnessTests."
         "test_verify_resume_does_not_resubmit_already_staged_respond"
     ): "校验节点中断后不重提已提交草稿",
     (

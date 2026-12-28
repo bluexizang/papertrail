@@ -11,7 +11,7 @@ from dataclasses import replace
 from importlib import metadata
 from pathlib import Path
 
-from papertrail.config import ROOT, Settings
+from papertrail.config import FLASH_MODEL, ROOT, Settings
 from papertrail.errors import error_summary
 from papertrail.library import PaperLibrary
 from papertrail.mcp_client import connect_library, connect_scholarly
@@ -32,12 +32,18 @@ async def query_web_tool(settings: Settings, name: str, arguments: dict) -> dict
 
 def build_parser() -> argparse.ArgumentParser:
     """定义可以直接复现的命令行参数。"""
-    parser = argparse.ArgumentParser(description="PaperTrail 证据驱动的科研文献研究助手")
+    parser = argparse.ArgumentParser(
+        description="PaperTrail 证据驱动的科研文献研究助手"
+    )
     parser.add_argument("--data-dir", type=Path, help="独立论文库目录")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("status", help="查看配置与论文数量，不发起云端请求")
     test = subparsers.add_parser("test", help="运行离线回归测试，不调用真实模型")
-    test.add_argument("--suite", choices=["all", "failures"], default="all")
+    test.add_argument(
+        "--suite",
+        choices=["all", "failures", "runtime", "workflow", "interview"],
+        default="all",
+    )
     subparsers.add_parser("graph", help="输出实际 LangGraph 状态图，不调用云服务")
     chat = subparsers.add_parser("chat", help="进入持续科研对话")
     chat.add_argument("--thread", default=None)
@@ -75,6 +81,53 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument(
         "--mode", choices=["keyword", "dense", "hybrid", "all"], default="all"
     )
+    evaluate.add_argument(
+        "--suite", default=None, help="统一工程评测套件；省略时兼容原检索评测"
+    )
+    evaluate.add_argument("--prepare", action="store_true", help="构建冻结文本基准")
+    evaluate.add_argument("--dataset", default=None)
+    evaluate.add_argument("--output", default="outputs/evaluations/engineering/current")
+    evaluate.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    evaluate.add_argument("--groups", default=None, help="逗号分隔实验组")
+    evaluate.add_argument("--count", type=int, default=120)
+    evaluate.add_argument("--limit", type=int, default=0)
+    evaluate.add_argument("--repeats", type=int, default=1)
+    evaluate.add_argument("--seed", type=int, default=42)
+    evaluate.add_argument("--top-k", type=int, default=5)
+    evaluate.add_argument("--timeout", type=float, default=None)
+    evaluate.add_argument(
+        "--trace", default=None, help="仅分析已有 trace，不重新执行任务"
+    )
+    evaluate.add_argument("--allow-api", action="store_true")
+    evaluate.add_argument(
+        "--stage", choices=["all", "audit", "retrieval", "generation", "score"],
+        default="all", help="RAG技术选型实验阶段；复用同一冻结协议",
+    )
+    evaluate.add_argument("--token-budget", type=int, default=None)
+    evaluate.add_argument("--cost-budget", type=float, default=None)
+    evaluate.add_argument(
+        "--source-mode", choices=["local", "combined"], default="combined"
+    )
+    evaluate.add_argument("--corpus", default=None, help="ScholarQA 独立候选正文目录")
+    evaluate.add_argument(
+        "--allow-web-search",
+        action="store_true",
+        help="ScholarQA 开放通用网页工具，需要已配置的 Tavily Key",
+    )
+    evaluate.add_argument("--case-id", action="append", default=None)
+    evaluate.add_argument(
+        "--judge-model", choices=[FLASH_MODEL], default=None,
+        help="ScholarQA 裁判模型；仅支持 deepseek-flash"
+    )
+    evaluate.add_argument(
+        "--score-from", default=None, help="复用既有生成记录，在新输出目录重新评分"
+    )
+    evaluate.add_argument(
+        "--workers", type=int, default=1, help="ScholarQA 独立进程并行数，最多4"
+    )
+    evaluate.add_argument(
+        "--reuse-from", action="append", default=[], help="复用已完成且协议一致的题目"
+    )
     subparsers.add_parser("papers", help="通过 MCP 列出论文")
     importer = subparsers.add_parser("ingest", help="导入一篇 PDF")
     importer.add_argument("path", type=Path)
@@ -111,10 +164,22 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     """执行命令并只在用户界面展示不含密钥的错误摘要。"""
     arguments = build_parser().parse_args()
-    settings = Settings.from_env()
-    if arguments.data_dir:
-        settings = replace(settings, data_dir=arguments.data_dir.resolve())
     if arguments.command == "test":
+        if arguments.suite == "interview":
+            from scripts.interview_demo import main as interview_main
+
+            return interview_main()
+        (ROOT / ".runtime").mkdir(exist_ok=True)
+        if arguments.suite == "workflow":
+            from scripts.verify_research_workflow import main as workflow_main
+
+            return workflow_main()
+        # 临时评测目录的父目录不会随 Git 检出，离线回归无需读取个人配置。
+        (ROOT / "outputs").mkdir(exist_ok=True)
+        if arguments.suite == "runtime":
+            from evaluation.runtime_benchmark import run_benchmark
+
+            return run_benchmark()
         if arguments.suite == "failures":
             from tests.failure_suite import run_failure_suite
 
@@ -122,6 +187,9 @@ def main() -> int:
         suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         return 0 if result.wasSuccessful() else 1
+    settings = Settings.from_env()
+    if arguments.data_dir:
+        settings = replace(settings, data_dir=arguments.data_dir.resolve())
     try:
         if arguments.command == "graph":
             from papertrail.graph import build_research_graph
@@ -180,6 +248,16 @@ def main() -> int:
             serve(settings, arguments.port, arguments.open_browser)
             return 0
         if arguments.command == "evaluate":
+            if arguments.suite or arguments.prepare:
+                from evaluation.runner import cli_run
+
+                result = cli_run(arguments)
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return int(
+                    arguments.suite == "scholarqa"
+                    and not arguments.prepare
+                    and result.get("run_status") != "completed"
+                )
             from papertrail.evaluation import evaluate_retrieval
 
             output = asyncio.run(evaluate_retrieval(settings, arguments.mode))

@@ -10,9 +10,16 @@ from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, ConfigDict, Field
 
 from papertrail.config import Settings
+from papertrail.context_control import ContextAction, apply_context_action
+from papertrail.knowledge_scope import single_knowledge_base
+from papertrail.local_receipts import check_local_receipt
 from papertrail.mcp_client import ToolClient
+from papertrail.project_visibility import visible_notes
+from papertrail.research_plan import PlanAction, apply_plan, check_binding
 from papertrail.responses import AskUser, Response, render_response
 from papertrail.sessions import SessionStore
+from papertrail.tokens import estimate_tokens
+from papertrail.web_receipts import checked_snapshot
 
 ONLINE_TOOLS = {
     "search_papers",
@@ -95,6 +102,25 @@ def internal_tools() -> list[StructuredTool]:
         ),
         ("update_research_notes", "更新当前研究工作记忆，后续对话继续使用。", Notes),
         (
+            "manage_plan",
+            "仅复杂任务按需使用。add 用 tasks 追加本轮依赖计划，inspect 查看，"
+            "complete 用 task_id 和 summary 记录就绪项结果。可并行读取独立项。"
+            "阅读用 kind=read，反证检索用 countersearch，综合用 analysis。"
+            "读取时传 plan_task 编号。可为反证任务指定 claim，命中后先用 assess "
+            "传 task_id 和 review（chunk_id、quote、stance、reason）逐项判断。"
+            "反证未命中不能推断不存在。"
+            "完成标记不代表证据，回答仍需引用。普通问答直接处理。",
+            PlanAction,
+        ),
+        (
+            "manage_context",
+            "自主管理工作上下文：inspect 检查，select 保留，compact 压缩，"
+            "externalize 外部化，discard 移出，rewrite 改写，recall 回读，"
+            "restore 恢复原始内容，history 查看修改历史，rollback 回滚指定版本。"
+            "先 inspect 获取 target_ids，next_start 翻页。compact/rewrite 需 text。",
+            ContextAction,
+        ),
+        (
             "read_research_notes",
             "读取当前研究工作记忆。",
             {"type": "object", "properties": {}, "additionalProperties": False},
@@ -160,18 +186,18 @@ class ToolExecutor:
         }
         self.available = {tool.name: tool for tool in tools}
 
-    async def execute(
+    def prepare(
         self, name: str, proposed: dict[str, Any], state: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """返回观察与实际参数，所有副作用由调用者立即提交状态。"""
+    ) -> dict[str, Any]:
+        """校验参数并注入当前资料范围。预检不扣额度，也不执行工具。"""
         if name not in self.schemas:
             raise ValueError("当前会话没有该工具：" + name)
-        validate(proposed, self.schemas[name])
+        validate(proposed, {**self.schemas[name], "additionalProperties": False})
         arguments = dict(proposed)
+        if "plan_task" in arguments:
+            check_binding(state, name, arguments.pop("plan_task"), arguments)
         if name == "import_downloaded_paper":
-            active_knowledge_base = state["scope"].get(
-                "knowledge_base_id", "default"
-            )
+            active_knowledge_base = single_knowledge_base(state["scope"]) or "default"
             requested_knowledge_base = arguments.get("knowledge_base_id")
             if (
                 requested_knowledge_base is not None
@@ -179,14 +205,8 @@ class ToolExecutor:
             ):
                 raise ValueError("只能导入当前会话选中的知识库。")
             arguments["knowledge_base_id"] = active_knowledge_base
-        if name in SEARCH_TOOLS:
-            if state["search_calls"] >= state.get("limits", {}).get(
-                "searches", self.settings.max_retrieval_rounds
-            ):
-                raise ValueError("本轮搜索预算已用尽，请整理已有证据或向用户澄清。")
-            state["search_calls"] += 1
         selected = state["scope"]["paper_ids"]
-        if name in {"list_papers", "search_passages"}:
+        if name in {"list_papers", "search_passages", "read_full_papers"}:
             requested = arguments.get("paper_ids")
             if (
                 selected is not None
@@ -195,7 +215,14 @@ class ToolExecutor:
             ):
                 raise ValueError("请求的论文超出当前引用库。")
             arguments["paper_ids"] = requested if requested is not None else selected
-        if name in {"read_paper", "find_in_paper", "get_paper"}:
+        if name in {
+            "read_paper",
+            "find_in_paper",
+            "get_paper",
+            "list_figures",
+            "view_pdf_page",
+            "read_figure",
+        }:
             if selected is not None and arguments.get("paper_id") not in selected:
                 raise ValueError("该论文不在当前引用库。")
         if name in {"read_passage", "read_neighbors"}:
@@ -204,6 +231,28 @@ class ToolExecutor:
                 and str(arguments.get("chunk_id", "")).split(":", 1)[0] not in selected
             ):
                 raise ValueError("该片段不在当前引用库。")
+        return arguments
+
+    def accept_evidence(self, payload: dict[str, Any], state: dict[str, Any]) -> None:
+        """在图节点内归并只读观察，防止并行任务各自覆盖工作证据。"""
+        acquired = capture_evidence({}, payload, state["scope"]["paper_ids"])
+        self.store.save_evidence(self.session_id, state["scope_id"], acquired)
+        state["evidence"].update(acquired)
+        state["evidence"] = dict(
+            list(state["evidence"].items())[-self.settings.max_evidence_passages :]
+        )
+
+    async def execute(
+        self, name: str, proposed: dict[str, Any], state: dict[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """返回观察与实际参数，所有副作用由调用者立即提交状态。"""
+        arguments = self.prepare(name, proposed, state)
+        if name in SEARCH_TOOLS:
+            if state["search_calls"] >= state.get("limits", {}).get(
+                "searches", self.settings.max_retrieval_rounds
+            ):
+                raise ValueError("本轮搜索预算已用尽，请整理已有证据或向用户澄清。")
+            state["search_calls"] += 1
         if name == "ask_user":
             question = AskUser.model_validate(arguments)
             state["status"] = "awaiting_user"
@@ -237,9 +286,28 @@ class ToolExecutor:
             if len(json.dumps(notes, ensure_ascii=False)) > 16000:
                 raise ValueError("研究笔记总长度不得超过 16000 字符。")
             state["notes"] = notes
+            state["note_sources"] = state.get("pending_note_sources")
             return {"notes": notes}, arguments
         if name == "read_research_notes":
-            return {"notes": state["notes"]}, arguments
+            notes = visible_notes(
+                self.settings.data_dir / "projects.sqlite3", self.session_id, state
+            )
+            return {"notes": notes}, arguments
+        if name == "manage_plan":
+            return apply_plan(
+                state,
+                PlanAction.model_validate(arguments),
+                lambda key: self.store.get_evidence(
+                    self.session_id, state["scope_id"], key
+                ),
+            ), arguments
+        if name == "manage_context":
+            return apply_context_action(
+                state,
+                ContextAction.model_validate(arguments),
+                self.store,
+                self.session_id,
+            ), arguments
         if name == "recall_conversation":
             return {
                 "turns": self.store.recall(
@@ -254,6 +322,8 @@ class ToolExecutor:
             )
             if passage is None:
                 raise ValueError("尚未取得此证据，请先读取来源。")
+            if passage.get("evidence_level") == "page_image":
+                return {"passage": passage}, arguments
             start, length = arguments.get("start", 0), arguments.get("length", 6000)
             if start >= len(passage["text"]):
                 raise ValueError("证据窗口超出内容范围。")
@@ -265,12 +335,43 @@ class ToolExecutor:
                 "total_characters": len(passage["text"]),
             }, arguments
         payload = await self.available[name].ainvoke(arguments)
-        acquired = capture_evidence({}, payload, selected)
-        self.store.save_evidence(self.session_id, state["scope_id"], acquired)
-        state["evidence"].update(acquired)
-        state["evidence"] = dict(
-            list(state["evidence"].items())[-self.settings.max_evidence_passages :]
-        )
+        check_local_receipt(name, arguments, payload, state["scope"]["paper_ids"])
+        if name == "open_webpage":
+            checked_snapshot(arguments, payload)
+        if name == "find_in_webpage":
+            # 查找位置与上下文不是新证据，不允许通过查找回执写入档案。
+            return payload, arguments
+        if name == "read_full_papers":
+            limit = min(
+                self.settings.max_context_tokens,
+                self.settings.model_context_tokens
+                - self.settings.max_output_tokens
+                - 4096,
+            )
+            previous_input = state.get("context_metrics", {}).get(
+                "estimated_input_tokens"
+            )
+            if previous_input is None:
+                required = estimate_tokens(
+                    {
+                        "messages": state["messages"],
+                        "tools": self.schemas,
+                        "result": payload,
+                    }
+                )
+            else:
+                # 上次实际工作视图已包含工具定义及压缩结果，再计入新调用和全文。
+                required = (
+                    previous_input
+                    + estimate_tokens(state["messages"][-1])
+                    + estimate_tokens(payload)
+                )
+            if required > limit:
+                raise ValueError(
+                    f"论文及对话预计需要 {required} Token，超过工作窗口 {limit}；"
+                    "请选择更少的论文、先管理上下文或分段阅读。"
+                )
+        self.accept_evidence(payload, state)
         return payload, arguments
 
     def verify_response(

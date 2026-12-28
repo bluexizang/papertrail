@@ -7,13 +7,19 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from papertrail.fact_conflicts import detect_fact_conflict
+
 
 class Citation(BaseModel):
     """描述一个可定位、可逐字核对的片段引用。"""
 
     model_config = ConfigDict(extra="forbid")
     chunk_id: str = Field(min_length=1, max_length=384)
-    quote: str = Field(min_length=8, max_length=500)
+    quote: str = Field(
+        default="",
+        max_length=500,
+        description="文本证据填写逐字摘录；PDF 页面图片可留空。",
+    )
 
 
 class Claim(BaseModel):
@@ -61,7 +67,8 @@ def validate_answer(
 
     Notes
     -----
-    本检查证明出处存在、摘录匹配，不证明原文在语义上支持结论。
+    核对出处与摘录，额外拒绝少量可明确判定的本地训练事实冲突。
+    通过检查不能保证原文在语义上支持结论。
     """
     claims = [claim.model_dump() for claim in draft.claims]
     errors: list[dict[str, Any]] = []
@@ -106,13 +113,31 @@ def validate_answer(
                 )
                 continue
             quote = compact_text(citation.quote)
-            if len(quote) < 8 or quote not in compact_text(passage["text"]):
+            if passage.get("evidence_level") != "page_image" and (
+                len(quote) < 8 or quote not in compact_text(passage["text"])
+            ):
                 problem(
                     "quote_mismatch",
                     "摘录过短、为空或并非该片段的逐字原文；请核对 read_evidence。",
                     evidence_excerpt=passage["text"][:600],
                     **details,
                 )
+        if not reasons and len(claim.citations) == 1:
+            citation = claim.citations[0]
+            passage = evidence[citation.chunk_id]
+            if not passage.get("source_url") and passage.get("evidence_level") in (
+                None,
+                "text",
+                "fulltext",
+            ):
+                conflict = detect_fact_conflict(
+                    claim.text,
+                    [citation.quote],
+                    passage=passage["text"],
+                    section=claim.section,
+                )
+                if conflict:
+                    problem(**conflict, chunk_id=citation.chunk_id)
         validation_details.append(
             {
                 "claim_index": claim_index,
@@ -179,7 +204,10 @@ def validate_answer(
                 )
             )
             lines.append(f"\n[{index}] {title}，{location}")
-            lines.append(f"> {compact_text(passage['quote'])}")
+            if passage.get("evidence_level") == "page_image":
+                lines.append("\n来源：PDF 页面图像")
+            else:
+                lines.append(f"> {compact_text(passage['quote'])}")
             lines.append(f"\n片段：`{passage['chunk_id']}`")
     limitations = list(draft.limitations)
     limitations.append("引用程序检查不替代对结论与证据关系的人工核验。")

@@ -15,6 +15,7 @@ from typing import Any, Callable
 
 from papertrail.config import Settings
 from papertrail.library import PaperLibrary
+from papertrail.storage import open_sqlite
 from papertrail.uploads import clean_collection_name, validated_files
 
 SUFFIXES = {".pdf", ".md", ".txt"}
@@ -42,9 +43,7 @@ class FolderLibrary:
             """)
 
     def connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.database, timeout=15)
-        connection.row_factory = sqlite3.Row
-        return connection
+        return open_sqlite(self.database)
 
     def list(self) -> list[dict[str, Any]]:
         """返回知识库及逐文件状态，供界面显示和限定检索。"""

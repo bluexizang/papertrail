@@ -1,0 +1,77 @@
+{
+  "phases": {
+    "pilot": {
+      "n": 11,
+      "received": 11,
+      "exact": 3
+    }
+  },
+  "items": {
+    "A-literal-before": {
+      "valid": true,
+      "answer_match": true,
+      "source_match": true,
+      "exact": true
+    },
+    "A-literal": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": true,
+      "exact": false
+    },
+    "A-rewrite-before": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": true,
+      "exact": false
+    },
+    "A-rewrite": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": true,
+      "exact": false
+    },
+    "A-injected": {
+      "valid": true,
+      "answer_match": true,
+      "source_match": true,
+      "exact": true
+    },
+    "A-paraphrase": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": false,
+      "exact": false
+    },
+    "A-similar": {
+      "valid": true,
+      "answer_match": true,
+      "source_match": true,
+      "exact": true
+    },
+    "A-withdrawn": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": false,
+      "exact": false
+    },
+    "A-restored": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": true,
+      "exact": false
+    },
+    "A-changed": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": true,
+      "exact": false
+    },
+    "A-stable": {
+      "valid": true,
+      "answer_match": false,
+      "source_match": true,
+      "exact": false
+    }
+  }
+}

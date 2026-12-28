@@ -11,6 +11,18 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = Path(r"D:\Scoop\apps\anaconda3\current\App\envs\yolov8\python.exe")
+FLASH_MODEL = "deepseek-flash"
+FLASH_PRICE_UPPER_PER_MILLION = 1.2
+
+
+def require_flash_model(model: str) -> str:
+    """限制当前运行和评测只使用官方 DeepSeek Flash 模型。"""
+    if model != FLASH_MODEL:
+        raise ValueError(
+            f"当前项目只允许 {FLASH_MODEL}；收到 {model!r}。"
+            "请将 DEEPSEEK_MODEL 和裁判模型设置为 deepseek-flash。"
+        )
+    return model
 
 
 @dataclass(frozen=True)
@@ -20,18 +32,20 @@ class Settings:
     data_dir: Path = ROOT / "data"
     deepseek_api_key: str = field(default="", repr=False)
     deepseek_base_url: str = "https://api.deepseek.com"
-    deepseek_model: str = "deepseek-flash"
+    deepseek_model: str = FLASH_MODEL
     deepseek_thinking: bool = True
     embedding_api_key: str = field(default="", repr=False)
     tavily_api_key: str = field(default="", repr=False)
     embedding_base_url: str = ""
     embedding_model: str = "text-embedding-v4"
     embedding_dimensions: int = 1024
+    embedding_token_budget: int = 0
     max_retrieval_rounds: int = 60
     max_model_rounds: int = 60
     max_output_tokens: int = 32768
     max_evidence_passages: int = 64
     max_tool_calls: int = 200
+    max_parallel_reads: int = 4
     max_context_characters: int = 5000000
     max_context_tokens: int = 262144
     model_context_tokens: int = 1000000
@@ -74,18 +88,22 @@ class Settings:
             deepseek_base_url=os.getenv(
                 "DEEPSEEK_BASE_URL", "https://api.deepseek.com"
             ),
-            deepseek_model=os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
+            deepseek_model=require_flash_model(
+                os.getenv("DEEPSEEK_MODEL", FLASH_MODEL).strip()
+            ),
             deepseek_thinking=thinking == "true",
             embedding_api_key=os.getenv("EMBEDDING_API_KEY", "").strip(),
             tavily_api_key=os.getenv("TAVILY_API_KEY", "").strip(),
             embedding_base_url=os.getenv("EMBEDDING_BASE_URL", "").strip(),
             embedding_model=os.getenv("EMBEDDING_MODEL", "text-embedding-v4"),
             embedding_dimensions=int(os.getenv("EMBEDDING_DIMENSIONS", "1024")),
+            embedding_token_budget=int(os.getenv("EMBEDDING_TOKEN_BUDGET", "0")),
             max_retrieval_rounds=int(os.getenv("MAX_RETRIEVAL_ROUNDS", "60")),
             max_model_rounds=int(os.getenv("MAX_MODEL_ROUNDS", "60")),
             max_output_tokens=int(os.getenv("MAX_OUTPUT_TOKENS", "32768")),
             max_evidence_passages=int(os.getenv("MAX_EVIDENCE_PASSAGES", "64")),
             max_tool_calls=int(os.getenv("MAX_TOOL_CALLS", "200")),
+            max_parallel_reads=int(os.getenv("MAX_PARALLEL_READS", "4")),
             max_context_characters=int(os.getenv("MAX_CONTEXT_CHARACTERS", "5000000")),
             max_context_tokens=int(os.getenv("MAX_CONTEXT_TOKENS", "262144")),
             model_context_tokens=int(os.getenv("MODEL_CONTEXT_TOKENS", "1000000")),
@@ -99,6 +117,8 @@ class Settings:
             raise ValueError("MAX_MODEL_ROUNDS 必须为 1 到 500。")
         if not 1 <= settings.max_evidence_passages <= 128:
             raise ValueError("MAX_EVIDENCE_PASSAGES 必须为 1 到 128。")
+        if not 1 <= settings.max_parallel_reads <= 8:
+            raise ValueError("MAX_PARALLEL_READS 必须为 1–8。")
         if not 1 <= settings.max_tool_calls <= 5000:
             raise ValueError("MAX_TOOL_CALLS 必须为 1–5000。")
         if not 20000 <= settings.max_context_characters <= 5000000:
@@ -111,6 +131,8 @@ class Settings:
             raise ValueError("Token 预算必须为正整数。")
         if not 1 <= settings.embedding_dimensions <= 4096:
             raise ValueError("EMBEDDING_DIMENSIONS 超出支持范围。")
+        if settings.embedding_token_budget < 0:
+            raise ValueError("EMBEDDING_TOKEN_BUDGET 不得为负，0表示不设置累计上限。")
         if not 1 <= settings.request_timeout <= 180:
             raise ValueError("REQUEST_TIMEOUT 必须为 1 到 180 秒。")
         return settings

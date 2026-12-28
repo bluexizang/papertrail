@@ -1,14 +1,15 @@
 {
-  "version": "0.7.4",
-  "snapshot_date": "2026-11-26",
+  "version": "0.8.0",
+  "snapshot_date": "2026-12-28",
   "status": "OK",
-  "markdown_files": 25,
+  "markdown_files": 187,
   "checks": {
-    "local_links": 399,
-    "source_lines": 311,
-    "commands": 29,
-    "python_blocks": 0
+    "local_links": 2380,
+    "source_lines": 1199,
+    "commands": 292,
+    "python_blocks": 0,
+    "symbol_lines": 19
   },
-  "source_hashes": 54,
+  "source_hashes": 449,
   "scope": "文件链接、源码行号、CLI 参数解析与代码语法；不调用云服务。"
 }
